@@ -44,7 +44,7 @@ object XrayConfigParser {
                 port = 0,
                 rawUrl = "",
                 json = json,
-            )
+            ).withExtractedFlag()
         }
 
         val endpoint = endpointOf(proxy) ?: return null
@@ -72,7 +72,7 @@ object XrayConfigParser {
             allowInsecure = stream.optJSONObject("tlsSettings")?.optBoolean("allowInsecure", false) ?: false,
             rawUrl = "",
             json = json,
-        )
+        ).withExtractedFlag()
     }
 
     // ── outbound и endpoint ────────────────────────────────────────────────

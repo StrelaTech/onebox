@@ -1,6 +1,9 @@
 package com.strela.onebox.ui.screens
 
 import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -9,16 +12,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.strela.onebox.log.AppLog
 import com.strela.onebox.api.VpnConnector
+import com.strela.onebox.i18n.OneBoxStrings
+import com.strela.onebox.log.AppLog
 import com.strela.onebox.subscription.AddSubscriptionUseCase
 import com.strela.onebox.subscription.HttpSubscriptionFetcher
 import com.strela.onebox.subscription.ImportSubscriptionByUrlUseCase
+import com.strela.onebox.subscription.Server
 import com.strela.onebox.subscription.StoreSubscriptionRepository
+import com.strela.onebox.subscription.Subscription
+import com.strela.onebox.subscription.SubscriptionImportReason
 import com.strela.onebox.subscription.SubscriptionImportResult
 import com.strela.onebox.subscription.SubscriptionStore
 import com.strela.onebox.ui.ServersScreen
+import com.strela.onebox.ui.components.LocalFileReader
+import com.strela.onebox.ui.components.ServerJsonEditorDialog
+import com.strela.onebox.ui.scanner.QrImageDecoder
+import com.strela.onebox.ui.strings
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Вкладка «Серверы»: подключает [ServersScreen] к хранилищу подписок и ядру Xray.
@@ -26,6 +39,7 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ServersTab(context: Context, modifier: Modifier = Modifier) {
+    val s = strings
     val scope = rememberCoroutineScope()
     val subscriptions by SubscriptionStore.subscriptions.collectAsState()
     val selectedSubscriptionId by SubscriptionStore.selectedSubscriptionId.collectAsState()
@@ -79,6 +93,66 @@ fun ServersTab(context: Context, modifier: Modifier = Modifier) {
         }
     }
 
+    // Общий путь для диалога, файла и QR из галереи.
+    val performImport: suspend (String) -> SubscriptionImportResult = { text ->
+        val result = addSubscription(text)
+        when (result) {
+            is SubscriptionImportResult.Success -> {
+                AppLog.i(
+                    "ServersTab: добавлено в «${result.subscription.title}», " +
+                        "новых серверов=${result.serversAdded}"
+                )
+                // новая подписка могла стать активной — перечитываем конфиг ядра
+                VpnConnector.refreshFromProfile()
+            }
+
+            is SubscriptionImportResult.Failure -> {
+                AppLog.w("ServersTab: импорт не удался: ${result.reason}")
+            }
+        }
+        result
+    }
+
+    val showImportResult: (SubscriptionImportResult) -> Unit = { result ->
+        Toast.makeText(context, importResultMessage(result, s), Toast.LENGTH_LONG).show()
+    }
+
+    val importFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    LocalFileReader.readText(context, uri)
+                }
+                if (text.isNullOrBlank()) {
+                    Toast.makeText(context, s.configsFileReadFailed, Toast.LENGTH_LONG).show()
+                } else {
+                    showImportResult(performImport(text))
+                }
+            }
+        }
+    }
+
+    val galleryQrLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val contents = withContext(Dispatchers.IO) {
+                    QrImageDecoder.decode(context, uri)
+                }
+                if (contents.isNullOrBlank()) {
+                    Toast.makeText(context, s.qrImageNoCode, Toast.LENGTH_LONG).show()
+                } else {
+                    showImportResult(performImport(contents))
+                }
+            }
+        }
+    }
+
+    var editing by remember { mutableStateOf<Pair<String, Server>?>(null) }
+
     ServersScreen(
         subscriptions = subscriptions,
         selectedSubscriptionId = selectedSubscriptionId,
@@ -102,24 +176,46 @@ fun ServersTab(context: Context, modifier: Modifier = Modifier) {
         },
         onRefreshSubscription = refresh,
         onPing = { server -> VpnConnector.pingServer(server) },
-        onImportSubscription = { text ->
-            val result = addSubscription(text)
-            when (result) {
-                is SubscriptionImportResult.Success -> {
-                    AppLog.i(
-                        "ServersTab: добавлено в «${result.subscription.title}», " +
-                            "новых серверов=${result.serversAdded}"
-                    )
-                    // новая подписка могла стать активной — перечитываем конфиг ядра
-                    VpnConnector.refreshFromProfile()
-                }
-
-                is SubscriptionImportResult.Failure -> {
-                    AppLog.w("ServersTab: импорт не удался: ${result.reason}")
-                }
-            }
-            result
+        onImportSubscription = performImport,
+        onEditServer = { subscriptionId, server -> editing = subscriptionId to server },
+        onImportFile = {
+            importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
         },
+        onPickQrFromGallery = { galleryQrLauncher.launch("image/*") },
         modifier = modifier,
     )
+
+    editing?.let { (subscriptionId, server) ->
+        ServerJsonEditorDialog(
+            server = server,
+            onDismiss = { editing = null },
+            onSave = { updated ->
+                if (SubscriptionStore.updateServer(context, subscriptionId, updated)) {
+                    VpnConnector.refreshFromProfile()
+                    Toast.makeText(context, s.serverJsonSaved, Toast.LENGTH_SHORT).show()
+                }
+                editing = null
+            },
+        )
+    }
 }
+
+private fun importResultMessage(result: SubscriptionImportResult, s: OneBoxStrings): String =
+    when (result) {
+        is SubscriptionImportResult.Success -> when {
+            result.subscription.id == Subscription.SERVERS_ID ->
+                s.addedServers(result.serversAdded)
+
+            result.created -> s.subscriptionAdded(result.subscription.title, result.serversCount)
+            else -> s.subscriptionUpdated(result.subscription.title, result.serversCount)
+        }
+
+        is SubscriptionImportResult.Failure -> when (result.reason) {
+            SubscriptionImportReason.INSECURE_URL -> s.errorInsecureConnection
+            SubscriptionImportReason.INVALID_URL -> s.errorInvalidUrl
+            SubscriptionImportReason.NETWORK -> s.errorNetwork
+            SubscriptionImportReason.EMPTY_CONTENT -> s.errorNoServersInSubscription
+            SubscriptionImportReason.UNRECOGNIZED_CONTENT -> s.unrecognizedInput
+            SubscriptionImportReason.NO_NEW_SERVERS -> s.noNewServers
+        }
+    }

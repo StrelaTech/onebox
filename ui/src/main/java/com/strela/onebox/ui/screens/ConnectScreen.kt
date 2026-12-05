@@ -1,5 +1,20 @@
 package com.strela.onebox.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,6 +138,12 @@ private fun ConnectHero(
     onStopVpn: () -> Unit,
 ) {
     val colors = OneBoxTheme.colorScheme
+    val statusTint by animateColorAsState(
+        targetValue = statusColor(status),
+        animationSpec = tween(durationMillis = 320),
+        label = "ConnectStatusColor",
+    )
+    val title = statusTitle(status)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -139,13 +160,22 @@ private fun ConnectHero(
                 Surface(
                     modifier = Modifier.size(9.dp),
                     shape = CircleShape,
-                    color = statusColor(status),
+                    color = statusTint,
                 ) {}
-                Text(
-                    text = statusTitle(status),
-                    style = OneBoxTheme.textStyles.footnote1,
-                    color = statusColor(status),
-                )
+                AnimatedContent(
+                    targetState = title,
+                    transitionSpec = {
+                        fadeIn(tween(durationMillis = 200)) togetherWith
+                            fadeOut(tween(durationMillis = 120))
+                    },
+                    label = "ConnectStatusTitle",
+                ) { text ->
+                    Text(
+                        text = text,
+                        style = OneBoxTheme.textStyles.footnote1,
+                        color = statusTint,
+                    )
+                }
             }
 
             Spacer(Modifier.height(20.dp))
@@ -166,14 +196,26 @@ private fun ConnectHero(
             )
 
             // Время подключения и живой счётчик трафика — только когда туннель поднят
-            if (status is VpnStatus.Running) {
+            AnimatedVisibility(
+                visible = status is VpnStatus.Running,
+                enter = fadeIn(tween(durationMillis = 220)) +
+                    expandVertically(tween(durationMillis = 260)),
+                exit = fadeOut(tween(durationMillis = 120)) +
+                    shrinkVertically(tween(durationMillis = 200)),
+            ) {
                 ConnectionStats(
                     connectedSince = connectedSince,
                     traffic = traffic,
                 )
             }
 
-            if (status is VpnStatus.Error) {
+            AnimatedVisibility(
+                visible = status is VpnStatus.Error,
+                enter = fadeIn(tween(durationMillis = 220)) +
+                    expandVertically(tween(durationMillis = 260)),
+                exit = fadeOut(tween(durationMillis = 120)) +
+                    shrinkVertically(tween(durationMillis = 200)),
+            ) {
                 Spacer(Modifier.height(16.dp))
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
@@ -194,7 +236,7 @@ private fun ConnectHero(
                             tint = colors.error,
                         )
                         Text(
-                            text = status.message,
+                            text = (status as? VpnStatus.Error)?.message.orEmpty(),
                             style = OneBoxTheme.textStyles.footnote2.copy(
                                 fontFamily = FontFamily.Monospace,
                             ),
@@ -218,64 +260,120 @@ private fun BigConnectButton(
     val s = strings
     val starting = status is VpnStatus.Starting
 
-    val fill = when (status) {
+    val targetFill = when (status) {
         is VpnStatus.Running -> RunningColor
         is VpnStatus.Starting -> StartingColor
         is VpnStatus.Error -> colors.error
         is VpnStatus.Stopped -> colors.primary
     }
-    val contentColor = if (status is VpnStatus.Stopped) colors.onPrimary else Color.White
-    val label = when (status) {
-        is VpnStatus.Running -> s.disconnect
-        is VpnStatus.Starting -> s.starting
-        is VpnStatus.Error -> s.retry
-        is VpnStatus.Stopped -> s.connect
-    }
-    val icon = when (status) {
-        is VpnStatus.Running -> SuiIcons.Pause
-        is VpnStatus.Starting -> SuiIcons.Refresh
-        is VpnStatus.Error -> SuiIcons.Refresh
-        is VpnStatus.Stopped -> SuiIcons.Play
-    }
+    val targetContent = if (status is VpnStatus.Stopped) colors.onPrimary else Color.White
+    val fill by animateColorAsState(
+        targetValue = targetFill,
+        animationSpec = tween(durationMillis = 320),
+        label = "ConnectButtonFill",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = targetContent,
+        animationSpec = tween(durationMillis = 320),
+        label = "ConnectButtonContent",
+    )
 
-    Surface(
-        onClick = {
-            if (status is VpnStatus.Running) {
-                AppLog.i("UI: нажата кнопка отключения VPN")
-                onStopVpn()
-            } else {
-                AppLog.i("UI: нажата кнопка подключения VPN (статус=$status)")
-                onStartVpn()
-            }
-        },
-        enabled = !starting,
-        modifier = Modifier.size(216.dp),
-        shape = CircleShape,
-        color = fill,
+    // Пульсирующее кольцо вокруг кнопки, пока идёт подключение или туннель поднят.
+    val pulseTransition = rememberInfiniteTransition(label = "ConnectPulse")
+    val pulse by pulseTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1700),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "ConnectPulseProgress",
+    )
+    val showPulse = status is VpnStatus.Running || status is VpnStatus.Starting
+
+    Box(
+        modifier = Modifier.size(252.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (starting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(38.dp),
-                        strokeWidth = 3.dp,
-                        fillColor = contentColor,
-                        trackColor = Color.Transparent,
-                    )
+        if (showPulse) {
+            Box(
+                modifier = Modifier
+                    .size(216.dp + 36.dp * pulse)
+                    .border(
+                        width = 2.dp,
+                        color = fill.copy(alpha = (1f - pulse) * 0.35f),
+                        shape = CircleShape,
+                    ),
+            )
+        }
+
+        Surface(
+            onClick = {
+                if (status is VpnStatus.Running) {
+                    AppLog.i("UI: нажата кнопка отключения VPN")
+                    onStopVpn()
                 } else {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(38.dp),
-                        tint = contentColor,
-                    )
+                    AppLog.i("UI: нажата кнопка подключения VPN (статус=$status)")
+                    onStartVpn()
                 }
-                Text(
-                    text = label,
-                    style = OneBoxTheme.textStyles.headline2,
-                    color = contentColor,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
+            },
+            enabled = !starting,
+            modifier = Modifier.size(216.dp),
+            shape = CircleShape,
+            color = fill,
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AnimatedContent(
+                    targetState = status,
+                    transitionSpec = {
+                        (
+                            fadeIn(tween(durationMillis = 200)) +
+                                scaleIn(
+                                    animationSpec = tween(durationMillis = 220),
+                                    initialScale = 0.86f,
+                                )
+                            ) togetherWith fadeOut(tween(durationMillis = 120))
+                    },
+                    contentAlignment = Alignment.Center,
+                    label = "ConnectButtonContentState",
+                ) { targetStatus ->
+                    val label = when (targetStatus) {
+                        is VpnStatus.Running -> s.disconnect
+                        is VpnStatus.Starting -> s.starting
+                        is VpnStatus.Error -> s.retry
+                        is VpnStatus.Stopped -> s.connect
+                    }
+                    val icon = when (targetStatus) {
+                        is VpnStatus.Running -> SuiIcons.Pause
+                        is VpnStatus.Starting -> SuiIcons.Refresh
+                        is VpnStatus.Error -> SuiIcons.Refresh
+                        is VpnStatus.Stopped -> SuiIcons.Play
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (targetStatus is VpnStatus.Starting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(38.dp),
+                                strokeWidth = 3.dp,
+                                fillColor = contentColor,
+                                trackColor = Color.Transparent,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(38.dp),
+                                tint = contentColor,
+                            )
+                        }
+                        Text(
+                            text = label,
+                            style = OneBoxTheme.textStyles.headline2,
+                            color = contentColor,
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                    }
+                }
             }
         }
     }

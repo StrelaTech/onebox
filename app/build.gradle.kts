@@ -22,8 +22,8 @@ android {
         applicationId = "com.strela.onebox"
         minSdk = 24
         targetSdk = 37
-        versionCode = 260006
-        versionName = "26.0.6"
+        versionCode = 260100
+        versionName = "26.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -91,8 +91,8 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":engine"))
     implementation(project(":ui"))
-    // SUI-кит: тема и компоненты, вынесенные в StrelaTech/SUI.
-    implementation("com.strela.sui:kit")
+    // SUI-кит: тема и компоненты, встроенные в проект модулем :sui.
+    implementation(project(":sui"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

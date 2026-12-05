@@ -7,6 +7,12 @@ import android.net.Uri
 import android.net.VpnService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -59,13 +65,14 @@ import com.strela.sui.kit.SectionTitle
 import kotlinx.coroutines.delay
 
 /**
- * Экран «Настройки» — хаб из четырёх секций; каждая открывает свой экран:
- * внешний вид, подключение, диагностика, о приложении.
+ * Экран «Настройки» — хаб из секций; каждая открывает свой экран:
+ * внешний вид, подключение, расширенные, подписки, диагностика, о приложении.
  */
 @Composable
 fun SettingsScreen(
     onOpenAppearance: () -> Unit,
     onOpenConnection: () -> Unit,
+    onOpenAdvanced: () -> Unit,
     onOpenSubscriptions: () -> Unit,
     onOpenDiagnostics: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -89,6 +96,12 @@ fun SettingsScreen(
             subtitle = s.connectionHint,
             icon = SuiIcons.Zap,
             onClick = onOpenConnection,
+        )
+        SectionCard(
+            title = s.advanced,
+            subtitle = s.advancedHint,
+            icon = SuiIcons.Timer,
+            onClick = onOpenAdvanced,
         )
         SectionCard(
             title = s.subscriptionSettings,
@@ -601,31 +614,40 @@ private fun SettingsScreenScaffold(
 /** Полоска краткого уведомления (действие выполнено). */
 @Composable
 private fun NoticeBar(notice: String?) {
-    if (notice == null) return
     val colors = OneBoxTheme.colorScheme
 
-    Spacer(Modifier.height(4.dp))
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        color = colors.primaryContainer,
+    AnimatedVisibility(
+        visible = notice != null,
+        enter = fadeIn(tween(durationMillis = 200)) +
+            expandVertically(tween(durationMillis = 240)),
+        exit = fadeOut(tween(durationMillis = 120)) +
+            shrinkVertically(tween(durationMillis = 200)),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = SuiIcons.Check,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = colors.primary,
-            )
-            Text(
-                text = notice,
-                style = OneBoxTheme.textStyles.footnote2,
-                color = colors.primary,
-                modifier = Modifier.padding(start = 8.dp),
-            )
+        Column {
+            Spacer(Modifier.height(4.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                color = colors.primaryContainer,
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = SuiIcons.Check,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = colors.primary,
+                    )
+                    Text(
+                        text = notice.orEmpty(),
+                        style = OneBoxTheme.textStyles.footnote2,
+                        color = colors.primary,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
         }
     }
 }

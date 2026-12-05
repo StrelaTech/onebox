@@ -29,14 +29,9 @@ dependencyResolutionManagement {
 
 rootProject.name = "OneBox"
 
-// Дизайн-кит вынесен в отдельный репозиторий StrelaTech/SUI. Подключаем его
-// как composite build: локальная копия SUI лежит рядом с OneBox, а Gradle
-// подменяет координаты com.strela.sui:kit на проект :kit из этой сборки.
-includeBuild("../SUI") {
-    dependencySubstitution {
-        substitute(module("com.strela.sui:kit")).using(project(":kit"))
-    }
-}
+// Дизайн-кит SUI встроен в репозиторий исходниками (каталог sui/), поэтому
+// внешний клон ../SUI для сборки больше не нужен.
+include(":sui")
 
 // Приложение и оболочка UI.
 include(":app")

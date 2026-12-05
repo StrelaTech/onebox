@@ -1,0 +1,80 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: android-actions/setup-android@v4
+        with:
+          sdk-version: "37.0"
+          build-tools-version: "36.0.0"
+          ndk-version: "29.0.14206865"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+
+      - name: Настроить подпись (если заданы секреты)
+        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > onebox-release.jks
+          printf 'storeFile=onebox-release.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+
+      - name: Сборка подписанного релиза
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Подготовить файлы релиза
+        id: files
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          VERSION="${VERSION#v}"
+          mkdir -p dist
+          for apk in app/build/outputs/apk/release/*.apk; do
+            [ -f "$apk" ] || continue
+            case "$(basename "$apk")" in
+              *-universal-*)  arch=universal ;;
+              *-armeabi-v7a-*) arch=armeabi-v7a ;;
+              *-arm64-v8a-*)  arch=arm64-v8a ;;
+              *-x86_64-*)     arch=x86_64 ;;
+              *)              arch="" ;;
+            esac
+            [ -n "$arch" ] && cp "$apk" "dist/OneBox-${VERSION}-${arch}.apk" || cp "$apk" "dist/OneBox-${VERSION}.apk"
+          done
+          cp app/build/outputs/mapping/release/mapping.txt "dist/mapping-${VERSION}.txt"
+          cd dist && sha256sum *.apk "mapping-${VERSION}.txt" > SHA256SUMS.txt
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - uses: softprops/action-gh-release@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: OneBox ${{ steps.files.outputs.version }}
+          files: |
+            dist/OneBox-${{ steps.files.outputs.version }}*.apk
+            dist/mapping-${{ steps.files.outputs.version }}.txt
+            dist/SHA256SUMS.txt
+          draft: false
+          prerelease: false
+          generate_release_notes: true

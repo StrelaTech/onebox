@@ -40,8 +40,12 @@ object ServerJsonParser {
             path = obj.optString("path"),
             host = obj.optString("host"),
             serviceName = obj.optString("serviceName"),
+            obfsPassword = obj.optString("obfsPassword"),
+            allowInsecure = obj.optBoolean("allowInsecure", false),
             rawUrl = obj.optString("rawUrl"),
-        )
+            json = obj.optString("json"),
+            flag = obj.optString("flag"),
+        ).withExtractedFlag()
     }
 
     /** Протокол по имени; короткие имена (ss, socks5) и неизвестные → UNKNOWN. */

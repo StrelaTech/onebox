@@ -1,6 +1,15 @@
 package com.strela.onebox.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,12 +28,13 @@ import androidx.compose.ui.unit.dp
 import com.strela.onebox.log.AppLog
 import com.strela.onebox.ui.components.StatusPill
 import com.strela.onebox.api.VpnConnector
-import com.strela.sui.design.NavigationBar
-import com.strela.sui.design.NavigationBarItem
+import com.strela.sui.design.BubbleNavigationBar
+import com.strela.sui.design.BubbleNavigationBarItem
 import com.strela.sui.design.Scaffold
 import com.strela.sui.design.SmallTopAppBar
 import com.strela.sui.design.Text
 import com.strela.sui.design.icons.SuiIcons
+import com.strela.onebox.ui.screens.AdvancedSettingsScreen
 import com.strela.onebox.ui.screens.ConnectScreen
 import com.strela.onebox.ui.screens.LogsConsoleScreen
 import com.strela.onebox.ui.screens.NetworkSettingsScreen
@@ -57,6 +67,7 @@ private enum class Overlay {
     PING,
     APPEARANCE,
     CONNECTION,
+    ADVANCED,
     NETWORK,
     SUBSCRIPTIONS,
     DIAGNOSTICS,
@@ -109,10 +120,10 @@ fun OneBoxApp(
             )
         },
         bottomBar = {
-            NavigationBar {
-                MainTab.entries.forEach { entry ->
+            BubbleNavigationBar {
+                MainTab.entries.forEachIndexed { index, entry ->
                     val title = entry.title()
-                    NavigationBarItem(
+                    BubbleNavigationBarItem(
                         selected = entry == tab,
                         onClick = {
                             AppLog.i("UI: вкладка → $title")
@@ -121,6 +132,8 @@ fun OneBoxApp(
                         outline = entry.outline,
                         filled = entry.filled,
                         label = title,
+                        index = index,
+                        total = MainTab.entries.size,
                     )
                 }
             }
@@ -132,34 +145,56 @@ fun OneBoxApp(
                 .padding(padding)
                 .padding(horizontal = 22.dp),
         ) {
-            when (tab) {
-                MainTab.MAIN -> ConnectScreen(
-                    onStartVpn = onStartVpn,
-                    onStopVpn = onStopVpn,
-                    onOpenSubscriptions = { tab = MainTab.SERVERS },
-                    modifier = Modifier.fillMaxSize(),
-                )
+            // Переключение вкладок: короткий fade со сдвигом в сторону движения.
+            AnimatedContent(
+                targetState = tab,
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    val direction = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                    (
+                        fadeIn(tween(durationMillis = 220)) +
+                            slideInHorizontally(tween(durationMillis = 260)) {
+                                (it * 0.08f).toInt() * direction
+                            }
+                        ) togetherWith (
+                        fadeOut(tween(durationMillis = 140)) +
+                            slideOutHorizontally(tween(durationMillis = 200)) {
+                                -(it * 0.08f).toInt() * direction
+                            }
+                        )
+                },
+                label = "MainTabContent",
+            ) { targetTab ->
+                when (targetTab) {
+                    MainTab.MAIN -> ConnectScreen(
+                        onStartVpn = onStartVpn,
+                        onStopVpn = onStopVpn,
+                        onOpenSubscriptions = { tab = MainTab.SERVERS },
+                        modifier = Modifier.fillMaxSize(),
+                    )
 
-                MainTab.SERVERS -> ServersTab(
-                    context = context,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                    MainTab.SERVERS -> ServersTab(
+                        context = context,
+                        modifier = Modifier.fillMaxSize(),
+                    )
 
-                MainTab.SETTINGS -> SettingsTab(
-                    context = context,
-                    onOpenAppearance = { overlays += Overlay.APPEARANCE },
-                    onOpenConnection = { overlays += Overlay.CONNECTION },
-                    onOpenSubscriptions = { overlays += Overlay.SUBSCRIPTIONS },
-                    onOpenDiagnostics = { overlays += Overlay.DIAGNOSTICS },
-                    onOpenAbout = { overlays += Overlay.ABOUT },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                    MainTab.SETTINGS -> SettingsTab(
+                        context = context,
+                        onOpenAppearance = { overlays += Overlay.APPEARANCE },
+                        onOpenConnection = { overlays += Overlay.CONNECTION },
+                        onOpenAdvanced = { overlays += Overlay.ADVANCED },
+                        onOpenSubscriptions = { overlays += Overlay.SUBSCRIPTIONS },
+                        onOpenDiagnostics = { overlays += Overlay.DIAGNOSTICS },
+                        onOpenAbout = { overlays += Overlay.ABOUT },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
         }
     }
 
     overlays.forEach { overlay ->
-        Box(modifier = Modifier.fillMaxSize()) {
+        AnimatedOverlay {
             when (overlay) {
                 Overlay.LOGS -> LogsConsoleScreen(
                     onClose = { popOverlay(overlays) },
@@ -180,6 +215,11 @@ fun OneBoxApp(
                     onClose = { popOverlay(overlays) },
                     onOpenPing = { overlays += Overlay.PING },
                     onOpenNetwork = { overlays += Overlay.NETWORK },
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                Overlay.ADVANCED -> AdvancedSettingsScreen(
+                    onClose = { popOverlay(overlays) },
                     modifier = Modifier.fillMaxSize(),
                 )
 
@@ -212,6 +252,28 @@ fun OneBoxApp(
                 )
             }
         }
+    }
+}
+
+/**
+ * Появление подэкрана: лёгкий сдвиг справа и fade. Выход анимировать нельзя
+ * без отдельного «закрывающегося» состояния, поэтому при pop экран исчезает
+ * сразу — вход остаётся плавным.
+ */
+@Composable
+private fun AnimatedOverlay(content: @Composable () -> Unit) {
+    val visibleState = remember {
+        MutableTransitionState(false).apply { targetState = true }
+    }
+    AnimatedVisibility(
+        visibleState = visibleState,
+        modifier = Modifier.fillMaxSize(),
+        enter = fadeIn(tween(durationMillis = 180)) +
+            slideInHorizontally(tween(durationMillis = 280)) { it / 8 },
+        exit = fadeOut(tween(durationMillis = 120)) +
+            slideOutHorizontally(tween(durationMillis = 220)) { it / 8 },
+    ) {
+        content()
     }
 }
 

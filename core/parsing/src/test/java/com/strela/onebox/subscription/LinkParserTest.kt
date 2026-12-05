@@ -34,6 +34,19 @@ class LinkParserTest {
     }
 
     @Test
+    fun `флаг из remarks выносится и удаляется из названия`() {
+        val server = LinkParser.parse(
+            "vless://b831381d-6324-4d53-ad4f-8cda48b30811@flag.example.com:443" +
+                "?type=ws#🇩🇪%20Berlin"
+        )
+
+        assertEquals("🇩🇪", server.flag)
+        assertEquals("🇩🇪", server.flagEmoji)
+        assertEquals("Berlin", server.name)
+        assertEquals("Berlin", server.nameWithoutFlag)
+    }
+
+    @Test
     fun `vmess base64-json разбирается`() {
         val json = """
             {"add":"vm.example.com","port":"8443","id":"a3482e88-6865-4d3b-a5f3-35e3b0e8c3d4",

@@ -186,6 +186,30 @@ object SubscriptionStore {
         persist(context)
     }
 
+    /**
+     * Заменяет сервер с тем же id внутри подписки. Используется редактором
+     * JSON-конфига сервера. Возвращает true, если сервер найден.
+     */
+    fun updateServer(context: Context, subscriptionId: String, server: Server): Boolean {
+        var updated = false
+        val current = _subscriptions.value.map { subscription ->
+            if (subscription.id != subscriptionId) return@map subscription
+
+            val index = subscription.servers.indexOfFirst { it.id == server.id }
+            if (index < 0) return@map subscription
+
+            updated = true
+            val servers = subscription.servers.toMutableList().also { it[index] = server }
+            subscription.copy(servers = servers)
+        }
+        if (!updated) return false
+
+        _subscriptions.value = current
+        persist(context)
+        AppLog.i("SubscriptionStore: сервер ${server.id} обновлён в подписке $subscriptionId")
+        return true
+    }
+
     fun selectSubscription(context: Context, id: String) {
         if (_subscriptions.value.none { it.id == id }) return
         _selectedSubscriptionId.value = id
@@ -345,8 +369,11 @@ object SubscriptionStore {
         put("path", s.path)
         put("host", s.host)
         put("serviceName", s.serviceName)
+        put("obfsPassword", s.obfsPassword)
+        put("allowInsecure", s.allowInsecure)
         put("rawUrl", s.rawUrl)
         put("json", s.json)
+        put("flag", s.flag)
     }
 
     private fun decodeServer(o: JSONObject): Server = Server(
@@ -369,9 +396,12 @@ object SubscriptionStore {
         path = o.optString("path"),
         host = o.optString("host"),
         serviceName = o.optString("serviceName"),
+        obfsPassword = o.optString("obfsPassword"),
+        allowInsecure = o.optBoolean("allowInsecure", false),
         rawUrl = o.optString("rawUrl"),
-        json = o.optString("json")
-    )
+        json = o.optString("json"),
+        flag = o.optString("flag")
+    ).withExtractedFlag()
 }
 
 /** Один и тот же сервер: совпадают протокол, адрес, порт и учётные данные. */

@@ -1,6 +1,7 @@
 package com.strela.onebox.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,10 +24,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.strela.onebox.log.AppLog
+import com.strela.onebox.subscription.SubscriptionStore
 import com.strela.onebox.settings.ServerSort
 import com.strela.onebox.settings.SettingsStore
 import com.strela.onebox.settings.UpdateInterval
 import com.strela.onebox.ui.OneBoxTheme
+import com.strela.onebox.ui.components.ConfigTransferDialog
+import com.strela.onebox.ui.components.SubscriptionShareDialog
 import com.strela.onebox.ui.strings
 import com.strela.sui.design.Card
 import com.strela.sui.design.Icon
@@ -55,7 +59,10 @@ fun SubscriptionSettingsScreen(
     val userAgent by SettingsStore.subscriptionUserAgent.collectAsState()
     val serverSort by SettingsStore.serverSort.collectAsState()
     val updateInterval by SettingsStore.updateInterval.collectAsState()
+    val subscriptions by SubscriptionStore.subscriptions.collectAsState()
     var draft by remember { mutableStateOf(userAgent) }
+    var showShareDialog by remember { mutableStateOf(false) }
+    var showTransferDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -193,6 +200,116 @@ fun SubscriptionSettingsScreen(
                 }
             }
             Spacer(Modifier.height(24.dp))
+
+            SectionTitle(text = s.importConfigs, icon = SuiIcons.File)
+            Spacer(Modifier.height(10.dp))
+            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            AppLog.i("Настройки подписок: открыт импорт конфигов")
+                            showTransferDialog = true
+                        }
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconTile(
+                        icon = SuiIcons.File,
+                        tint = colors.primary,
+                        background = colors.primaryContainer,
+                        size = 38.dp,
+                        iconSize = 19.dp,
+                        corner = 12.dp,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp),
+                    ) {
+                        Text(
+                            text = s.importConfigs,
+                            style = OneBoxTheme.textStyles.headline2,
+                            color = colors.onSurfaceContainer,
+                        )
+                        Text(
+                            text = s.importConfigsHint,
+                            style = OneBoxTheme.textStyles.footnote2,
+                            color = colors.onSurfaceContainerVariant,
+                            modifier = Modifier.padding(top = 3.dp),
+                        )
+                    }
+                    Icon(
+                        imageVector = SuiIcons.ArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = colors.onSurfaceContainerVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+
+            SectionTitle(text = s.shareSubscriptions, icon = SuiIcons.Send)
+            Spacer(Modifier.height(10.dp))
+            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            AppLog.i("Настройки подписок: открыт обмен подписками")
+                            showShareDialog = true
+                        }
+                        .padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconTile(
+                        icon = SuiIcons.Send,
+                        tint = colors.primary,
+                        background = colors.primaryContainer,
+                        size = 38.dp,
+                        iconSize = 19.dp,
+                        corner = 12.dp,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp),
+                    ) {
+                        Text(
+                            text = s.shareSubscriptions,
+                            style = OneBoxTheme.textStyles.headline2,
+                            color = colors.onSurfaceContainer,
+                        )
+                        Text(
+                            text = s.shareSubscriptionsHint,
+                            style = OneBoxTheme.textStyles.footnote2,
+                            color = colors.onSurfaceContainerVariant,
+                            modifier = Modifier.padding(top = 3.dp),
+                        )
+                    }
+                    Icon(
+                        imageVector = SuiIcons.ArrowRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = colors.onSurfaceContainerVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (showShareDialog) {
+        SubscriptionShareDialog(
+            subscriptions = subscriptions,
+            onDismiss = { showShareDialog = false },
+        )
+    }
+
+    if (showTransferDialog) {
+        ConfigTransferDialog(
+            subscriptions = subscriptions,
+            onDismiss = { showTransferDialog = false },
+        )
     }
 }

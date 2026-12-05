@@ -49,10 +49,57 @@ data class NetworkOptions(
     val ipType: IpType = IpType.AUTO,
     val fragment: FragmentOptions = FragmentOptions(),
     val mux: MuxOptions = MuxOptions(),
+    /** Тайм-аут неактивного соединения, секунды (0 — без ограничения). */
+    val idleTimeoutSec: Int = DEFAULT_IDLE_TIMEOUT_SEC,
+    /** IP-диапазоны (CIDR/IP), которые не должны идти через туннель. */
+    val excludedRoutes: String = "",
 ) {
     companion object {
         const val DEFAULT_MTU = 1500
         const val MIN_MTU = 576
         const val MAX_MTU = 9000
+        const val DEFAULT_IDLE_TIMEOUT_SEC = 300
+        const val MIN_IDLE_TIMEOUT_SEC = 0
+        const val MAX_IDLE_TIMEOUT_SEC = 86_400
     }
+}
+
+/**
+ * Разбирает пользовательский список исключённых маршрутов: элементы могут
+ * быть разделены запятыми, точками с запятой, пробелами или переводами строк.
+ * Принимаются IPv4/IPv6-адреса и CIDR; одиночный адрес получает /32 или /128.
+ * Некорректные элементы молча отбрасываются.
+ */
+fun normalizeExcludedRoutes(raw: String): List<String> =
+    raw.split(',', ';', '\n', '\r', '\t', ' ')
+        .mapNotNull { normalizeExcludedRoute(it.trim()) }
+
+private val IPV4_PARTS = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
+private val IPV6_CHARS = Regex("""^[0-9a-fA-F:]+$""")
+
+private fun normalizeExcludedRoute(token: String): String? {
+    if (token.isEmpty()) return null
+    val slash = token.indexOf('/')
+    val address = if (slash >= 0) token.substring(0, slash) else token
+    val rawPrefix = if (slash >= 0) token.substring(slash + 1) else null
+    val prefix = when {
+        rawPrefix == null -> -1
+        else -> rawPrefix.toIntOrNull()?.takeIf { it >= 0 } ?: return null
+    }
+
+    if (address.contains(':')) {
+        // IPv6: литерал (двоеточия исключают DNS-разрешение).
+        if (!IPV6_CHARS.matches(address)) return null
+        val valid = runCatching {
+            java.net.InetAddress.getByName(address) is java.net.Inet6Address
+        }.getOrDefault(false)
+        if (!valid) return null
+        if (prefix > 128) return null
+        return if (prefix < 0) "$address/128" else "$address/$prefix"
+    }
+
+    if (!IPV4_PARTS.matches(address)) return null
+    if (address.split('.').any { it.toInt() !in 0..255 }) return null
+    if (prefix > 32) return null
+    return if (prefix < 0) "$address/32" else "$address/$prefix"
 }

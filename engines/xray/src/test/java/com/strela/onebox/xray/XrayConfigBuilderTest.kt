@@ -1,5 +1,6 @@
 package com.strela.onebox.xray
 
+import com.strela.onebox.api.NetworkOptions
 import com.strela.onebox.subscription.Server
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -133,6 +134,39 @@ class XrayConfigBuilderTest {
             .getJSONArray("outbounds").getJSONObject(0).getJSONObject("streamSettings")
 
         assertFalse(stream.has("finalmask"))
+    }
+
+    @Test
+    fun `тайм-аут простоя попадает в policy уровня 0`() {
+        val config = JSONObject(
+            XrayConfigBuilder.build(
+                vlessWsTls,
+                network = NetworkOptions(idleTimeoutSec = 120),
+            )
+        )
+
+        val level = config.getJSONObject("policy").getJSONObject("levels").getJSONObject("0")
+        assertEquals(120, level.getInt("connIdle"))
+    }
+
+    @Test
+    fun `исключённые маршруты идут напрямую и нормализуются`() {
+        val config = JSONObject(
+            XrayConfigBuilder.build(
+                vlessWsTls,
+                network = NetworkOptions(
+                    excludedRoutes = "8.8.8.8, 10.20.0.0/16\nbad-token\n2001:db8::/32",
+                ),
+            )
+        )
+
+        val direct = rules(config).first { it.getString("outboundTag") == "direct" }
+        val ips = direct.getJSONArray("ip")
+        val cidrs = (0 until ips.length()).map { ips.getString(it) }
+        assertTrue(cidrs.contains("8.8.8.8/32"))
+        assertTrue(cidrs.contains("10.20.0.0/16"))
+        assertTrue(cidrs.contains("2001:db8::/32"))
+        assertFalse(cidrs.contains("bad-token"))
     }
 
     private fun rules(config: JSONObject) =

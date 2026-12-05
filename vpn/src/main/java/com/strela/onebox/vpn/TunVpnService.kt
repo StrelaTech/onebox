@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.IpPrefix
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -14,6 +15,7 @@ import com.strela.onebox.api.ConnectionMode
 import com.strela.onebox.api.PingState
 import com.strela.onebox.api.VpnConnector
 import com.strela.onebox.api.VpnStatus
+import com.strela.onebox.api.normalizeExcludedRoutes
 import com.strela.onebox.vpn.R
 import com.strela.onebox.log.AppLog
 import com.strela.onebox.settings.SettingsStore
@@ -148,6 +150,11 @@ class TunVpnService : VpnService() {
         }
 
         AppLog.i("connect: вызываю establish()")
+        val network = SettingsStore.networkOptions.value
+        val excluded = normalizeExcludedRoutes(network.excludedRoutes)
+        if (excluded.isNotEmpty() && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            AppLog.w("connect: excludeRoute недоступен до Android 13 — исключения учтены только в маршрутизации ядра")
+        }
         val pfd = try {
             Builder()
                 .setSession("OneBox")
@@ -156,13 +163,20 @@ class TunVpnService : VpnService() {
                 .addRoute("::", 0)
                 .addDnsServer("8.8.8.8")
                 .addDnsServer("1.1.1.1")
-                .setMtu(SettingsStore.networkOptions.value.mtu)
+                .setMtu(network.mtu)
                 .apply {
                     // исключаем себя из туннеля — иначе dial'ы ядра зациклятся
                     try {
                         addDisallowedApplication(packageName)
                     } catch (e: PackageManager.NameNotFoundException) {
                         AppLog.w("addDisallowedApplication: пакет не найден", e)
+                    }
+                    // Исключённые маршруты физически выводятся из tun (API 33+).
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        excluded.forEach { route ->
+                            runCatching { excludeRoute(parseIpPrefix(route)) }
+                                .onFailure { AppLog.w("connect: неверный исключённый маршрут $route", it) }
+                        }
                     }
                 }
                 .establish()
@@ -192,6 +206,15 @@ class TunVpnService : VpnService() {
             closeDetachedTun()
             stopVpn()
         }
+    }
+
+    /** CIDR-строка («10.0.0.0/8») → [IpPrefix] для [Builder.excludeRoute]. */
+    private fun parseIpPrefix(route: String): IpPrefix {
+        val slash = route.indexOf('/')
+        require(slash > 0) { "не CIDR: $route" }
+        val address = java.net.InetAddress.getByName(route.substring(0, slash))
+        val prefix = route.substring(slash + 1).toInt()
+        return IpPrefix(address, prefix)
     }
 
     /**

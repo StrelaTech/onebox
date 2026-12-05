@@ -37,7 +37,7 @@ object LinkParser {
             "hy2", "hysteria2" -> parseHysteria2(normalized)
             "freedom", "direct" -> parseFreedom(normalized)
             else -> throw ParseException("неизвестная схема: $scheme")
-        }
+        }.withExtractedFlag()
     }
 
     /** Разбирает текст с несколькими ссылками (построчно), игнорируя пустые и битые. */

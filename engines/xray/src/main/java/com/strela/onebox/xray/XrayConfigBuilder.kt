@@ -3,6 +3,7 @@ package com.strela.onebox.xray
 import com.strela.onebox.api.FragmentOptions
 import com.strela.onebox.api.MuxOptions
 import com.strela.onebox.api.NetworkOptions
+import com.strela.onebox.api.normalizeExcludedRoutes
 import com.strela.onebox.subscription.Server
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,8 +37,18 @@ object XrayConfigBuilder {
             put("queryStrategy", network.ipType.queryStrategy)
         })
 
-        // Прямые маршруты: локальная сеть и DNS-серверы ядра — мимо прокси.
-        root.put("routing", routing(server, blockAds))
+        // Тайм-аут простоя: применяется ко всем соединениям tun-инбаунда.
+        if (network.idleTimeoutSec >= 0) {
+            root.put("policy", JSONObject().apply {
+                put("levels", JSONObject().put("0", JSONObject().apply {
+                    put("connIdle", network.idleTimeoutSec)
+                }))
+            })
+        }
+
+        // Прямые маршруты: локальная сеть, исключения пользователя и DNS-серверы
+        // ядра — мимо прокси.
+        root.put("routing", routing(server, blockAds, network.excludedRoutes))
 
         return root.toString(2)
     }
@@ -125,8 +136,19 @@ object XrayConfigBuilder {
         })
     }
 
-    private fun routing(server: Server, blockAds: Boolean): JSONObject {
+    private fun routing(server: Server, blockAds: Boolean, excludedRoutes: String): JSONObject {
         val rules = JSONArray()
+
+        // Исключённые пользователем маршруты — всегда напрямую, даже если
+        // tun-интерфейс не умеет исключать их на уровне VpnService.
+        val excluded = normalizeExcludedRoutes(excludedRoutes)
+        if (excluded.isNotEmpty()) {
+            rules.put(JSONObject().apply {
+                put("type", "field")
+                put("ip", JSONArray().apply { excluded.forEach { put(it) } })
+                put("outboundTag", "direct")
+            })
+        }
 
         // Приватные сети — напрямую: явные CIDR вместо geoip:private,
         // чтобы конфиг работал даже без geoip.dat (правила импортированных

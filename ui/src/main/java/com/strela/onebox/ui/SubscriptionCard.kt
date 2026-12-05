@@ -1,5 +1,17 @@
 package com.strela.onebox.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.strela.onebox.log.AppLog
@@ -61,19 +75,38 @@ fun SubscriptionCard(
     refreshing: Boolean = false,
     onDeleteSubscription: (() -> Unit)? = null,
     onDeleteServer: ((Server) -> Unit)? = null,
+    onEditServer: ((Server) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val colors = OneBoxTheme.colorScheme
     val s = strings
     var expanded by rememberSaveable(subscription.id) { mutableStateOf(selected) }
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) colors.secondaryContainer else colors.surfaceContainer,
+        animationSpec = tween(durationMillis = 260),
+        label = "SubscriptionCardColor",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else Color.Transparent,
+        animationSpec = tween(durationMillis = 260),
+        label = "SubscriptionCardBorder",
+    )
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "SubscriptionCardArrow",
+    )
 
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
-        border = if (selected) BorderStroke(1.dp, colors.primary) else null,
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(14.dp)) {
             // Шапка карточки: тап в любое место (кроме кнопок) сворачивает/разворачивает список
             Column(
                 modifier = Modifier
@@ -102,11 +135,12 @@ fun SubscriptionCard(
                         Badge(text = s.active, modifier = Modifier.padding(start = 7.dp))
                     }
                     Icon(
-                        imageVector = if (expanded) SuiIcons.ArrowUp else SuiIcons.ArrowDown,
+                        imageVector = SuiIcons.ArrowDown,
                         contentDescription = if (expanded) s.hideServers else s.showServers,
                         modifier = Modifier
                             .padding(start = 7.dp)
-                            .size(16.dp),
+                            .size(16.dp)
+                            .graphicsLayer { rotationZ = arrowRotation },
                         tint = colors.onSurfaceContainerVariant,
                     )
                 }
@@ -164,18 +198,27 @@ fun SubscriptionCard(
                             enabled = !refreshing,
                             modifier = Modifier.padding(start = 2.dp),
                         ) {
-                            if (refreshing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 1.8.dp,
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = SuiIcons.Refresh,
-                                    contentDescription = s.refreshSubscription,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = colors.primary,
-                                )
+                            AnimatedContent(
+                                targetState = refreshing,
+                                transitionSpec = {
+                                    fadeIn(tween(durationMillis = 160)) togetherWith
+                                        fadeOut(tween(durationMillis = 100))
+                                },
+                                label = "SubscriptionRefresh",
+                            ) { busy ->
+                                if (busy) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 1.8.dp,
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = SuiIcons.Refresh,
+                                        contentDescription = s.refreshSubscription,
+                                        modifier = Modifier.size(20.dp),
+                                        tint = colors.primary,
+                                    )
+                                }
                             }
                         }
                     }
@@ -213,8 +256,13 @@ fun SubscriptionCard(
                     )
                     // Полоска — только когда известен лимит: иначе прогресс не определён
                     limit?.let {
+                        val animatedProgress by animateFloatAsState(
+                            targetValue = (used.toFloat() / it).coerceIn(0f, 1f),
+                            animationSpec = tween(durationMillis = 700),
+                            label = "SubscriptionTrafficProgress",
+                        )
                         LinearProgressIndicator(
-                            progress = used.toFloat() / it,
+                            progress = animatedProgress,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 6.dp),
@@ -224,7 +272,13 @@ fun SubscriptionCard(
             }
 
             // Список серверов: скрывается вместе со свёрнутой шапкой
-            if (expanded) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(tween(durationMillis = 180)) +
+                    expandVertically(tween(durationMillis = 260)),
+                exit = fadeOut(tween(durationMillis = 120)) +
+                    shrinkVertically(tween(durationMillis = 200)),
+            ) {
                 when {
                     subscription.isJson && servers.isEmpty() ->
                         Text(
@@ -243,8 +297,8 @@ fun SubscriptionCard(
                         )
 
                     else -> Column(
-                        modifier = Modifier.padding(top = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(11.dp),
+                        modifier = Modifier.padding(top = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(7.dp),
                     ) {
                         servers.forEach { server ->
                             ServerRow(
@@ -253,6 +307,12 @@ fun SubscriptionCard(
                                 ping = pings[server.id],
                                 onSelect = { onSelectServer(server) },
                                 onPing = { onPing(server) },
+                                onEdit = onEditServer?.let { edit ->
+                                    {
+                                        AppLog.i("UI: редактирование JSON сервера «${server.name}»")
+                                        edit(server)
+                                    }
+                                },
                                 onDelete = onDeleteServer?.let { remove ->
                                     {
                                         AppLog.i("UI: удаление сервера «${server.name}» из «${subscription.title}»")
@@ -292,18 +352,27 @@ private fun PingAllButton(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (inProgress) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 1.8.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = SuiIcons.Activity,
-                    contentDescription = s.pingAll,
-                    modifier = Modifier.size(16.dp),
-                    tint = colors.primary,
-                )
+            AnimatedContent(
+                targetState = inProgress,
+                transitionSpec = {
+                    fadeIn(tween(durationMillis = 160)) togetherWith
+                        fadeOut(tween(durationMillis = 100))
+                },
+                label = "PingAllButton",
+            ) { busy ->
+                if (busy) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 1.8.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = SuiIcons.Activity,
+                        contentDescription = s.pingAll,
+                        modifier = Modifier.size(16.dp),
+                        tint = colors.primary,
+                    )
+                }
             }
         }
     }

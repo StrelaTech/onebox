@@ -1,0 +1,2622 @@
+diff --git a/core/i18n/src/main/kotlin/com/strela/onebox/i18n/FaStrings.kt b/core/i18n/src/main/kotlin/com/strela/onebox/i18n/FaStrings.kt
+index 5eb76e8..912f942 100644
+--- a/core/i18n/src/main/kotlin/com/strela/onebox/i18n/FaStrings.kt
++++ b/core/i18n/src/main/kotlin/com/strela/onebox/i18n/FaStrings.kt
+@@ -169,6 +169,47 @@ val FaStrings = OneBoxStrings(
+     interval12h = "۱۲ ساعت",
+     interval24h = "۲۴ ساعت",
+ 
++    shareSubscriptions = "اشتراک‌گذاری",
++    shareSubscriptionsHint = "کد QR با همه اشتراک‌ها و پیکربندی‌ها",
++    shareDialogTitle = "اشتراک‌گذاری اشتراک‌ها",
++    shareQrHint = "کد را در OneBox روی دستگاه دیگر اسکن کنید",
++    shareQrTooLarge = "داده‌ها برای یک کد QR بیش از حد زیاد است",
++    shareEmpty = "اشتراکی برای اشتراک‌گذاری نیست",
++    shareScanAction = "اسکن کد QR",
++    shareScanPrompt = "دوربین را به کد QR OneBox بگیرید",
++    shareImporting = "در حال افزودن اشتراک‌ها…",
++    shareImported = { subscriptions, servers ->
++        "اشتراک‌های افزوده‌شده: $subscriptions، سرورها: $servers"
++    },
++    shareImportPartial = { subscriptions, servers, failed ->
++        "اشتراک‌ها: $subscriptions، سرورها: $servers؛ خطاها: $failed"
++    },
++    shareNothingNew = "اشتراک یا سرور جدیدی نیست",
++    shareImportFailed = "کد QR شناسایی نشد یا اشتراک OneBox ندارد",
++
++    editServerJson = "ویرایش JSON سرور",
++    serverJsonTitle = { name -> "JSON: $name" },
++    serverJsonHint = "پیکربندی کامل سرور. JSON نامعتبر ذخیره نمی‌شود.",
++    serverJsonInvalid = "JSON نامعتبر است یا فیلدهای لازم خالی‌اند",
++    serverJsonSaved = "سرور ذخیره شد",
++    saveAction = "ذخیره",
++    fileAction = "فایل",
++    galleryQrAction = "QR از گالری",
++    qrImageNoCode = "در تصویر کد QR پیدا نشد",
++    importConfigs = "ورود پیکربندی‌ها",
++    importConfigsHint = "پیکربندی‌های انتخابی را در فایل ذخیره یا فایل را وارد کنید",
++    configsDialogHint = "سرورها و اشتراک‌های JSON را برای خروجی در یک آرایه انتخاب کنید.",
++    configsNoServers = "سرور یا اشتراک JSON برای خروجی نیست",
++    configsNothingSelected = "چیزی انتخاب نشده",
++    selectAll = "انتخاب همه",
++    deselectAll = "لغو انتخاب",
++    importFromFileAction = "از فایل",
++    exportConfigsAction = "به فایل",
++    configsExported = { count -> "پیکربندی‌های ذخیره‌شده: $count" },
++    configsExportFailed = "نوشتن فایل ممکن نشد",
++    configsImportFailed = "ورود پیکربندی‌ها ممکن نشد",
++    configsFileReadFailed = "خواندن فایل ممکن نشد",
++
+     expiresLeft = { millis ->
+         formatRemainingWith(millis, LOCALE_FA, FA_REMAINING_UNITS, "منقضی شده")
+     },
+diff --git a/core/i18n/src/main/kotlin/com/strela/onebox/i18n/Strings.kt b/core/i18n/src/main/kotlin/com/strela/onebox/i18n/Strings.kt
+index 9af51b5..be19d2c 100644
+--- a/core/i18n/src/main/kotlin/com/strela/onebox/i18n/Strings.kt
++++ b/core/i18n/src/main/kotlin/com/strela/onebox/i18n/Strings.kt
+@@ -203,6 +203,45 @@ data class OneBoxStrings(
+     val interval12h: String,
+     val interval24h: String,
+ 
++    // Поделиться подписками через QR-код
++    val shareSubscriptions: String,
++    val shareSubscriptionsHint: String,
++    val shareDialogTitle: String,
++    val shareQrHint: String,
++    val shareQrTooLarge: String,
++    val shareEmpty: String,
++    val shareScanAction: String,
++    val shareScanPrompt: String,
++    val shareImporting: String,
++    val shareImported: (subscriptions: Int, servers: Int) -> String,
++    val shareImportPartial: (subscriptions: Int, servers: Int, failed: Int) -> String,
++    val shareNothingNew: String,
++    val shareImportFailed: String,
++
++    // JSON сервера и импорт/экспорт конфигов
++    val editServerJson: String,
++    val serverJsonTitle: (String) -> String,
++    val serverJsonHint: String,
++    val serverJsonInvalid: String,
++    val serverJsonSaved: String,
++    val saveAction: String,
++    val fileAction: String,
++    val galleryQrAction: String,
++    val qrImageNoCode: String,
++    val importConfigs: String,
++    val importConfigsHint: String,
++    val configsDialogHint: String,
++    val configsNoServers: String,
++    val configsNothingSelected: String,
++    val selectAll: String,
++    val deselectAll: String,
++    val importFromFileAction: String,
++    val exportConfigsAction: String,
++    val configsExported: (Int) -> String,
++    val configsExportFailed: String,
++    val configsImportFailed: String,
++    val configsFileReadFailed: String,
++
+     // Метаданные подписки: срок и трафик
+     val expiresLeft: (Long) -> String,
+     val expiredShort: String,
+@@ -442,6 +481,45 @@ val RuStrings = OneBoxStrings(
+     interval12h = "12 часов",
+     interval24h = "24 часа",
+ 
++    shareSubscriptions = "Поделиться",
++    shareSubscriptionsHint = "QR-код со всеми подписками и конфигами",
++    shareDialogTitle = "Поделиться подписками",
++    shareQrHint = "Отсканируйте код в OneBox на другом устройстве",
++    shareQrTooLarge = "Слишком много данных для одного QR-кода",
++    shareEmpty = "Нет подписок для обмена",
++    shareScanAction = "Сканировать QR-код",
++    shareScanPrompt = "Наведите камеру на QR-код OneBox",
++    shareImporting = "Добавление подписок…",
++    shareImported = { subscriptions, servers -> "Добавлено подписок: $subscriptions, серверов: $servers" },
++    shareImportPartial = { subscriptions, servers, failed ->
++        "Добавлено подписок: $subscriptions, серверов: $servers; ошибок: $failed"
++    },
++    shareNothingNew = "Новых подписок или серверов нет",
++    shareImportFailed = "QR-код не распознан или не содержит подписок OneBox",
++
++    editServerJson = "Изменить JSON сервера",
++    serverJsonTitle = { name -> "JSON: $name" },
++    serverJsonHint = "Полный конфиг сервера. Неверный JSON не сохранится.",
++    serverJsonInvalid = "Некорректный JSON или обязательные поля пусты",
++    serverJsonSaved = "Сервер сохранён",
++    saveAction = "Сохранить",
++    fileAction = "Файл",
++    galleryQrAction = "QR из галереи",
++    qrImageNoCode = "В изображении не найден QR-код",
++    importConfigs = "Импорт конфигов",
++    importConfigsHint = "Выгрузить выбранные конфиги в файл или импортировать файл",
++    configsDialogHint = "Выберите серверы и JSON-подписки для выгрузки одним массивом.",
++    configsNoServers = "Нет серверов или JSON-подписок для выгрузки",
++    configsNothingSelected = "Ничего не выбрано",
++    selectAll = "Выбрать все",
++    deselectAll = "Снять выбор",
++    importFromFileAction = "Из файла",
++    exportConfigsAction = "В файл",
++    configsExported = { count -> "Выгружено конфигов: $count" },
++    configsExportFailed = "Не удалось записать файл",
++    configsImportFailed = "Не удалось импортировать конфиги",
++    configsFileReadFailed = "Не удалось прочитать файл",
++
+     expiresLeft = { millis -> formatRemainingWith(millis, LOCALE_RU, RU_REMAINING_UNITS, "истекла") },
+     expiredShort = "истекла",
+     noExpiry = "Бессрочная",
+@@ -675,6 +753,45 @@ val EnStrings = OneBoxStrings(
+     interval12h = "12 hours",
+     interval24h = "24 hours",
+ 
++    shareSubscriptions = "Share",
++    shareSubscriptionsHint = "QR code with all subscriptions and configs",
++    shareDialogTitle = "Share subscriptions",
++    shareQrHint = "Scan the code in OneBox on another device",
++    shareQrTooLarge = "Too much data for a single QR code",
++    shareEmpty = "No subscriptions to share",
++    shareScanAction = "Scan QR code",
++    shareScanPrompt = "Point the camera at the OneBox QR code",
++    shareImporting = "Adding subscriptions…",
++    shareImported = { subscriptions, servers -> "Subscriptions added: $subscriptions, servers: $servers" },
++    shareImportPartial = { subscriptions, servers, failed ->
++        "Subscriptions added: $subscriptions, servers: $servers; errors: $failed"
++    },
++    shareNothingNew = "No new subscriptions or servers",
++    shareImportFailed = "QR code was not recognized or contains no OneBox subscriptions",
++
++    editServerJson = "Edit server JSON",
++    serverJsonTitle = { name -> "JSON: $name" },
++    serverJsonHint = "Full server config. Invalid JSON will not be saved.",
++    serverJsonInvalid = "Invalid JSON or required fields are empty",
++    serverJsonSaved = "Server saved",
++    saveAction = "Save",
++    fileAction = "File",
++    galleryQrAction = "QR from gallery",
++    qrImageNoCode = "No QR code found in the image",
++    importConfigs = "Import configs",
++    importConfigsHint = "Export selected configs to a file or import a file",
++    configsDialogHint = "Select servers and JSON subscriptions to export as one array.",
++    configsNoServers = "No servers or JSON subscriptions to export",
++    configsNothingSelected = "Nothing selected",
++    selectAll = "Select all",
++    deselectAll = "Deselect all",
++    importFromFileAction = "From file",
++    exportConfigsAction = "To file",
++    configsExported = { count -> "Configs exported: $count" },
++    configsExportFailed = "Could not write the file",
++    configsImportFailed = "Could not import configs",
++    configsFileReadFailed = "Could not read the file",
++
+     expiresLeft = { millis -> formatRemainingWith(millis, Locale.ENGLISH, EN_REMAINING_UNITS, "expired") },
+     expiredShort = "expired",
+     noExpiry = "No expiry",
+diff --git a/core/i18n/src/main/kotlin/com/strela/onebox/i18n/ZhStrings.kt b/core/i18n/src/main/kotlin/com/strela/onebox/i18n/ZhStrings.kt
+index ba3fb19..465e790 100644
+--- a/core/i18n/src/main/kotlin/com/strela/onebox/i18n/ZhStrings.kt
++++ b/core/i18n/src/main/kotlin/com/strela/onebox/i18n/ZhStrings.kt
+@@ -169,6 +169,47 @@ val ZhStrings = OneBoxStrings(
+     interval12h = "12 小时",
+     interval24h = "24 小时",
+ 
++    shareSubscriptions = "分享",
++    shareSubscriptionsHint = "包含所有订阅和配置的二维码",
++    shareDialogTitle = "分享订阅",
++    shareQrHint = "在另一台设备的 OneBox 中扫描此二维码",
++    shareQrTooLarge = "数据过多，无法生成单个二维码",
++    shareEmpty = "没有可分享的订阅",
++    shareScanAction = "扫描二维码",
++    shareScanPrompt = "将相机对准 OneBox 二维码",
++    shareImporting = "正在添加订阅…",
++    shareImported = { subscriptions, servers ->
++        "已添加订阅：$subscriptions，服务器：$servers"
++    },
++    shareImportPartial = { subscriptions, servers, failed ->
++        "订阅：$subscriptions，服务器：$servers；失败：$failed"
++    },
++    shareNothingNew = "没有新的订阅或服务器",
++    shareImportFailed = "二维码无法识别或不包含 OneBox 订阅",
++
++    editServerJson = "编辑服务器 JSON",
++    serverJsonTitle = { name -> "JSON：$name" },
++    serverJsonHint = "完整服务器配置。无效 JSON 不会保存。",
++    serverJsonInvalid = "JSON 无效或必填字段为空",
++    serverJsonSaved = "服务器已保存",
++    saveAction = "保存",
++    fileAction = "文件",
++    galleryQrAction = "从相册选二维码",
++    qrImageNoCode = "图片中未找到二维码",
++    importConfigs = "导入配置",
++    importConfigsHint = "将所选配置导出到文件，或从文件导入",
++    configsDialogHint = "选择要导出为单个数组的服务器和 JSON 订阅。",
++    configsNoServers = "没有可导出的服务器或 JSON 订阅",
++    configsNothingSelected = "未选择任何内容",
++    selectAll = "全选",
++    deselectAll = "取消全选",
++    importFromFileAction = "从文件",
++    exportConfigsAction = "到文件",
++    configsExported = { count -> "已导出配置：$count" },
++    configsExportFailed = "无法写入文件",
++    configsImportFailed = "无法导入配置",
++    configsFileReadFailed = "无法读取文件",
++
+     expiresLeft = { millis ->
+         formatRemainingWith(millis, LOCALE_ZH, ZH_REMAINING_UNITS, "已过期")
+     },
+diff --git a/core/model/src/main/kotlin/com/strela/onebox/subscription/Server.kt b/core/model/src/main/kotlin/com/strela/onebox/subscription/Server.kt
+index 45792a0..e6941dd 100644
+--- a/core/model/src/main/kotlin/com/strela/onebox/subscription/Server.kt
++++ b/core/model/src/main/kotlin/com/strela/onebox/subscription/Server.kt
+@@ -45,7 +45,12 @@ data class Server(
+      * Используется как есть при сборке конфига ядра: DNS, routing и прочие
+      * тонкости провайдерского конфига сохраняются. Пусто у серверов из ссылок.
+      */
+-    val json: String = ""
++    val json: String = "",
++    /**
++     * Флаг страны, вынесенный из remarks при разборе (эмодзи пары
++     * региональных индикаторов). Пусто — флага в названии не было.
++     */
++    val flag: String = ""
+ ) {
+     enum class Protocol {
+         VLESS, VMESS, TROJAN, SHADOWSOCKS, SOCKS, HYSTERIA2, FREEDOM, UNKNOWN;
+@@ -72,14 +77,44 @@ data class Server(
+         get() = if (protocol.isDirect) "direct" else "$address:$port"
+ 
+     /**
+-     * Флаг страны из названия (remarks), если провайдер положил туда эмодзи.
+-     * Берём первую пару региональных индикаторов U+1F1E6..U+1F1FF.
+-     * Коды стран (US, DE и т.п.) намеренно не распознаём — слишком много
+-     * ложных срабатываний в обычных названиях.
++     * Название без эмодзи-флага. Флаг выносится в отдельную иконку слева,
++     * поэтому в тексте он не дублируется. Для старых сохранённых серверов,
++     * где флаг ещё лежит в [name], вычищаем его на лету.
++     */
++    val nameWithoutFlag: String
++        get() = removeFlag(name)
++
++    /**
++     * Флаг страны: сохранённый при разборе либо (для старых записей)
++     * найденный в названии. Берём первую пару региональных индикаторов
++     * U+1F1E6..U+1F1FF. Коды стран (US, DE и т.п.) намеренно не
++     * распознаём — слишком много ложных срабатываний в обычных названиях.
+      */
+     val flagEmoji: String?
+-        get() {
+-            val codePoints = name.codePoints().toArray()
++        get() = flag.ifBlank { extractFlag(name) }.takeIf { it.isNotBlank() }
++
++    /**
++     * Возвращает копию сервера с флагом, вынесенным из названия.
++     * Если флага в названии нет, сервер не меняется.
++     */
++    fun withExtractedFlag(): Server {
++        val extracted = extractFlag(name)
++        if (extracted.isEmpty()) return this
++        return copy(
++            name = removeFlag(name).ifBlank { name },
++            flag = flag.ifBlank { extracted },
++        )
++    }
++
++    companion object {
++        private val WHITESPACE = Regex("\\s+")
++
++        /** Символы-разделители, которые остаются от флага по краям названия. */
++        private val EDGE_SEPARATORS = charArrayOf('-', '|', '·', '—', '–', ':', '_')
++
++        /** Первая пара региональных индикаторов (эмодзи-флаг) или пустая строка. */
++        fun extractFlag(raw: String): String {
++            val codePoints = raw.codePoints().toArray()
+             for (i in 0 until codePoints.size - 1) {
+                 val first = codePoints[i]
+                 val second = codePoints[i + 1]
+@@ -87,6 +122,32 @@ data class Server(
+                     return String(Character.toChars(first)) + String(Character.toChars(second))
+                 }
+             }
+-            return null
++            return ""
++        }
++
++        /** Удаляет из строки все эмодзи-флаги и лишние разделители по краям. */
++        fun removeFlag(raw: String): String {
++            val codePoints = raw.codePoints().toArray()
++            val sb = StringBuilder()
++            var i = 0
++            while (i < codePoints.size) {
++                val cp = codePoints[i]
++                if (cp in 0x1F1E6..0x1F1FF &&
++                    i + 1 < codePoints.size &&
++                    codePoints[i + 1] in 0x1F1E6..0x1F1FF
++                ) {
++                    i += 2
++                    continue
++                }
++                sb.appendCodePoint(cp)
++                i++
++            }
++            return sb.toString()
++                .replace(WHITESPACE, " ")
++                .trim()
++                .trim(*EDGE_SEPARATORS)
++                .replace(WHITESPACE, " ")
++                .trim()
+         }
++    }
+ }
+diff --git a/core/parsing/src/main/java/com/strela/onebox/subscription/LinkParser.kt b/core/parsing/src/main/java/com/strela/onebox/subscription/LinkParser.kt
+index 4369cb2..450b18c 100644
+--- a/core/parsing/src/main/java/com/strela/onebox/subscription/LinkParser.kt
++++ b/core/parsing/src/main/java/com/strela/onebox/subscription/LinkParser.kt
+@@ -37,7 +37,7 @@ object LinkParser {
+             "hy2", "hysteria2" -> parseHysteria2(normalized)
+             "freedom", "direct" -> parseFreedom(normalized)
+             else -> throw ParseException("неизвестная схема: $scheme")
+-        }
++        }.withExtractedFlag()
+     }
+ 
+     /** Разбирает текст с несколькими ссылками (построчно), игнорируя пустые и битые. */
+diff --git a/core/parsing/src/main/java/com/strela/onebox/subscription/ServerJsonParser.kt b/core/parsing/src/main/java/com/strela/onebox/subscription/ServerJsonParser.kt
+index 90cc38c..4716497 100644
+--- a/core/parsing/src/main/java/com/strela/onebox/subscription/ServerJsonParser.kt
++++ b/core/parsing/src/main/java/com/strela/onebox/subscription/ServerJsonParser.kt
+@@ -40,8 +40,12 @@ object ServerJsonParser {
+             path = obj.optString("path"),
+             host = obj.optString("host"),
+             serviceName = obj.optString("serviceName"),
++            obfsPassword = obj.optString("obfsPassword"),
++            allowInsecure = obj.optBoolean("allowInsecure", false),
+             rawUrl = obj.optString("rawUrl"),
+-        )
++            json = obj.optString("json"),
++            flag = obj.optString("flag"),
++        ).withExtractedFlag()
+     }
+ 
+     /** Протокол по имени; короткие имена (ss, socks5) и неизвестные → UNKNOWN. */
+diff --git a/core/parsing/src/main/java/com/strela/onebox/subscription/XrayConfigParser.kt b/core/parsing/src/main/java/com/strela/onebox/subscription/XrayConfigParser.kt
+index 4cdf1cf..1a8bb72 100644
+--- a/core/parsing/src/main/java/com/strela/onebox/subscription/XrayConfigParser.kt
++++ b/core/parsing/src/main/java/com/strela/onebox/subscription/XrayConfigParser.kt
+@@ -44,7 +44,7 @@ object XrayConfigParser {
+                 port = 0,
+                 rawUrl = "",
+                 json = json,
+-            )
++            ).withExtractedFlag()
+         }
+ 
+         val endpoint = endpointOf(proxy) ?: return null
+@@ -72,7 +72,7 @@ object XrayConfigParser {
+             allowInsecure = stream.optJSONObject("tlsSettings")?.optBoolean("allowInsecure", false) ?: false,
+             rawUrl = "",
+             json = json,
+-        )
++        ).withExtractedFlag()
+     }
+ 
+     // ── outbound и endpoint ────────────────────────────────────────────────
+diff --git a/core/parsing/src/test/java/com/strela/onebox/subscription/LinkParserTest.kt b/core/parsing/src/test/java/com/strela/onebox/subscription/LinkParserTest.kt
+index 3d8c770..f83de4d 100644
+--- a/core/parsing/src/test/java/com/strela/onebox/subscription/LinkParserTest.kt
++++ b/core/parsing/src/test/java/com/strela/onebox/subscription/LinkParserTest.kt
+@@ -33,6 +33,19 @@ class LinkParserTest {
+         assertEquals("Мой сервер", server.name)
+     }
+ 
++    @Test
++    fun `флаг из remarks выносится и удаляется из названия`() {
++        val server = LinkParser.parse(
++            "vless://b831381d-6324-4d53-ad4f-8cda48b30811@flag.example.com:443" +
++                "?type=ws#🇩🇪%20Berlin"
++        )
++
++        assertEquals("🇩🇪", server.flag)
++        assertEquals("🇩🇪", server.flagEmoji)
++        assertEquals("Berlin", server.name)
++        assertEquals("Berlin", server.nameWithoutFlag)
++    }
++
+     @Test
+     fun `vmess base64-json разбирается`() {
+         val json = """
+diff --git a/data/src/main/java/com/strela/onebox/subscription/ImportSharedSubscriptionsUseCase.kt b/data/src/main/java/com/strela/onebox/subscription/ImportSharedSubscriptionsUseCase.kt
+new file mode 100644
+index 0000000..5cca2e1
+--- /dev/null
++++ b/data/src/main/java/com/strela/onebox/subscription/ImportSharedSubscriptionsUseCase.kt
+@@ -0,0 +1,81 @@
++package com.strela.onebox.subscription
++
++import com.strela.onebox.log.AppLog
++
++/** Итог сканирования QR-кода обмена подписками. */
++data class SharedImportResult(
++    /** false — строка не является кодом OneBox. */
++    val recognized: Boolean,
++    val subscriptionsAdded: Int,
++    val serversAdded: Int,
++    val failed: Int,
++)
++
++/**
++ * Добавляет подписки из QR-кода, собранного [SubscriptionShareCodec].
++ *
++ * URL-подписки проходят обычный импорт по ссылке (скачивание, метаданные,
++ * дедупликация по URL), а ручные серверы дополняют стандартный профиль
++ * «Серверы» без дубликатов.
++ */
++class ImportSharedSubscriptionsUseCase(
++    fetcher: SubscriptionFetcher,
++    private val repository: SubscriptionRepository,
++) {
++
++    private val addSubscription = AddSubscriptionUseCase(fetcher, repository)
++
++    suspend operator fun invoke(payload: String): SharedImportResult {
++        val entries = SubscriptionShareCodec.decode(payload)
++            ?: return SharedImportResult(
++                recognized = false,
++                subscriptionsAdded = 0,
++                serversAdded = 0,
++                failed = 0,
++            )
++
++        var subscriptions = 0
++        var servers = 0
++        var failed = 0
++
++        for (entry in entries) {
++            when (entry) {
++                is SubscriptionShareCodec.Entry.Url -> {
++                    when (val result = addSubscription(entry.url)) {
++                        is SubscriptionImportResult.Success -> {
++                            subscriptions++
++                            servers += result.serversCount
++                        }
++
++                        is SubscriptionImportResult.Failure -> {
++                            failed++
++                            AppLog.w("Обмен подписками: не удалось импортировать ${entry.url}: ${result.reason}")
++                        }
++                    }
++                }
++
++                is SubscriptionShareCodec.Entry.Servers -> {
++                    if (entry.servers.isEmpty()) {
++                        failed++
++                        continue
++                    }
++                    val merge = repository.mergeServersIntoStandardProfile(entry.servers)
++                    if (merge != null) {
++                        subscriptions++
++                        servers += merge.addedCount
++                    }
++                }
++            }
++        }
++
++        AppLog.i(
++            "Обмен подписками: добавлено подписок=$subscriptions, серверов=$servers, ошибок=$failed"
++        )
++        return SharedImportResult(
++            recognized = true,
++            subscriptionsAdded = subscriptions,
++            serversAdded = servers,
++            failed = failed,
++        )
++    }
++}
+diff --git a/data/src/main/java/com/strela/onebox/subscription/ServerJsonCodec.kt b/data/src/main/java/com/strela/onebox/subscription/ServerJsonCodec.kt
+new file mode 100644
+index 0000000..6f06433
+--- /dev/null
++++ b/data/src/main/java/com/strela/onebox/subscription/ServerJsonCodec.kt
+@@ -0,0 +1,118 @@
++package com.strela.onebox.subscription
++
++import org.json.JSONObject
++
++/**
++ * JSON-представление одного сервера для редактора и выгрузки.
++ *
++ * Если сервер пришёл из xray-конфига, редактируется исходный конфиг целиком
++ * (DNS/routing/прочие поля сохраняются). Для серверов из ссылок используется
++ * плоский формат приложения — тот же, который понимает [ServerJsonParser].
++ */
++object ServerJsonCodec {
++
++    /** JSON для редактирования: исходный xray-конфиг либо плоский объект сервера. */
++    fun toEditableJson(server: Server): String {
++        if (server.json.isNotBlank()) {
++            val config = runCatching { JSONObject(server.json) }.getOrNull()
++            if (config != null) {
++                withRemarks(config, server.name)
++                return config.toString(2)
++            }
++        }
++        return toServerObject(server).toString(2)
++    }
++
++    /** Объект для выгрузки в общий JSON-массив. */
++    fun toExportObject(server: Server): JSONObject {
++        if (server.json.isNotBlank()) {
++            val config = runCatching { JSONObject(server.json) }.getOrNull()
++            if (config != null) {
++                withRemarks(config, server.name)
++                return config
++            }
++        }
++        return toServerObject(server)
++    }
++
++    /**
++     * Разбирает отредактированный JSON. Поддерживает и xray-конфиг, и плоский
++     * объект сервера. Возвращает null, если JSON некорректен или не описывает
++     * подключаемый сервер.
++     */
++    fun parseEdited(text: String, original: Server): Server? {
++        val trimmed = text.trim()
++        val obj = runCatching { JSONObject(trimmed) }.getOrNull() ?: return null
++
++        val parsed = if (looksLikeXrayConfig(obj)) {
++            val name = NameDecoder.decode(obj.optString("remarks").ifBlank { obj.optString("name") })
++                ?: original.name
++            XrayConfigParser.parse(trimmed, name)
++        } else {
++            ServerJsonParser.parse(obj)
++        } ?: return null
++
++        // Ссылка-источник остаётся только если подключение не меняли: иначе
++        // она начнёт противоречить отредактированным полям.
++        val connectionChanged = parsed.protocol != original.protocol ||
++            parsed.address != original.address ||
++            parsed.port != original.port ||
++            parsed.credential != original.credential ||
++            parsed.extra != original.extra ||
++            parsed.network != original.network ||
++            parsed.security != original.security ||
++            parsed.sni != original.sni ||
++            parsed.alpn != original.alpn ||
++            parsed.fingerprint != original.fingerprint ||
++            parsed.publicKey != original.publicKey ||
++            parsed.shortId != original.shortId ||
++            parsed.spiderX != original.spiderX ||
++            parsed.obfsPassword != original.obfsPassword ||
++            parsed.allowInsecure != original.allowInsecure ||
++            parsed.path != original.path ||
++            parsed.host != original.host ||
++            parsed.serviceName != original.serviceName
++
++        return parsed.copy(
++            id = original.id,
++            name = parsed.name.ifBlank { original.name },
++            rawUrl = if (connectionChanged) "" else parsed.rawUrl.ifBlank { original.rawUrl },
++            flag = parsed.flag.ifBlank { original.flag },
++        ).withExtractedFlag()
++    }
++
++    private fun withRemarks(config: JSONObject, name: String) {
++        if (name.isBlank()) return
++        if (!config.has("remarks") && !config.has("name")) {
++            config.put("remarks", name)
++        }
++    }
++
++    private fun looksLikeXrayConfig(obj: JSONObject): Boolean =
++        obj.has("outbounds") || obj.has("inbounds") ||
++            obj.has("log") || obj.has("dns") || obj.has("routing")
++
++    private fun toServerObject(server: Server): JSONObject = JSONObject().apply {
++        put("name", server.name)
++        put("protocol", server.protocol.name)
++        put("address", server.address)
++        put("port", server.port)
++        put("credential", server.credential)
++        put("extra", server.extra)
++        put("network", server.network)
++        put("security", server.security)
++        put("sni", server.sni)
++        put("alpn", server.alpn)
++        put("fingerprint", server.fingerprint)
++        put("publicKey", server.publicKey)
++        put("shortId", server.shortId)
++        put("spiderX", server.spiderX)
++        put("path", server.path)
++        put("host", server.host)
++        put("serviceName", server.serviceName)
++        put("obfsPassword", server.obfsPassword)
++        put("allowInsecure", server.allowInsecure)
++        put("rawUrl", server.rawUrl)
++        put("flag", server.flag)
++    }
++}
+diff --git a/data/src/main/java/com/strela/onebox/subscription/SubscriptionShareCodec.kt b/data/src/main/java/com/strela/onebox/subscription/SubscriptionShareCodec.kt
+new file mode 100644
+index 0000000..185fa52
+--- /dev/null
++++ b/data/src/main/java/com/strela/onebox/subscription/SubscriptionShareCodec.kt
+@@ -0,0 +1,179 @@
++package com.strela.onebox.subscription
++
++import android.util.Base64
++import org.json.JSONArray
++import org.json.JSONObject
++import java.io.ByteArrayInputStream
++import java.io.ByteArrayOutputStream
++import java.util.zip.GZIPInputStream
++import java.util.zip.GZIPOutputStream
++
++/**
++ * Компактное представление всех подписок для QR-обмена.
++ *
++ * URL-подписки передаются ссылкой (при сканировании они скачиваются заново),
++ * ручные серверы — исходной ссылкой (`rawUrl`) или JSON-конфигом (`json`),
++ * а если их нет — полным набором полей сервера. JSON сжимается gzip и
++ * кодируется URL-safe base64, чтобы один QR-код вмещал как можно больше.
++ */
++object SubscriptionShareCodec {
++
++    private const val PREFIX = "onebox1:"
++
++    /** Запись обмена: URL-подписка либо набор ручных серверов. */
++    sealed interface Entry {
++        data class Url(val url: String) : Entry
++        data class Servers(val servers: List<Server>) : Entry
++    }
++
++    /** null — нечего передавать (нет ни URL, ни серверов). */
++    fun encode(subscriptions: List<Subscription>): String? {
++        val entries = JSONArray()
++        for (subscription in subscriptions) {
++            val item = JSONObject()
++            val url = subscription.url
++            if (!url.isNullOrBlank()) {
++                item.put("u", url)
++                entries.put(item)
++                continue
++            }
++
++            if (subscription.title.isNotBlank()) item.put("t", subscription.title)
++            val servers = JSONArray()
++            subscription.servers.forEach { servers.put(encodeServer(it)) }
++            if (servers.length() > 0) item.put("s", servers)
++            if (!subscription.json.isNullOrBlank()) item.put("j", subscription.json)
++            if (item.has("s") || item.has("j")) entries.put(item)
++        }
++        if (entries.length() == 0) return null
++
++        val root = JSONObject().apply {
++            put("v", 1)
++            put("s", entries)
++        }
++        val raw = root.toString().toByteArray(Charsets.UTF_8)
++        val compressed = ByteArrayOutputStream().also { out ->
++            GZIPOutputStream(out).use { it.write(raw) }
++        }.toByteArray()
++        val encoded = Base64.encodeToString(
++            compressed,
++            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
++        )
++        return PREFIX + encoded
++    }
++
++    /** null — строка не является QR-кодом OneBox или повреждена. */
++    fun decode(payload: String): List<Entry>? {
++        val text = payload.trim()
++        if (!text.startsWith(PREFIX, ignoreCase = true)) return null
++        val encoded = text.substring(PREFIX.length)
++        if (encoded.isBlank()) return null
++
++        val bytes = runCatching {
++            Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
++        }.getOrNull() ?: return null
++
++        val json = runCatching {
++            GZIPInputStream(ByteArrayInputStream(bytes)).use { it.readBytes().toString(Charsets.UTF_8) }
++        }.getOrNull() ?: return null
++
++        val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
++        if (root.optInt("v") != 1) return null
++        val array = root.optJSONArray("s") ?: return null
++
++        val result = mutableListOf<Entry>()
++        for (i in 0 until array.length()) {
++            val item = array.optJSONObject(i) ?: continue
++            val url = item.optString("u").takeIf { it.isNotBlank() }
++            if (url != null) {
++                result += Entry.Url(url)
++                continue
++            }
++
++            val servers = mutableListOf<Server>()
++            item.optJSONArray("s")?.let { arr ->
++                for (j in 0 until arr.length()) {
++                    arr.optJSONObject(j)?.let { obj ->
++                        decodeServer(obj)?.let { servers += it }
++                    }
++                }
++            }
++            item.optString("j").takeIf { it.isNotBlank() }?.let { config ->
++                XrayConfigParser.parse(config, item.optString("t").takeIf { it.isNotBlank() })
++                    ?.let { servers += it }
++            }
++            if (servers.isNotEmpty()) result += Entry.Servers(servers)
++        }
++        return result.takeIf { it.isNotEmpty() }
++    }
++
++    private fun encodeServer(server: Server): JSONObject = JSONObject().apply {
++        if (server.rawUrl.isNotBlank()) {
++            put("r", server.rawUrl)
++            return@apply
++        }
++        if (server.json.isNotBlank()) {
++            if (server.name.isNotBlank()) put("n", server.name)
++            put("j", server.json)
++            return@apply
++        }
++
++        if (server.name.isNotBlank()) put("n", server.name)
++        put("p", server.protocol.name)
++        put("a", server.address)
++        put("o", server.port)
++        if (server.credential.isNotBlank()) put("c", server.credential)
++        if (server.extra.isNotBlank()) put("e", server.extra)
++        if (server.network != "tcp") put("net", server.network)
++        if (server.security != "none") put("sec", server.security)
++        if (server.sni.isNotBlank()) put("sni", server.sni)
++        if (server.alpn.isNotBlank()) put("alpn", server.alpn)
++        if (server.fingerprint.isNotBlank()) put("fp", server.fingerprint)
++        if (server.publicKey.isNotBlank()) put("pk", server.publicKey)
++        if (server.shortId.isNotBlank()) put("sid", server.shortId)
++        if (server.spiderX.isNotBlank()) put("spx", server.spiderX)
++        if (server.path.isNotBlank()) put("path", server.path)
++        if (server.host.isNotBlank()) put("host", server.host)
++        if (server.serviceName.isNotBlank()) put("svc", server.serviceName)
++        if (server.obfsPassword.isNotBlank()) put("obfs", server.obfsPassword)
++        if (server.allowInsecure) put("ins", true)
++        if (server.flag.isNotBlank()) put("fl", server.flag)
++    }
++
++    private fun decodeServer(obj: JSONObject): Server? {
++        obj.optString("r").takeIf { it.isNotBlank() }?.let { raw ->
++            return runCatching { LinkParser.parse(raw) }.getOrNull()
++        }
++        obj.optString("j").takeIf { it.isNotBlank() }?.let { config ->
++            return XrayConfigParser.parse(config, obj.optString("n").takeIf { it.isNotBlank() })
++        }
++
++        val address = obj.optString("a")
++        if (address.isBlank()) return null
++        val protocol = runCatching { Server.Protocol.valueOf(obj.optString("p")) }
++            .getOrDefault(Server.Protocol.UNKNOWN)
++        return Server(
++            id = java.util.UUID.randomUUID().toString(),
++            name = obj.optString("n").ifBlank { "$address:${obj.optInt("o")}" },
++            protocol = protocol,
++            address = address,
++            port = obj.optInt("o"),
++            credential = obj.optString("c"),
++            extra = obj.optString("e"),
++            network = obj.optString("net", "tcp"),
++            security = obj.optString("sec", "none"),
++            sni = obj.optString("sni"),
++            alpn = obj.optString("alpn"),
++            fingerprint = obj.optString("fp"),
++            publicKey = obj.optString("pk"),
++            shortId = obj.optString("sid"),
++            spiderX = obj.optString("spx"),
++            path = obj.optString("path"),
++            host = obj.optString("host"),
++            serviceName = obj.optString("svc"),
++            obfsPassword = obj.optString("obfs"),
++            allowInsecure = obj.optBoolean("ins", false),
++            flag = obj.optString("fl"),
++        )
++    }
++}
+diff --git a/data/src/main/java/com/strela/onebox/subscription/SubscriptionStore.kt b/data/src/main/java/com/strela/onebox/subscription/SubscriptionStore.kt
+index bbc902a..1da9724 100644
+--- a/data/src/main/java/com/strela/onebox/subscription/SubscriptionStore.kt
++++ b/data/src/main/java/com/strela/onebox/subscription/SubscriptionStore.kt
+@@ -186,6 +186,30 @@ object SubscriptionStore {
+         persist(context)
+     }
+ 
++    /**
++     * Заменяет сервер с тем же id внутри подписки. Используется редактором
++     * JSON-конфига сервера. Возвращает true, если сервер найден.
++     */
++    fun updateServer(context: Context, subscriptionId: String, server: Server): Boolean {
++        var updated = false
++        val current = _subscriptions.value.map { subscription ->
++            if (subscription.id != subscriptionId) return@map subscription
++
++            val index = subscription.servers.indexOfFirst { it.id == server.id }
++            if (index < 0) return@map subscription
++
++            updated = true
++            val servers = subscription.servers.toMutableList().also { it[index] = server }
++            subscription.copy(servers = servers)
++        }
++        if (!updated) return false
++
++        _subscriptions.value = current
++        persist(context)
++        AppLog.i("SubscriptionStore: сервер ${server.id} обновлён в подписке $subscriptionId")
++        return true
++    }
++
+     fun selectSubscription(context: Context, id: String) {
+         if (_subscriptions.value.none { it.id == id }) return
+         _selectedSubscriptionId.value = id
+@@ -345,8 +369,11 @@ object SubscriptionStore {
+         put("path", s.path)
+         put("host", s.host)
+         put("serviceName", s.serviceName)
++        put("obfsPassword", s.obfsPassword)
++        put("allowInsecure", s.allowInsecure)
+         put("rawUrl", s.rawUrl)
+         put("json", s.json)
++        put("flag", s.flag)
+     }
+ 
+     private fun decodeServer(o: JSONObject): Server = Server(
+@@ -369,9 +396,12 @@ object SubscriptionStore {
+         path = o.optString("path"),
+         host = o.optString("host"),
+         serviceName = o.optString("serviceName"),
++        obfsPassword = o.optString("obfsPassword"),
++        allowInsecure = o.optBoolean("allowInsecure", false),
+         rawUrl = o.optString("rawUrl"),
+-        json = o.optString("json")
+-    )
++        json = o.optString("json"),
++        flag = o.optString("flag")
++    ).withExtractedFlag()
+ }
+ 
+ /** Один и тот же сервер: совпадают протокол, адрес, порт и учётные данные. */
+diff --git a/ui/src/main/AndroidManifest.xml b/ui/src/main/AndroidManifest.xml
+index 8072ee0..11d364e 100644
+--- a/ui/src/main/AndroidManifest.xml
++++ b/ui/src/main/AndroidManifest.xml
+@@ -1,2 +1,18 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<manifest />
++<manifest xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <application>
++
++        <activity
++            android:name="com.strela.onebox.ui.scanner.SquareCaptureActivity"
++            android:clearTaskOnLaunch="true"
++            android:configChanges="orientation|screenSize"
++            android:exported="false"
++            android:screenOrientation="fullSensor"
++            android:stateNotNeeded="true"
++            android:theme="@style/zxing_CaptureTheme"
++            android:windowSoftInputMode="stateAlwaysHidden" />
++
++    </application>
++
++</manifest>
+diff --git a/ui/src/main/java/com/strela/onebox/ui/ServerRow.kt b/ui/src/main/java/com/strela/onebox/ui/ServerRow.kt
+index 5445986..f66f0d1 100644
+--- a/ui/src/main/java/com/strela/onebox/ui/ServerRow.kt
++++ b/ui/src/main/java/com/strela/onebox/ui/ServerRow.kt
+@@ -40,6 +40,7 @@ fun ServerRow(
+     ping: PingState?,
+     onSelect: () -> Unit,
+     onPing: () -> Unit,
++    onEdit: (() -> Unit)? = null,
+     modifier: Modifier = Modifier,
+     onDelete: (() -> Unit)? = null,
+ ) {
+@@ -59,16 +60,39 @@ fun ServerRow(
+         Row(
+             modifier = Modifier
+                 .fillMaxWidth()
+-                .padding(start = 14.dp, end = 10.dp, top = 13.dp, bottom = 13.dp),
++                .padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+             verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(11.dp),
++            horizontalArrangement = Arrangement.spacedBy(9.dp),
+         ) {
++            if (onEdit != null) {
++                Surface(
++                    onClick = {
++                        AppLog.i("UI: редактор JSON сервера «${server.name}»")
++                        onEdit()
++                    },
++                    shape = RoundedCornerShape(9.dp),
++                    color = colors.surfaceContainerHigh,
++                ) {
++                    Box(
++                        modifier = Modifier.size(30.dp),
++                        contentAlignment = Alignment.Center,
++                    ) {
++                        Icon(
++                            imageVector = SuiIcons.Edit,
++                            contentDescription = s.editServerJson,
++                            modifier = Modifier.size(16.dp),
++                            tint = colors.primary,
++                        )
++                    }
++                }
++            }
++
+             val flag = server.flagEmoji
+             if (flag != null) {
+                 // Страна из remarks: флаг важнее служебной иконки выбора/глобуса.
+                 Surface(
+-                    modifier = Modifier.size(42.dp),
+-                    shape = RoundedCornerShape(12.dp),
++                    modifier = Modifier.size(38.dp),
++                    shape = RoundedCornerShape(11.dp),
+                     color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+                 ) {
+                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+@@ -83,9 +107,9 @@ fun ServerRow(
+                     icon = if (selected) SuiIcons.Check else SuiIcons.Globe,
+                     tint = if (selected) colors.primary else colors.onSurfaceVariantSummary,
+                     background = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+-                    size = 42.dp,
+-                    iconSize = 21.dp,
+-                    corner = 12.dp,
++                    size = 38.dp,
++                    iconSize = 19.dp,
++                    corner = 11.dp,
+                 )
+             }
+ 
+@@ -94,7 +118,7 @@ fun ServerRow(
+                 verticalArrangement = Arrangement.spacedBy(2.dp),
+             ) {
+                 Text(
+-                    text = server.name,
++                    text = server.nameWithoutFlag.ifBlank { server.endpoint },
+                     style = OneBoxTheme.textStyles.headline2,
+                     color = colors.onSurfaceContainer,
+                     maxLines = 1,
+@@ -180,13 +204,19 @@ private fun PingControl(ping: PingState?, onPing: () -> Unit) {
+         }
+ 
+         null -> {
+-            // Пока пинга нет — только молния, без подписи
++            // Пока пинга нет — только иконка на месте значения
+             label = null
+             color = colors.onSurfaceVariantSummary
+             inProgress = false
+         }
+     }
+ 
++    // Значение уже получено (мс или «нет») — иконку-волну не показываем,
++    // оставляем только сам текст. Крестик у ошибки — часть статуса.
++    val showValue = label != null
++    val showActivityIcon = ping == null
++    val showFailedIcon = ping is PingState.Failed
++
+     Surface(
+         onClick = onPing,
+         enabled = !inProgress,
+@@ -195,32 +225,28 @@ private fun PingControl(ping: PingState?, onPing: () -> Unit) {
+     ) {
+         Row(
+             modifier = Modifier.padding(
+-                horizontal = if (label == null) 10.dp else 11.dp,
+-                vertical = 8.dp,
++                horizontal = if (showValue) 10.dp else 9.dp,
++                vertical = 7.dp,
+             ),
+             verticalAlignment = Alignment.CenterVertically,
+-            horizontalArrangement = Arrangement.spacedBy(6.dp),
++            horizontalArrangement = Arrangement.spacedBy(5.dp),
+         ) {
+             if (inProgress) {
+                 CircularProgressIndicator(
+                     modifier = Modifier.size(14.dp),
+                     strokeWidth = 1.8.dp,
+                 )
+-            } else {
++            } else if (showActivityIcon || showFailedIcon) {
+                 Icon(
+-                    imageVector = if (ping is PingState.Failed) {
+-                        SuiIcons.Close
+-                    } else {
+-                        SuiIcons.Activity
+-                    },
++                    imageVector = if (showFailedIcon) SuiIcons.Close else SuiIcons.Activity,
+                     contentDescription = null,
+                     modifier = Modifier.size(14.dp),
+                     tint = color,
+                 )
+             }
+-            if (label != null) {
++            if (showValue) {
+                 Text(
+-                    text = label,
++                    text = label.orEmpty(),
+                     style = OneBoxTheme.textStyles.footnote2,
+                     color = color,
+                 )
+diff --git a/ui/src/main/java/com/strela/onebox/ui/ServersScreen.kt b/ui/src/main/java/com/strela/onebox/ui/ServersScreen.kt
+index 03b576a..0075ead 100644
+--- a/ui/src/main/java/com/strela/onebox/ui/ServersScreen.kt
++++ b/ui/src/main/java/com/strela/onebox/ui/ServersScreen.kt
+@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.foundation.verticalScroll
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -18,6 +19,7 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+ import com.strela.onebox.log.AppLog
+@@ -31,6 +33,7 @@ import com.strela.onebox.ui.components.SubscriptionImportDialog
+ import com.strela.sui.design.Button
+ import com.strela.sui.design.Card
+ import com.strela.sui.design.Icon
++import com.strela.sui.design.Surface
+ import com.strela.sui.design.Text
+ import com.strela.sui.design.icons.SuiIcons
+ import com.strela.sui.kit.Badge
+@@ -61,6 +64,9 @@ fun ServersScreen(
+     onRefreshSubscription: (sourceUrl: String) -> Unit,
+     onPing: (Server) -> Unit,
+     onImportSubscription: suspend (text: String) -> SubscriptionImportResult,
++    onEditServer: (subscriptionId: String, server: Server) -> Unit,
++    onImportFile: () -> Unit,
++    onPickQrFromGallery: () -> Unit,
+     modifier: Modifier = Modifier,
+ ) {
+     var showAddDialog by remember { mutableStateOf(false) }
+@@ -111,6 +117,7 @@ fun ServersScreen(
+                         },
+                         onDeleteSubscription = { onDeleteSubscription(subscription.id) },
+                         onDeleteServer = { server -> onDeleteServer(subscription.id, server.id) },
++                        onEditServer = { server -> onEditServer(subscription.id, server) },
+                     )
+                 }
+             }
+@@ -138,6 +145,32 @@ fun ServersScreen(
+             )
+         }
+ 
++        Spacer(Modifier.height(10.dp))
++
++        Row(
++            modifier = Modifier.fillMaxWidth(),
++            horizontalArrangement = Arrangement.spacedBy(10.dp),
++        ) {
++            SecondaryAction(
++                icon = SuiIcons.File,
++                label = s.fileAction,
++                onClick = {
++                    AppLog.i("Серверы: импорт конфигов из файла")
++                    onImportFile()
++                },
++                modifier = Modifier.weight(1f),
++            )
++            SecondaryAction(
++                icon = SuiIcons.Camera,
++                label = s.galleryQrAction,
++                onClick = {
++                    AppLog.i("Серверы: выбор QR-кода из галереи")
++                    onPickQrFromGallery()
++                },
++                modifier = Modifier.weight(1f),
++            )
++        }
++
+         Spacer(Modifier.height(16.dp))
+     }
+ 
+@@ -152,6 +185,43 @@ fun ServersScreen(
+     }
+ }
+ 
++/** Дополнительное действие под основной кнопкой «Добавить». */
++@Composable
++private fun SecondaryAction(
++    icon: ImageVector,
++    label: String,
++    onClick: () -> Unit,
++    modifier: Modifier = Modifier,
++) {
++    val colors = OneBoxTheme.colorScheme
++
++    Surface(
++        onClick = onClick,
++        shape = RoundedCornerShape(14.dp),
++        color = colors.surfaceContainerHigh,
++        modifier = modifier,
++    ) {
++        Row(
++            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(8.dp),
++        ) {
++            Icon(
++                imageVector = icon,
++                contentDescription = null,
++                modifier = Modifier.size(18.dp),
++                tint = colors.primary,
++            )
++            Text(
++                text = label,
++                style = OneBoxTheme.textStyles.footnote1,
++                color = colors.primary,
++                maxLines = 1,
++            )
++        }
++    }
++}
++
+ /** Сортирует серверы для показа согласно выбранному режиму. */
+ private fun sortServers(
+     servers: List<Server>,
+@@ -159,10 +229,10 @@ private fun sortServers(
+     pings: Map<String, PingState>,
+ ): List<Server> = when (sort) {
+     ServerSort.SUBSCRIPTION -> servers
+-    ServerSort.NAME -> servers.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
++    ServerSort.NAME -> servers.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.nameWithoutFlag })
+     ServerSort.PING -> servers.sortedWith(
+         compareBy<Server> { (pings[it.id] as? PingState.Ok)?.millis ?: Long.MAX_VALUE }
+-            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
++            .thenBy(String.CASE_INSENSITIVE_ORDER) { it.nameWithoutFlag }
+     )
+ }
+ 
+diff --git a/ui/src/main/java/com/strela/onebox/ui/SubscriptionCard.kt b/ui/src/main/java/com/strela/onebox/ui/SubscriptionCard.kt
+index 110518b..06b8f64 100644
+--- a/ui/src/main/java/com/strela/onebox/ui/SubscriptionCard.kt
++++ b/ui/src/main/java/com/strela/onebox/ui/SubscriptionCard.kt
+@@ -61,6 +61,7 @@ fun SubscriptionCard(
+     refreshing: Boolean = false,
+     onDeleteSubscription: (() -> Unit)? = null,
+     onDeleteServer: ((Server) -> Unit)? = null,
++    onEditServer: ((Server) -> Unit)? = null,
+     modifier: Modifier = Modifier,
+ ) {
+     val colors = OneBoxTheme.colorScheme
+@@ -73,7 +74,7 @@ fun SubscriptionCard(
+         color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
+         border = if (selected) BorderStroke(1.dp, colors.primary) else null,
+     ) {
+-        Column(modifier = Modifier.padding(16.dp)) {
++        Column(modifier = Modifier.padding(14.dp)) {
+             // Шапка карточки: тап в любое место (кроме кнопок) сворачивает/разворачивает список
+             Column(
+                 modifier = Modifier
+@@ -243,8 +244,8 @@ fun SubscriptionCard(
+                         )
+ 
+                     else -> Column(
+-                        modifier = Modifier.padding(top = 12.dp),
+-                        verticalArrangement = Arrangement.spacedBy(11.dp),
++                        modifier = Modifier.padding(top = 10.dp),
++                        verticalArrangement = Arrangement.spacedBy(7.dp),
+                     ) {
+                         servers.forEach { server ->
+                             ServerRow(
+@@ -253,6 +254,12 @@ fun SubscriptionCard(
+                                 ping = pings[server.id],
+                                 onSelect = { onSelectServer(server) },
+                                 onPing = { onPing(server) },
++                                onEdit = onEditServer?.let { edit ->
++                                    {
++                                        AppLog.i("UI: редактирование JSON сервера «${server.name}»")
++                                        edit(server)
++                                    }
++                                },
+                                 onDelete = onDeleteServer?.let { remove ->
+                                     {
+                                         AppLog.i("UI: удаление сервера «${server.name}» из «${subscription.title}»")
+diff --git a/ui/src/main/java/com/strela/onebox/ui/components/ConfigTransferDialog.kt b/ui/src/main/java/com/strela/onebox/ui/components/ConfigTransferDialog.kt
+new file mode 100644
+index 0000000..1ea12d2
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/components/ConfigTransferDialog.kt
+@@ -0,0 +1,399 @@
++package com.strela.onebox.ui.components
++
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.activity.result.contract.ActivityResultContracts
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import com.strela.onebox.api.VpnConnector
++import com.strela.onebox.i18n.OneBoxStrings
++import com.strela.onebox.log.AppLog
++import com.strela.onebox.subscription.AddSubscriptionUseCase
++import com.strela.onebox.subscription.HttpSubscriptionFetcher
++import com.strela.onebox.subscription.Server
++import com.strela.onebox.subscription.ServerJsonCodec
++import com.strela.onebox.subscription.StoreSubscriptionRepository
++import com.strela.onebox.subscription.Subscription
++import com.strela.onebox.subscription.SubscriptionImportReason
++import com.strela.onebox.subscription.SubscriptionImportResult
++import com.strela.onebox.ui.OneBoxTheme
++import com.strela.onebox.ui.strings
++import com.strela.sui.design.Button
++import com.strela.sui.design.Icon
++import com.strela.sui.design.InfiniteProgressIndicator
++import com.strela.sui.design.SuiDialog
++import com.strela.sui.design.Surface
++import com.strela.sui.design.Text
++import com.strela.sui.design.icons.SuiIcons
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
++import org.json.JSONArray
++import org.json.JSONObject
++
++/**
++ * «Импорт конфигов»: выбор серверов/JSON-подписок и выгрузка их одним
++ * JSON-массивом в файл, плюс импорт такого файла через обычный детектор.
++ */
++@Composable
++fun ConfigTransferDialog(
++    subscriptions: List<Subscription>,
++    onDismiss: () -> Unit,
++) {
++    val s = strings
++    val colors = OneBoxTheme.colorScheme
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++
++    val repository = remember(context) { StoreSubscriptionRepository(context) }
++    val addSubscription = remember(repository) {
++        AddSubscriptionUseCase(HttpSubscriptionFetcher(), repository)
++    }
++
++    val items = remember(subscriptions) { buildExportItems(subscriptions) }
++    var selected by remember(items) { mutableStateOf(items.map { it.key }.toSet()) }
++    var loading by remember { mutableStateOf(false) }
++    var message by remember { mutableStateOf<String?>(null) }
++    var messageIsError by remember { mutableStateOf(false) }
++    var pendingExport by remember { mutableStateOf<String?>(null) }
++    var pendingCount by remember { mutableStateOf(0) }
++
++    val createDocument = rememberLauncherForActivityResult(
++        ActivityResultContracts.CreateDocument("application/json")
++    ) { uri ->
++        val json = pendingExport
++        val count = pendingCount
++        pendingExport = null
++        if (uri != null && json != null) {
++            scope.launch {
++                val ok = withContext(Dispatchers.IO) {
++                    LocalFileReader.writeText(context, uri, json)
++                }
++                message = if (ok) s.configsExported(count) else s.configsExportFailed
++                messageIsError = !ok
++            }
++        }
++    }
++
++    val openDocument = rememberLauncherForActivityResult(
++        ActivityResultContracts.OpenDocument()
++    ) { uri ->
++        if (uri != null) {
++            scope.launch {
++                val text = withContext(Dispatchers.IO) {
++                    LocalFileReader.readText(context, uri)
++                }
++                if (text.isNullOrBlank()) {
++                    message = s.configsFileReadFailed
++                    messageIsError = true
++                    return@launch
++                }
++
++                loading = true
++                message = null
++                val result = try {
++                    addSubscription(text)
++                } catch (e: CancellationException) {
++                    throw e
++                } catch (e: Exception) {
++                    AppLog.e("Импорт конфигов: ошибка", e)
++                    null
++                }
++                loading = false
++                if (result == null) {
++                    message = s.configsImportFailed
++                    messageIsError = true
++                    return@launch
++                }
++                if (result is SubscriptionImportResult.Success) {
++                    VpnConnector.refreshFromProfile()
++                }
++                message = importMessage(result, s)
++                messageIsError = result is SubscriptionImportResult.Failure
++            }
++        }
++    }
++
++    val allSelected = items.isNotEmpty() && selected.size == items.size
++
++    SuiDialog(
++        title = s.importConfigs,
++        onDismissRequest = {
++            if (!loading) onDismiss()
++        },
++    ) {
++        Column(modifier = Modifier.fillMaxWidth()) {
++            Text(
++                text = s.configsDialogHint,
++                style = OneBoxTheme.textStyles.footnote2,
++                color = colors.onSurfaceContainerVariant,
++            )
++
++            if (items.isEmpty()) {
++                Spacer(Modifier.height(12.dp))
++                Text(
++                    text = s.configsNoServers,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = colors.onSurfaceContainerVariant,
++                )
++            } else {
++                Spacer(Modifier.height(10.dp))
++                Row(
++                    modifier = Modifier.fillMaxWidth(),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.SpaceBetween,
++                ) {
++                    Text(
++                        text = "${selected.size} / ${items.size}",
++                        style = OneBoxTheme.textStyles.footnote2,
++                        color = colors.onSurfaceContainerVariant,
++                    )
++                    Surface(
++                        onClick = {
++                            selected = if (allSelected) {
++                                emptySet()
++                            } else {
++                                items.map { it.key }.toSet()
++                            }
++                        },
++                        shape = RoundedCornerShape(9.dp),
++                        color = colors.surfaceContainerHigh,
++                    ) {
++                        Text(
++                            text = if (allSelected) s.deselectAll else s.selectAll,
++                            style = OneBoxTheme.textStyles.footnote2,
++                            color = colors.primary,
++                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
++                        )
++                    }
++                }
++
++                Spacer(Modifier.height(8.dp))
++                Column(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .heightIn(max = 320.dp)
++                        .verticalScroll(rememberScrollState()),
++                    verticalArrangement = Arrangement.spacedBy(7.dp),
++                ) {
++                    items.forEach { item ->
++                        ConfigItemRow(
++                            item = item,
++                            selected = item.key in selected,
++                            onToggle = {
++                                selected = if (item.key in selected) {
++                                    selected - item.key
++                                } else {
++                                    selected + item.key
++                                }
++                            },
++                        )
++                    }
++                }
++            }
++
++            message?.let { text ->
++                Spacer(Modifier.height(10.dp))
++                Text(
++                    text = text,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = if (messageIsError) colors.error else colors.primary,
++                )
++            }
++
++            if (loading) {
++                Spacer(Modifier.height(10.dp))
++                InfiniteProgressIndicator(
++                    modifier = Modifier.fillMaxWidth(),
++                    color = colors.primary,
++                )
++            }
++
++            Spacer(Modifier.height(16.dp))
++            Row(
++                modifier = Modifier.fillMaxWidth(),
++                horizontalArrangement = Arrangement.spacedBy(10.dp),
++            ) {
++                Button(
++                    onClick = {
++                        AppLog.i("Импорт конфигов: выбор файла")
++                        openDocument.launch(arrayOf("application/json", "text/plain", "*/*"))
++                    },
++                    modifier = Modifier.weight(1f),
++                    enabled = !loading,
++                ) {
++                    Icon(
++                        imageVector = SuiIcons.File,
++                        contentDescription = null,
++                        modifier = Modifier.size(17.dp),
++                    )
++                    Text(
++                        text = s.importFromFileAction,
++                        modifier = Modifier.padding(start = 7.dp),
++                        style = OneBoxTheme.textStyles.button,
++                        maxLines = 1,
++                    )
++                }
++                Button(
++                    onClick = {
++                        val chosen = items.filter { it.key in selected }
++                        val objects = chosen.mapNotNull { it.toJsonObject() }
++                        if (objects.isEmpty()) {
++                            message = s.configsNothingSelected
++                            messageIsError = true
++                        } else {
++                            AppLog.i("Импорт конфигов: выгрузка ${objects.size} конфигов")
++                            pendingExport = JSONArray().apply {
++                                objects.forEach { put(it) }
++                            }.toString(2)
++                            pendingCount = objects.size
++                            createDocument.launch("onebox-configs.json")
++                        }
++                    },
++                    modifier = Modifier.weight(1f),
++                    enabled = !loading && selected.isNotEmpty(),
++                ) {
++                    Icon(
++                        imageVector = SuiIcons.Download,
++                        contentDescription = null,
++                        modifier = Modifier.size(17.dp),
++                    )
++                    Text(
++                        text = s.exportConfigsAction,
++                        modifier = Modifier.padding(start = 7.dp),
++                        style = OneBoxTheme.textStyles.button,
++                        maxLines = 1,
++                    )
++                }
++            }
++        }
++    }
++}
++
++@Composable
++private fun ConfigItemRow(
++    item: ExportItem,
++    selected: Boolean,
++    onToggle: () -> Unit,
++) {
++    val colors = OneBoxTheme.colorScheme
++
++    Surface(
++        onClick = onToggle,
++        shape = RoundedCornerShape(12.dp),
++        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
++        modifier = Modifier.fillMaxWidth(),
++    ) {
++        Row(
++            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
++            verticalAlignment = Alignment.CenterVertically,
++            horizontalArrangement = Arrangement.spacedBy(9.dp),
++        ) {
++            Icon(
++                imageVector = if (selected) SuiIcons.Check else SuiIcons.Code,
++                contentDescription = null,
++                modifier = Modifier.size(17.dp),
++                tint = if (selected) colors.primary else colors.onSurfaceContainerVariant,
++            )
++            Column(modifier = Modifier.weight(1f)) {
++                Text(
++                    text = item.title,
++                    style = OneBoxTheme.textStyles.headline2,
++                    color = colors.onSurfaceContainer,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++                Text(
++                    text = item.subtitle,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = colors.onSurfaceContainerVariant,
++                    maxLines = 1,
++                    overflow = TextOverflow.Ellipsis,
++                )
++            }
++        }
++    }
++}
++
++private sealed interface ExportItem {
++    val key: String
++    val title: String
++    val subtitle: String
++    fun toJsonObject(): JSONObject?
++}
++
++private data class ServerExportItem(
++    val subscriptionTitle: String,
++    val server: Server,
++) : ExportItem {
++    override val key: String = "s:${server.id}"
++    override val title: String = server.nameWithoutFlag.ifBlank { server.endpoint }
++    override val subtitle: String = "$subscriptionTitle · ${server.protocol.displayName}"
++
++    override fun toJsonObject(): JSONObject = ServerJsonCodec.toExportObject(server)
++}
++
++private data class JsonExportItem(
++    val subscriptionId: String,
++    val subscriptionTitle: String,
++    val json: String,
++) : ExportItem {
++    override val key: String = "j:$subscriptionId"
++    override val title: String = subscriptionTitle
++    override val subtitle: String = "$subscriptionTitle · JSON"
++
++    override fun toJsonObject(): JSONObject? =
++        runCatching { JSONObject(json) }.getOrNull()
++}
++
++private fun buildExportItems(subscriptions: List<Subscription>): List<ExportItem> = buildList {
++    for (subscription in subscriptions) {
++        for (server in subscription.servers) {
++            add(ServerExportItem(subscription.title, server))
++        }
++        subscription.json?.takeIf { it.isNotBlank() }?.let { json ->
++            add(JsonExportItem(subscription.id, subscription.title, json))
++        }
++    }
++}
++
++private fun importMessage(result: SubscriptionImportResult, s: OneBoxStrings): String =
++    when (result) {
++        is SubscriptionImportResult.Success -> when {
++            result.subscription.id == Subscription.SERVERS_ID ->
++                s.addedServers(result.serversAdded)
++
++            result.created -> s.subscriptionAdded(result.subscription.title, result.serversCount)
++            else -> s.subscriptionUpdated(result.subscription.title, result.serversCount)
++        }
++
++        is SubscriptionImportResult.Failure -> when (result.reason) {
++            SubscriptionImportReason.INSECURE_URL -> s.errorInsecureConnection
++            SubscriptionImportReason.INVALID_URL -> s.errorInvalidUrl
++            SubscriptionImportReason.NETWORK -> s.errorNetwork
++            SubscriptionImportReason.EMPTY_CONTENT -> s.errorNoServersInSubscription
++            SubscriptionImportReason.UNRECOGNIZED_CONTENT -> s.unrecognizedInput
++            SubscriptionImportReason.NO_NEW_SERVERS -> s.noNewServers
++        }
++    }
+diff --git a/ui/src/main/java/com/strela/onebox/ui/components/LocalFileReader.kt b/ui/src/main/java/com/strela/onebox/ui/components/LocalFileReader.kt
+new file mode 100644
+index 0000000..e84ae00
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/components/LocalFileReader.kt
+@@ -0,0 +1,33 @@
++package com.strela.onebox.ui.components
++
++import android.content.Context
++import android.net.Uri
++import java.io.ByteArrayOutputStream
++
++/** Чтение текстовых файлов из выбранного документа без доступа к путям. */
++object LocalFileReader {
++
++    private const val MAX_BYTES = 8 * 1024 * 1024
++
++    fun readText(context: Context, uri: Uri): String? = runCatching {
++        context.contentResolver.openInputStream(uri)?.use { input ->
++            val out = ByteArrayOutputStream()
++            val buffer = ByteArray(8192)
++            var total = 0
++            while (true) {
++                val read = input.read(buffer)
++                if (read < 0) break
++                total += read
++                if (total > MAX_BYTES) return@use null
++                out.write(buffer, 0, read)
++            }
++            out.toString(Charsets.UTF_8.name())
++        }
++    }.getOrNull()
++
++    fun writeText(context: Context, uri: Uri, text: String): Boolean = runCatching {
++        context.contentResolver.openOutputStream(uri)?.use {
++            it.write(text.toByteArray(Charsets.UTF_8))
++        } != null
++    }.getOrDefault(false)
++}
+diff --git a/ui/src/main/java/com/strela/onebox/ui/components/ServerJsonEditorDialog.kt b/ui/src/main/java/com/strela/onebox/ui/components/ServerJsonEditorDialog.kt
+new file mode 100644
+index 0000000..6fb9fad
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/components/ServerJsonEditorDialog.kt
+@@ -0,0 +1,108 @@
++package com.strela.onebox.ui.components
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
++import androidx.compose.foundation.layout.padding
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import com.strela.onebox.subscription.Server
++import com.strela.onebox.subscription.ServerJsonCodec
++import com.strela.onebox.ui.OneBoxTheme
++import com.strela.onebox.ui.strings
++import com.strela.sui.design.Button
++import com.strela.sui.design.SuiDialog
++import com.strela.sui.design.Text
++import com.strela.sui.design.TextField
++
++/**
++ * Редактор JSON-конфига одного сервера. Для серверов из xray-конфигов
++ * показывает исходный конфиг целиком, для остальных — плоский JSON сервера.
++ */
++@Composable
++fun ServerJsonEditorDialog(
++    server: Server,
++    onDismiss: () -> Unit,
++    onSave: (Server) -> Unit,
++) {
++    val s = strings
++    val colors = OneBoxTheme.colorScheme
++    var text by remember(server.id, server.json) {
++        mutableStateOf(ServerJsonCodec.toEditableJson(server))
++    }
++    var invalid by remember(server.id) { mutableStateOf(false) }
++
++    SuiDialog(
++        title = s.serverJsonTitle(server.nameWithoutFlag.ifBlank { server.endpoint }),
++        onDismissRequest = onDismiss,
++    ) {
++        Column(modifier = Modifier.fillMaxWidth()) {
++            Text(
++                text = s.serverJsonHint,
++                style = OneBoxTheme.textStyles.footnote2,
++                color = colors.onSurfaceContainerVariant,
++            )
++            Spacer(Modifier.height(10.dp))
++            TextField(
++                value = text,
++                onValueChange = {
++                    text = it
++                    invalid = false
++                },
++                modifier = Modifier
++                    .fillMaxWidth()
++                    .heightIn(min = 200.dp, max = 360.dp),
++                maxLines = 20,
++            )
++            if (invalid) {
++                Text(
++                    text = s.serverJsonInvalid,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = colors.error,
++                    modifier = Modifier.padding(top = 8.dp),
++                )
++            }
++            Spacer(Modifier.height(16.dp))
++            Row(
++                modifier = Modifier.fillMaxWidth(),
++                horizontalArrangement = Arrangement.spacedBy(10.dp),
++            ) {
++                Button(
++                    onClick = onDismiss,
++                    modifier = Modifier.weight(1f),
++                ) {
++                    Text(
++                        text = s.close,
++                        style = OneBoxTheme.textStyles.button,
++                    )
++                }
++                Button(
++                    onClick = {
++                        val updated = ServerJsonCodec.parseEdited(text, server)
++                        if (updated == null) {
++                            invalid = true
++                        } else {
++                            onSave(updated)
++                        }
++                    },
++                    modifier = Modifier.weight(1f),
++                    enabled = text.isNotBlank(),
++                ) {
++                    Text(
++                        text = s.saveAction,
++                        style = OneBoxTheme.textStyles.button,
++                    )
++                }
++            }
++        }
++    }
++}
+diff --git a/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionImportDialog.kt b/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionImportDialog.kt
+index 121a9f4..c95e15b 100644
+--- a/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionImportDialog.kt
++++ b/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionImportDialog.kt
+@@ -40,6 +40,7 @@ import com.strela.sui.design.Text
+ import com.strela.sui.design.TextField
+ import com.strela.sui.design.SuiDialog
+ import com.strela.onebox.ui.OneBoxTheme
++import com.strela.onebox.ui.scanner.SquareCaptureActivity
+ import com.strela.onebox.ui.strings
+ import com.journeyapps.barcodescanner.ScanContract
+ import com.journeyapps.barcodescanner.ScanOptions
+@@ -210,6 +211,7 @@ fun SubscriptionImportDialog(
+                                 setPrompt(s.scanQrPrompt)
+                                 setBeepEnabled(false)
+                                 setOrientationLocked(false)
++                                setCaptureActivity(SquareCaptureActivity::class.java)
+                             }
+                         )
+                     },
+diff --git a/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionShareDialog.kt b/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionShareDialog.kt
+new file mode 100644
+index 0000000..965f607
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/components/SubscriptionShareDialog.kt
+@@ -0,0 +1,260 @@
++package com.strela.onebox.ui.components
++
++import android.graphics.Bitmap
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.dp
++import com.google.zxing.BarcodeFormat
++import com.google.zxing.EncodeHintType
++import com.google.zxing.qrcode.QRCodeWriter
++import com.journeyapps.barcodescanner.ScanContract
++import com.journeyapps.barcodescanner.ScanOptions
++import com.strela.onebox.api.VpnConnector
++import com.strela.onebox.log.AppLog
++import com.strela.onebox.subscription.HttpSubscriptionFetcher
++import com.strela.onebox.subscription.ImportSharedSubscriptionsUseCase
++import com.strela.onebox.subscription.StoreSubscriptionRepository
++import com.strela.onebox.subscription.Subscription
++import com.strela.onebox.subscription.SubscriptionShareCodec
++import com.strela.onebox.ui.OneBoxTheme
++import com.strela.onebox.ui.scanner.SquareCaptureActivity
++import com.strela.onebox.ui.strings
++import com.strela.sui.design.Button
++import com.strela.sui.design.Icon
++import com.strela.sui.design.InfiniteProgressIndicator
++import com.strela.sui.design.SuiDialog
++import com.strela.sui.design.Surface
++import com.strela.sui.design.Text
++import com.strela.sui.design.icons.SuiIcons
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.launch
++
++/**
++ * Диалог «Поделиться»: QR-код со всеми подписками (URL — ссылкой,
++ * ручные серверы — исходными конфигами) и кнопка сканирования такого же
++ * кода с другого устройства.
++ */
++@Composable
++fun SubscriptionShareDialog(
++    subscriptions: List<Subscription>,
++    onDismiss: () -> Unit,
++) {
++    val s = strings
++    val colors = OneBoxTheme.colorScheme
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++
++    val repository = remember(context) { StoreSubscriptionRepository(context) }
++    val importShared = remember(repository) {
++        ImportSharedSubscriptionsUseCase(HttpSubscriptionFetcher(), repository)
++    }
++
++    var loading by remember { mutableStateOf(false) }
++    var message by remember { mutableStateOf<String?>(null) }
++    var messageIsError by remember { mutableStateOf(false) }
++
++    val hasData = remember(subscriptions) {
++        subscriptions.any { subscription ->
++            !subscription.url.isNullOrBlank() ||
++                subscription.servers.isNotEmpty() ||
++                !subscription.json.isNullOrBlank()
++        }
++    }
++    val payload = remember(subscriptions, hasData) {
++        if (!hasData) null else SubscriptionShareCodec.encode(subscriptions)
++    }
++    val qrBitmap = remember(payload) { payload?.let { generateQrBitmap(it, 720) } }
++
++    val qrLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
++        val contents = result.contents?.trim().orEmpty()
++        if (contents.isEmpty()) {
++            AppLog.i("Обмен подписками: QR-код не распознан")
++            message = s.shareImportFailed
++            messageIsError = true
++            return@rememberLauncherForActivityResult
++        }
++        AppLog.i("Обмен подписками: QR-код распознан (${contents.length} символов)")
++        scope.launch {
++            loading = true
++            message = null
++            val imported = try {
++                importShared(contents)
++            } catch (e: CancellationException) {
++                throw e
++            } catch (e: Exception) {
++                AppLog.e("Обмен подписками: ошибка импорта", e)
++                null
++            }
++            loading = false
++            if (imported != null && imported.recognized) {
++                // Обновлённые подписки могли затронуть активный профиль.
++                VpnConnector.refreshFromProfile()
++            }
++            messageIsError = imported == null || !imported.recognized || imported.failed > 0
++            message = when {
++                imported == null || !imported.recognized -> s.shareImportFailed
++                imported.subscriptionsAdded == 0 &&
++                    imported.serversAdded == 0 &&
++                    imported.failed == 0 -> s.shareNothingNew
++                imported.failed > 0 -> s.shareImportPartial(
++                    imported.subscriptionsAdded,
++                    imported.serversAdded,
++                    imported.failed,
++                )
++                else -> s.shareImported(imported.subscriptionsAdded, imported.serversAdded)
++            }
++        }
++    }
++
++    SuiDialog(
++        title = s.shareDialogTitle,
++        onDismissRequest = {
++            if (!loading) {
++                AppLog.i("Обмен подписками: диалог закрыт")
++                onDismiss()
++            }
++        },
++    ) {
++        Column(
++            modifier = Modifier.fillMaxWidth(),
++            horizontalAlignment = Alignment.CenterHorizontally,
++            verticalArrangement = Arrangement.spacedBy(12.dp),
++        ) {
++            when {
++                !hasData -> Text(
++                    text = s.shareEmpty,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = colors.onSurfaceContainerVariant,
++                )
++
++                qrBitmap != null -> {
++                    // Белая подложка: тёмная тема не должна мешать сканеру.
++                    Surface(
++                        modifier = Modifier,
++                        shape = RoundedCornerShape(16.dp),
++                        color = Color.White,
++                    ) {
++                        Image(
++                            bitmap = qrBitmap.asImageBitmap(),
++                            contentDescription = s.shareDialogTitle,
++                            modifier = Modifier
++                                .padding(10.dp)
++                                .size(240.dp),
++                        )
++                    }
++                    Text(
++                        text = s.shareQrHint,
++                        style = OneBoxTheme.textStyles.footnote2,
++                        color = colors.onSurfaceContainerVariant,
++                    )
++                }
++
++                else -> Text(
++                    text = s.shareQrTooLarge,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = colors.error,
++                )
++            }
++
++            Button(
++                onClick = {
++                    AppLog.i("Обмен подписками: запуск сканера QR-кодов")
++                    qrLauncher.launch(
++                        ScanOptions().apply {
++                            setDesiredBarcodeFormats(ScanOptions.QR_CODE)
++                            setPrompt(s.shareScanPrompt)
++                            setBeepEnabled(false)
++                            setOrientationLocked(false)
++                            setCaptureActivity(SquareCaptureActivity::class.java)
++                        }
++                    )
++                },
++                modifier = Modifier.fillMaxWidth(),
++                enabled = !loading,
++            ) {
++                Icon(
++                    imageVector = SuiIcons.Camera,
++                    contentDescription = null,
++                    modifier = Modifier.size(18.dp),
++                )
++                Text(
++                    text = s.shareScanAction,
++                    modifier = Modifier.padding(start = 8.dp),
++                    style = OneBoxTheme.textStyles.button,
++                )
++            }
++
++            if (loading) {
++                InfiniteProgressIndicator(
++                    modifier = Modifier.fillMaxWidth(),
++                    color = colors.primary,
++                )
++                Text(
++                    text = s.shareImporting,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = colors.onSurfaceContainerVariant,
++                )
++            }
++
++            message?.let { text ->
++                Text(
++                    text = text,
++                    style = OneBoxTheme.textStyles.footnote2,
++                    color = if (messageIsError) colors.error else colors.primary,
++                )
++            }
++
++            Spacer(Modifier.height(2.dp))
++        }
++    }
++}
++
++/** Рисует QR-код в Bitmap; null — если данные не помещаются в код. */
++private fun generateQrBitmap(content: String, size: Int): Bitmap? = try {
++    val matrix = QRCodeWriter().encode(
++        content,
++        BarcodeFormat.QR_CODE,
++        size,
++        size,
++        mapOf(
++            EncodeHintType.MARGIN to 1,
++            EncodeHintType.CHARACTER_SET to "UTF-8",
++        ),
++    )
++    val pixels = IntArray(size * size)
++    for (y in 0 until size) {
++        val offset = y * size
++        for (x in 0 until size) {
++            pixels[offset + x] = if (matrix.get(x, y)) {
++                0xFF000000.toInt()
++            } else {
++                0xFFFFFFFF.toInt()
++            }
++        }
++    }
++    Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).apply {
++        setPixels(pixels, 0, size, 0, 0, size, size)
++    }
++} catch (e: Exception) {
++    AppLog.w("Обмен подписками: не удалось построить QR-код", e)
++    null
++}
+diff --git a/ui/src/main/java/com/strela/onebox/ui/scanner/QrImageDecoder.kt b/ui/src/main/java/com/strela/onebox/ui/scanner/QrImageDecoder.kt
+new file mode 100644
+index 0000000..f7995ad
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/scanner/QrImageDecoder.kt
+@@ -0,0 +1,94 @@
++package com.strela.onebox.ui.scanner
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
++import android.graphics.Matrix
++import android.net.Uri
++import com.google.zxing.BarcodeFormat
++import com.google.zxing.BinaryBitmap
++import com.google.zxing.DecodeHintType
++import com.google.zxing.MultiFormatReader
++import com.google.zxing.RGBLuminanceSource
++import com.google.zxing.common.HybridBinarizer
++
++/**
++ * Распознавание QR-кода на изображении из галереи. Картинка уменьшается
++ * до разумного размера и проверяется в четырёх поворотах — так работают
++ * и скриншоты, и фотографии с EXIF-ориентацией.
++ */
++object QrImageDecoder {
++
++    private const val MAX_DIMENSION = 1600
++
++    fun decode(context: Context, uri: Uri): String? {
++        val bitmap = loadBitmap(context, uri) ?: return null
++        return try {
++            decodeBitmap(bitmap)
++        } finally {
++            bitmap.recycle()
++        }
++    }
++
++    private fun loadBitmap(context: Context, uri: Uri): Bitmap? {
++        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
++        context.contentResolver.openInputStream(uri)?.use {
++            BitmapFactory.decodeStream(it, null, bounds)
++        }
++        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
++
++        var sample = 1
++        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_DIMENSION) {
++            sample *= 2
++        }
++
++        val options = BitmapFactory.Options().apply {
++            inSampleSize = sample
++            inPreferredConfig = Bitmap.Config.ARGB_8888
++        }
++        return context.contentResolver.openInputStream(uri)?.use {
++            BitmapFactory.decodeStream(it, null, options)
++        }
++    }
++
++    private fun decodeBitmap(bitmap: Bitmap): String? {
++        val reader = MultiFormatReader().apply {
++            setHints(
++                mapOf(
++                    DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
++                    DecodeHintType.TRY_HARDER to true,
++                    DecodeHintType.CHARACTER_SET to "UTF-8",
++                )
++            )
++        }
++        for (degrees in intArrayOf(0, 90, 180, 270)) {
++            val candidate = if (degrees == 0) bitmap else rotate(bitmap, degrees)
++            val text = decodeOnce(reader, candidate)
++            if (degrees != 0) candidate.recycle()
++            if (!text.isNullOrBlank()) return text
++        }
++        return null
++    }
++
++    private fun decodeOnce(reader: MultiFormatReader, bitmap: Bitmap): String? {
++        val width = bitmap.width
++        val height = bitmap.height
++        if (width <= 0 || height <= 0) return null
++
++        val pixels = IntArray(width * height)
++        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
++        val binary = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(width, height, pixels)))
++        return try {
++            reader.decodeWithState(binary).text
++        } catch (e: Exception) {
++            null
++        } finally {
++            reader.reset()
++        }
++    }
++
++    private fun rotate(bitmap: Bitmap, degrees: Int): Bitmap {
++        val matrix = Matrix().apply { postRotate(degrees.toFloat()) }
++        return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
++    }
++}
+diff --git a/ui/src/main/java/com/strela/onebox/ui/scanner/SquareBarcodeView.kt b/ui/src/main/java/com/strela/onebox/ui/scanner/SquareBarcodeView.kt
+new file mode 100644
+index 0000000..e6e4858
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/scanner/SquareBarcodeView.kt
+@@ -0,0 +1,38 @@
++package com.strela.onebox.ui.scanner
++
++import android.content.Context
++import android.graphics.Rect
++import android.util.AttributeSet
++import com.journeyapps.barcodescanner.BarcodeView
++
++/**
++ * BarcodeView с квадратной областью сканирования: рамка всегда квадрат,
++ * вписанный в видимую часть превью с отступом по меньшей стороне.
++ */
++class SquareBarcodeView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++    defStyleAttr: Int = 0,
++) : BarcodeView(context, attrs, defStyleAttr) {
++
++    override fun calculateFramingRect(container: Rect, surface: Rect): Rect {
++        val intersection = Rect(container)
++        if (!intersection.intersect(surface)) {
++            return super.calculateFramingRect(container, surface)
++        }
++
++        val margin = (minOf(intersection.width(), intersection.height()) * MARGIN_FRACTION).toInt()
++        val side = minOf(intersection.width(), intersection.height()) - margin * 2
++        if (side <= 0) {
++            return super.calculateFramingRect(container, surface)
++        }
++
++        val left = intersection.left + (intersection.width() - side) / 2
++        val top = intersection.top + (intersection.height() - side) / 2
++        return Rect(left, top, left + side, top + side)
++    }
++
++    private companion object {
++        const val MARGIN_FRACTION = 0.1f
++    }
++}
+diff --git a/ui/src/main/java/com/strela/onebox/ui/scanner/SquareCaptureActivity.kt b/ui/src/main/java/com/strela/onebox/ui/scanner/SquareCaptureActivity.kt
+new file mode 100644
+index 0000000..699e8c8
+--- /dev/null
++++ b/ui/src/main/java/com/strela/onebox/ui/scanner/SquareCaptureActivity.kt
+@@ -0,0 +1,14 @@
++package com.strela.onebox.ui.scanner
++
++import com.journeyapps.barcodescanner.CaptureActivity
++import com.journeyapps.barcodescanner.DecoratedBarcodeView
++import com.strela.onebox.ui.R
++
++/** CaptureActivity с квадратной рамкой сканирования. */
++class SquareCaptureActivity : CaptureActivity() {
++
++    override fun initializeContent(): DecoratedBarcodeView {
++        setContentView(R.layout.onebox_qr_capture)
++        return findViewById(R.id.zxing_barcode_scanner)
++    }
++}
+diff --git a/ui/src/main/java/com/strela/onebox/ui/screens/ServersTab.kt b/ui/src/main/java/com/strela/onebox/ui/screens/ServersTab.kt
+index dd4e903..50b1afc 100644
+--- a/ui/src/main/java/com/strela/onebox/ui/screens/ServersTab.kt
++++ b/ui/src/main/java/com/strela/onebox/ui/screens/ServersTab.kt
+@@ -1,6 +1,9 @@
+ package com.strela.onebox.ui.screens
+ 
+ import android.content.Context
++import android.widget.Toast
++import androidx.activity.compose.rememberLauncherForActivityResult
++import androidx.activity.result.contract.ActivityResultContracts
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.collectAsState
+ import androidx.compose.runtime.getValue
+@@ -9,16 +12,26 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+-import com.strela.onebox.log.AppLog
+ import com.strela.onebox.api.VpnConnector
++import com.strela.onebox.i18n.OneBoxStrings
++import com.strela.onebox.log.AppLog
+ import com.strela.onebox.subscription.AddSubscriptionUseCase
+ import com.strela.onebox.subscription.HttpSubscriptionFetcher
+ import com.strela.onebox.subscription.ImportSubscriptionByUrlUseCase
++import com.strela.onebox.subscription.Server
+ import com.strela.onebox.subscription.StoreSubscriptionRepository
++import com.strela.onebox.subscription.Subscription
++import com.strela.onebox.subscription.SubscriptionImportReason
+ import com.strela.onebox.subscription.SubscriptionImportResult
+ import com.strela.onebox.subscription.SubscriptionStore
+ import com.strela.onebox.ui.ServersScreen
++import com.strela.onebox.ui.components.LocalFileReader
++import com.strela.onebox.ui.components.ServerJsonEditorDialog
++import com.strela.onebox.ui.scanner.QrImageDecoder
++import com.strela.onebox.ui.strings
++import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
+ 
+ /**
+  * Вкладка «Серверы»: подключает [ServersScreen] к хранилищу подписок и ядру Xray.
+@@ -26,6 +39,7 @@ import kotlinx.coroutines.launch
+  */
+ @Composable
+ fun ServersTab(context: Context, modifier: Modifier = Modifier) {
++    val s = strings
+     val scope = rememberCoroutineScope()
+     val subscriptions by SubscriptionStore.subscriptions.collectAsState()
+     val selectedSubscriptionId by SubscriptionStore.selectedSubscriptionId.collectAsState()
+@@ -79,6 +93,66 @@ fun ServersTab(context: Context, modifier: Modifier = Modifier) {
+         }
+     }
+ 
++    // Общий путь для диалога, файла и QR из галереи.
++    val performImport: suspend (String) -> SubscriptionImportResult = { text ->
++        val result = addSubscription(text)
++        when (result) {
++            is SubscriptionImportResult.Success -> {
++                AppLog.i(
++                    "ServersTab: добавлено в «${result.subscription.title}», " +
++                        "новых серверов=${result.serversAdded}"
++                )
++                // новая подписка могла стать активной — перечитываем конфиг ядра
++                VpnConnector.refreshFromProfile()
++            }
++
++            is SubscriptionImportResult.Failure -> {
++                AppLog.w("ServersTab: импорт не удался: ${result.reason}")
++            }
++        }
++        result
++    }
++
++    val showImportResult: (SubscriptionImportResult) -> Unit = { result ->
++        Toast.makeText(context, importResultMessage(result, s), Toast.LENGTH_LONG).show()
++    }
++
++    val importFileLauncher = rememberLauncherForActivityResult(
++        ActivityResultContracts.OpenDocument()
++    ) { uri ->
++        if (uri != null) {
++            scope.launch {
++                val text = withContext(Dispatchers.IO) {
++                    LocalFileReader.readText(context, uri)
++                }
++                if (text.isNullOrBlank()) {
++                    Toast.makeText(context, s.configsFileReadFailed, Toast.LENGTH_LONG).show()
++                } else {
++                    showImportResult(performImport(text))
++                }
++            }
++        }
++    }
++
++    val galleryQrLauncher = rememberLauncherForActivityResult(
++        ActivityResultContracts.GetContent()
++    ) { uri ->
++        if (uri != null) {
++            scope.launch {
++                val contents = withContext(Dispatchers.IO) {
++                    QrImageDecoder.decode(context, uri)
++                }
++                if (contents.isNullOrBlank()) {
++                    Toast.makeText(context, s.qrImageNoCode, Toast.LENGTH_LONG).show()
++                } else {
++                    showImportResult(performImport(contents))
++                }
++            }
++        }
++    }
++
++    var editing by remember { mutableStateOf<Pair<String, Server>?>(null) }
++
+     ServersScreen(
+         subscriptions = subscriptions,
+         selectedSubscriptionId = selectedSubscriptionId,
+@@ -102,24 +176,46 @@ fun ServersTab(context: Context, modifier: Modifier = Modifier) {
+         },
+         onRefreshSubscription = refresh,
+         onPing = { server -> VpnConnector.pingServer(server) },
+-        onImportSubscription = { text ->
+-            val result = addSubscription(text)
+-            when (result) {
+-                is SubscriptionImportResult.Success -> {
+-                    AppLog.i(
+-                        "ServersTab: добавлено в «${result.subscription.title}», " +
+-                            "новых серверов=${result.serversAdded}"
+-                    )
+-                    // новая подписка могла стать активной — перечитываем конфиг ядра
+-                    VpnConnector.refreshFromProfile()
+-                }
+-
+-                is SubscriptionImportResult.Failure -> {
+-                    AppLog.w("ServersTab: импорт не удался: ${result.reason}")
+-                }
+-            }
+-            result
++        onImportSubscription = performImport,
++        onEditServer = { subscriptionId, server -> editing = subscriptionId to server },
++        onImportFile = {
++            importFileLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+         },
++        onPickQrFromGallery = { galleryQrLauncher.launch("image/*") },
+         modifier = modifier,
+     )
++
++    editing?.let { (subscriptionId, server) ->
++        ServerJsonEditorDialog(
++            server = server,
++            onDismiss = { editing = null },
++            onSave = { updated ->
++                if (SubscriptionStore.updateServer(context, subscriptionId, updated)) {
++                    VpnConnector.refreshFromProfile()
++                    Toast.makeText(context, s.serverJsonSaved, Toast.LENGTH_SHORT).show()
++                }
++                editing = null
++            },
++        )
++    }
+ }
++
++private fun importResultMessage(result: SubscriptionImportResult, s: OneBoxStrings): String =
++    when (result) {
++        is SubscriptionImportResult.Success -> when {
++            result.subscription.id == Subscription.SERVERS_ID ->
++                s.addedServers(result.serversAdded)
++
++            result.created -> s.subscriptionAdded(result.subscription.title, result.serversCount)
++            else -> s.subscriptionUpdated(result.subscription.title, result.serversCount)
++        }
++
++        is SubscriptionImportResult.Failure -> when (result.reason) {
++            SubscriptionImportReason.INSECURE_URL -> s.errorInsecureConnection
++            SubscriptionImportReason.INVALID_URL -> s.errorInvalidUrl
++            SubscriptionImportReason.NETWORK -> s.errorNetwork
++            SubscriptionImportReason.EMPTY_CONTENT -> s.errorNoServersInSubscription
++            SubscriptionImportReason.UNRECOGNIZED_CONTENT -> s.unrecognizedInput
++            SubscriptionImportReason.NO_NEW_SERVERS -> s.noNewServers
++        }
++    }
+diff --git a/ui/src/main/java/com/strela/onebox/ui/screens/SubscriptionSettingsScreen.kt b/ui/src/main/java/com/strela/onebox/ui/screens/SubscriptionSettingsScreen.kt
+index 8898ff0..05f41f1 100644
+--- a/ui/src/main/java/com/strela/onebox/ui/screens/SubscriptionSettingsScreen.kt
++++ b/ui/src/main/java/com/strela/onebox/ui/screens/SubscriptionSettingsScreen.kt
+@@ -1,6 +1,7 @@
+ package com.strela.onebox.ui.screens
+ 
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.Row
+@@ -23,10 +24,13 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.unit.dp
+ import com.strela.onebox.log.AppLog
++import com.strela.onebox.subscription.SubscriptionStore
+ import com.strela.onebox.settings.ServerSort
+ import com.strela.onebox.settings.SettingsStore
+ import com.strela.onebox.settings.UpdateInterval
+ import com.strela.onebox.ui.OneBoxTheme
++import com.strela.onebox.ui.components.ConfigTransferDialog
++import com.strela.onebox.ui.components.SubscriptionShareDialog
+ import com.strela.onebox.ui.strings
+ import com.strela.sui.design.Card
+ import com.strela.sui.design.Icon
+@@ -55,7 +59,10 @@ fun SubscriptionSettingsScreen(
+     val userAgent by SettingsStore.subscriptionUserAgent.collectAsState()
+     val serverSort by SettingsStore.serverSort.collectAsState()
+     val updateInterval by SettingsStore.updateInterval.collectAsState()
++    val subscriptions by SubscriptionStore.subscriptions.collectAsState()
+     var draft by remember { mutableStateOf(userAgent) }
++    var showShareDialog by remember { mutableStateOf(false) }
++    var showTransferDialog by remember { mutableStateOf(false) }
+ 
+     Column(
+         modifier = modifier
+@@ -193,6 +200,116 @@ fun SubscriptionSettingsScreen(
+                 }
+             }
+             Spacer(Modifier.height(24.dp))
++
++            SectionTitle(text = s.importConfigs, icon = SuiIcons.File)
++            Spacer(Modifier.height(10.dp))
++            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .clickable {
++                            AppLog.i("Настройки подписок: открыт импорт конфигов")
++                            showTransferDialog = true
++                        }
++                        .padding(18.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    IconTile(
++                        icon = SuiIcons.File,
++                        tint = colors.primary,
++                        background = colors.primaryContainer,
++                        size = 38.dp,
++                        iconSize = 19.dp,
++                        corner = 12.dp,
++                    )
++                    Column(
++                        modifier = Modifier
++                            .weight(1f)
++                            .padding(start = 14.dp),
++                    ) {
++                        Text(
++                            text = s.importConfigs,
++                            style = OneBoxTheme.textStyles.headline2,
++                            color = colors.onSurfaceContainer,
++                        )
++                        Text(
++                            text = s.importConfigsHint,
++                            style = OneBoxTheme.textStyles.footnote2,
++                            color = colors.onSurfaceContainerVariant,
++                            modifier = Modifier.padding(top = 3.dp),
++                        )
++                    }
++                    Icon(
++                        imageVector = SuiIcons.ArrowRight,
++                        contentDescription = null,
++                        modifier = Modifier.size(18.dp),
++                        tint = colors.onSurfaceContainerVariant,
++                    )
++                }
++            }
++            Spacer(Modifier.height(24.dp))
++
++            SectionTitle(text = s.shareSubscriptions, icon = SuiIcons.Send)
++            Spacer(Modifier.height(10.dp))
++            Card(modifier = Modifier.fillMaxWidth(), insideMargin = PaddingValues(0.dp)) {
++                Row(
++                    modifier = Modifier
++                        .fillMaxWidth()
++                        .clickable {
++                            AppLog.i("Настройки подписок: открыт обмен подписками")
++                            showShareDialog = true
++                        }
++                        .padding(18.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                ) {
++                    IconTile(
++                        icon = SuiIcons.Send,
++                        tint = colors.primary,
++                        background = colors.primaryContainer,
++                        size = 38.dp,
++                        iconSize = 19.dp,
++                        corner = 12.dp,
++                    )
++                    Column(
++                        modifier = Modifier
++                            .weight(1f)
++                            .padding(start = 14.dp),
++                    ) {
++                        Text(
++                            text = s.shareSubscriptions,
++                            style = OneBoxTheme.textStyles.headline2,
++                            color = colors.onSurfaceContainer,
++                        )
++                        Text(
++                            text = s.shareSubscriptionsHint,
++                            style = OneBoxTheme.textStyles.footnote2,
++                            color = colors.onSurfaceContainerVariant,
++                            modifier = Modifier.padding(top = 3.dp),
++                        )
++                    }
++                    Icon(
++                        imageVector = SuiIcons.ArrowRight,
++                        contentDescription = null,
++                        modifier = Modifier.size(18.dp),
++                        tint = colors.onSurfaceContainerVariant,
++                    )
++                }
++            }
++            Spacer(Modifier.height(24.dp))
+         }
+     }
++
++    if (showShareDialog) {
++        SubscriptionShareDialog(
++            subscriptions = subscriptions,
++            onDismiss = { showShareDialog = false },
++        )
++    }
++
++    if (showTransferDialog) {
++        ConfigTransferDialog(
++            subscriptions = subscriptions,
++            onDismiss = { showTransferDialog = false },
++        )
++    }
+ }
+diff --git a/ui/src/main/res/layout/onebox_qr_capture.xml b/ui/src/main/res/layout/onebox_qr_capture.xml
+new file mode 100644
+index 0000000..7cef723
+--- /dev/null
++++ b/ui/src/main/res/layout/onebox_qr_capture.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merge xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto">
++
++    <com.journeyapps.barcodescanner.DecoratedBarcodeView
++        android:id="@+id/zxing_barcode_scanner"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        app:zxing_preview_scaling_strategy="centerCrop"
++        app:zxing_scanner_layout="@layout/onebox_qr_scanner"
++        app:zxing_use_texture_view="false" />
++
++</merge>
+diff --git a/ui/src/main/res/layout/onebox_qr_scanner.xml b/ui/src/main/res/layout/onebox_qr_scanner.xml
+new file mode 100644
+index 0000000..b5d0831
+--- /dev/null
++++ b/ui/src/main/res/layout/onebox_qr_scanner.xml
+@@ -0,0 +1,26 @@
++<?xml version="1.0" encoding="utf-8"?>
++<merge xmlns:android="http://schemas.android.com/apk/res/android">
++
++    <com.strela.onebox.ui.scanner.SquareBarcodeView
++        android:id="@+id/zxing_barcode_surface"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent" />
++
++    <com.journeyapps.barcodescanner.ViewfinderView
++        android:id="@+id/zxing_viewfinder_view"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent" />
++
++    <TextView
++        android:id="@+id/zxing_status_view"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="bottom|center_horizontal"
++        android:layout_marginBottom="32dp"
++        android:background="@android:color/transparent"
++        android:gravity="center"
++        android:paddingStart="24dp"
++        android:paddingEnd="24dp"
++        android:textColor="@android:color/white" />
++
++</merge>

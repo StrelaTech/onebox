@@ -161,26 +161,9 @@ fun NetworkSettingsScreen(
                     checked = options.mux.enabled,
                     onCheckedChange = { SettingsStore.setMuxEnabled(context, it) },
                 )
-                if (options.mux.enabled) {
-                    NumberFieldRow(
-                        icon = SuiIcons.Edit,
-                        title = s.muxConcurrency,
-                        subtitle = s.muxConcurrencyHint,
-                        value = options.mux.concurrency.toString(),
-                        onValueChange = { raw ->
-                            raw.toIntOrNull()?.let { SettingsStore.setMuxConcurrency(context, it) }
-                        },
-                    )
-                    NumberFieldRow(
-                        icon = SuiIcons.Edit,
-                        title = s.muxXudp,
-                        subtitle = s.muxXudpHint,
-                        value = options.mux.xudpConcurrency.toString(),
-                        onValueChange = { raw ->
-                            raw.toIntOrNull()?.let { SettingsStore.setMuxXudpConcurrency(context, it) }
-                        },
-                    )
-                }
+                // Лимиты TCP/UDP вынесены в «Расширенные»: это те же
+                // mux.concurrency / mux.xudpConcurrency, но в одном месте
+                // с тайм-аутом простоя и исключёнными маршрутами.
             }
 
             Spacer(Modifier.height(24.dp))
@@ -190,7 +173,7 @@ fun NetworkSettingsScreen(
 
 /** Строка с подписью и полем ввода текста. */
 @Composable
-private fun TextFieldRow(
+internal fun TextFieldRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -246,7 +229,7 @@ private fun TextFieldRow(
 
 /** То же, но с цифровой клавиатурой и числовым значением. */
 @Composable
-private fun NumberFieldRow(
+internal fun NumberFieldRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -302,7 +285,7 @@ private fun NumberFieldRow(
 
 /** Строка-переключатель с иконкой, названием и подписью. */
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -353,7 +336,7 @@ private fun SwitchRow(
 
 /** Секция экрана сети: подпись сверху и карточка с содержимым. */
 @Composable
-private fun NetworkSection(
+internal fun NetworkSection(
     title: String,
     icon: ImageVector,
     content: @Composable ColumnScope.() -> Unit,

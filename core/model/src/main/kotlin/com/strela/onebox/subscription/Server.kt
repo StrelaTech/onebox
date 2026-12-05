@@ -45,7 +45,12 @@ data class Server(
      * Используется как есть при сборке конфига ядра: DNS, routing и прочие
      * тонкости провайдерского конфига сохраняются. Пусто у серверов из ссылок.
      */
-    val json: String = ""
+    val json: String = "",
+    /**
+     * Флаг страны, вынесенный из remarks при разборе (эмодзи пары
+     * региональных индикаторов). Пусто — флага в названии не было.
+     */
+    val flag: String = ""
 ) {
     enum class Protocol {
         VLESS, VMESS, TROJAN, SHADOWSOCKS, SOCKS, HYSTERIA2, FREEDOM, UNKNOWN;
@@ -72,14 +77,44 @@ data class Server(
         get() = if (protocol.isDirect) "direct" else "$address:$port"
 
     /**
-     * Флаг страны из названия (remarks), если провайдер положил туда эмодзи.
-     * Берём первую пару региональных индикаторов U+1F1E6..U+1F1FF.
-     * Коды стран (US, DE и т.п.) намеренно не распознаём — слишком много
-     * ложных срабатываний в обычных названиях.
+     * Название без эмодзи-флага. Флаг выносится в отдельную иконку слева,
+     * поэтому в тексте он не дублируется. Для старых сохранённых серверов,
+     * где флаг ещё лежит в [name], вычищаем его на лету.
+     */
+    val nameWithoutFlag: String
+        get() = removeFlag(name)
+
+    /**
+     * Флаг страны: сохранённый при разборе либо (для старых записей)
+     * найденный в названии. Берём первую пару региональных индикаторов
+     * U+1F1E6..U+1F1FF. Коды стран (US, DE и т.п.) намеренно не
+     * распознаём — слишком много ложных срабатываний в обычных названиях.
      */
     val flagEmoji: String?
-        get() {
-            val codePoints = name.codePoints().toArray()
+        get() = flag.ifBlank { extractFlag(name) }.takeIf { it.isNotBlank() }
+
+    /**
+     * Возвращает копию сервера с флагом, вынесенным из названия.
+     * Если флага в названии нет, сервер не меняется.
+     */
+    fun withExtractedFlag(): Server {
+        val extracted = extractFlag(name)
+        if (extracted.isEmpty()) return this
+        return copy(
+            name = removeFlag(name).ifBlank { name },
+            flag = flag.ifBlank { extracted },
+        )
+    }
+
+    companion object {
+        private val WHITESPACE = Regex("\\s+")
+
+        /** Символы-разделители, которые остаются от флага по краям названия. */
+        private val EDGE_SEPARATORS = charArrayOf('-', '|', '·', '—', '–', ':', '_')
+
+        /** Первая пара региональных индикаторов (эмодзи-флаг) или пустая строка. */
+        fun extractFlag(raw: String): String {
+            val codePoints = raw.codePoints().toArray()
             for (i in 0 until codePoints.size - 1) {
                 val first = codePoints[i]
                 val second = codePoints[i + 1]
@@ -87,6 +122,32 @@ data class Server(
                     return String(Character.toChars(first)) + String(Character.toChars(second))
                 }
             }
-            return null
+            return ""
         }
+
+        /** Удаляет из строки все эмодзи-флаги и лишние разделители по краям. */
+        fun removeFlag(raw: String): String {
+            val codePoints = raw.codePoints().toArray()
+            val sb = StringBuilder()
+            var i = 0
+            while (i < codePoints.size) {
+                val cp = codePoints[i]
+                if (cp in 0x1F1E6..0x1F1FF &&
+                    i + 1 < codePoints.size &&
+                    codePoints[i + 1] in 0x1F1E6..0x1F1FF
+                ) {
+                    i += 2
+                    continue
+                }
+                sb.appendCodePoint(cp)
+                i++
+            }
+            return sb.toString()
+                .replace(WHITESPACE, " ")
+                .trim()
+                .trim(*EDGE_SEPARATORS)
+                .replace(WHITESPACE, " ")
+                .trim()
+        }
+    }
 }

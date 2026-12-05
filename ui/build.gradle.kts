@@ -26,9 +26,9 @@ android {
 dependencies {
     // Прослойка: UI общается с ядрами только через VpnConnector (:api).
     api(project(":api"))
-    // Дизайн-кит SUI (кнопки, поля, диалоги, карточки, типографика, тема).
-    // Composite build в settings.gradle.kts подменяет координаты на ../SUI:kit.
-    api("com.strela.sui:kit")
+    // Дизайн-кит SUI (кнопки, поля, диалоги, карточки, типографика, тема),
+    // встроенный в проект модулем :sui.
+    api(project(":sui"))
     // Модели и тексты у публичных сигнатур composables.
     api(project(":core-model"))
     api(project(":core-i18n"))

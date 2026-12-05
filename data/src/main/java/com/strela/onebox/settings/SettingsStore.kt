@@ -48,6 +48,20 @@ enum class ServerSort(val key: String) {
     }
 }
 
+/** Срок хранения журнала приложения; [days] = 0 — бессрочно. */
+enum class LogRetention(val key: String, val days: Int) {
+    FOREVER("forever", 0),
+    DAYS1("1d", 1),
+    DAYS3("3d", 3),
+    DAYS7("7d", 7),
+    DAYS14("14d", 14),
+    DAYS30("30d", 30);
+
+    companion object {
+        fun fromKey(key: String?): LogRetention = entries.firstOrNull { it.key == key } ?: DAYS7
+    }
+}
+
 /** Периодичность обновления подписок; [millis] = 0 — никогда. */
 enum class UpdateInterval(val key: String, val millis: Long) {
     NEVER("never", 0L),
@@ -96,6 +110,9 @@ object SettingsStore {
     private const val KEY_MUX_ENABLED = "mux_enabled"
     private const val KEY_MUX_CONCURRENCY = "mux_concurrency"
     private const val KEY_MUX_XUDP_CONCURRENCY = "mux_xudp_concurrency"
+    private const val KEY_IDLE_TIMEOUT = "idle_timeout"
+    private const val KEY_EXCLUDED_ROUTES = "excluded_routes"
+    private const val KEY_LOG_RETENTION = "log_retention"
     private const val KEY_SUBSCRIPTION_USER_AGENT = "subscription_user_agent"
     private const val KEY_SERVER_SORT = "server_sort"
     private const val KEY_UPDATE_INTERVAL = "update_interval"
@@ -130,6 +147,9 @@ object SettingsStore {
 
     private val _networkOptions = MutableStateFlow(NetworkOptions())
     val networkOptions: StateFlow<NetworkOptions> = _networkOptions.asStateFlow()
+
+    private val _logRetention = MutableStateFlow(LogRetention.DAYS7)
+    val logRetention: StateFlow<LogRetention> = _logRetention.asStateFlow()
 
     /** User-Agent запросов подписок; пусто до [init] — тогда берётся [defaultUserAgent]. */
     private val _subscriptionUserAgent = MutableStateFlow("")
@@ -182,7 +202,15 @@ object SettingsStore {
                 xudpConcurrency = prefs.getInt(KEY_MUX_XUDP_CONCURRENCY, 16)
                     .coerceIn(1, 1024),
             ),
+            idleTimeoutSec = prefs.getInt(
+                KEY_IDLE_TIMEOUT,
+                NetworkOptions.DEFAULT_IDLE_TIMEOUT_SEC,
+            ).coerceIn(NetworkOptions.MIN_IDLE_TIMEOUT_SEC, NetworkOptions.MAX_IDLE_TIMEOUT_SEC),
+            excludedRoutes = prefs.getString(KEY_EXCLUDED_ROUTES, null).orEmpty(),
         )
+        _logRetention.value = LogRetention.fromKey(prefs.getString(KEY_LOG_RETENTION, null))
+        // Журнал уже инициализирован в Application; применяем срок хранения сразу.
+        AppLog.setRetentionDays(_logRetention.value.days)
         _subscriptionUserAgent.value = prefs.getString(KEY_SUBSCRIPTION_USER_AGENT, null)
             ?.takeIf { it.isNotBlank() }
             ?: defaultUserAgent(context)
@@ -387,6 +415,33 @@ object SettingsStore {
         AppLog.d("SettingsStore: mux xudp concurrency=$value")
     }
 
+    fun setIdleTimeout(context: Context, seconds: Int) {
+        val value = seconds.coerceIn(
+            NetworkOptions.MIN_IDLE_TIMEOUT_SEC,
+            NetworkOptions.MAX_IDLE_TIMEOUT_SEC,
+        )
+        if (_networkOptions.value.idleTimeoutSec == value) return
+        _networkOptions.value = _networkOptions.value.copy(idleTimeoutSec = value)
+        prefs(context).edit().putInt(KEY_IDLE_TIMEOUT, value).apply()
+        AppLog.i("SettingsStore: тайм-аут простоя=$value с")
+    }
+
+    fun setExcludedRoutes(context: Context, routes: String) {
+        val value = routes.trim()
+        if (_networkOptions.value.excludedRoutes == value) return
+        _networkOptions.value = _networkOptions.value.copy(excludedRoutes = value)
+        prefs(context).edit().putString(KEY_EXCLUDED_ROUTES, value).apply()
+        AppLog.d("SettingsStore: исключённые маршруты обновлены")
+    }
+
+    fun setLogRetention(context: Context, retention: LogRetention) {
+        if (_logRetention.value == retention) return
+        _logRetention.value = retention
+        prefs(context).edit().putString(KEY_LOG_RETENTION, retention.key).apply()
+        AppLog.setRetentionDays(retention.days)
+        AppLog.i("SettingsStore: срок хранения логов=${retention.key}")
+    }
+
     /**
      * Возвращает настройки к значениям по умолчанию. Стираются ВСЕ ключи
      * prefs (включая устаревшие вроде снятой с поддержки иконки-варианта) —
@@ -403,6 +458,7 @@ object SettingsStore {
         _connectionMode.value = ConnectionMode.TUN
         _pingOptions.value = PingOptions()
         _networkOptions.value = NetworkOptions()
+        _logRetention.value = LogRetention.DAYS7
         _subscriptionUserAgent.value = defaultUserAgent(context)
         _serverSort.value = ServerSort.SUBSCRIPTION
         _updateInterval.value = UpdateInterval.NEVER
@@ -417,6 +473,7 @@ object SettingsStore {
             .putBoolean(KEY_KILL_SWITCH, _killSwitch.value)
             .putString(KEY_CONNECTION_MODE, _connectionMode.value.key)
             .apply()
+        AppLog.setRetentionDays(_logRetention.value.days)
         AppLog.i("SettingsStore: настройки сброшены к значениям по умолчанию")
     }
 

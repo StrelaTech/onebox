@@ -40,6 +40,7 @@ import com.strela.sui.design.Text
 import com.strela.sui.design.TextField
 import com.strela.sui.design.SuiDialog
 import com.strela.onebox.ui.OneBoxTheme
+import com.strela.onebox.ui.scanner.SquareCaptureActivity
 import com.strela.onebox.ui.strings
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -210,6 +211,7 @@ fun SubscriptionImportDialog(
                                 setPrompt(s.scanQrPrompt)
                                 setBeepEnabled(false)
                                 setOrientationLocked(false)
+                                setCaptureActivity(SquareCaptureActivity::class.java)
                             }
                         )
                     },

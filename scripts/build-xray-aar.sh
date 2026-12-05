@@ -73,11 +73,14 @@ echo "Using gomobile: $(command -v gomobile)"
 gomobile init
 
 mkdir -p "$XRAY_DIR/build"
+# -checklinkname=0 нужен из-за github.com/wlynxg/anet (тянется через pion/stun из
+# xray-core): он использует //go:linkname к net.zoneCache, а линкер Go 1.23+
+# запрещает такие ссылки без явного разрешения.
 gomobile bind \
     -target=android \
     -androidapi "$ANDROID_API" \
     -trimpath \
-    "-ldflags=-s -w" \
+    "-ldflags=-s -w -checklinkname=0" \
     -o "$XRAY_DIR/build/xray.aar" \
     .
 

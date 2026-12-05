@@ -21,6 +21,10 @@ object AppLog {
     private const val FILE_NAME = "logs.log"
     private const val MAX_BYTES = 2L * 1024 * 1024 // 2 МБ — затем ротация
 
+    /** Как часто проверять старые записи при активном логировании. */
+    private const val PURGE_INTERVAL_MS = 60L * 60 * 1000
+    private const val DAY_MS = 24L * 60 * 60 * 1000
+
     private val lock = Any()
     private val timeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
 
@@ -30,6 +34,13 @@ object AppLog {
 
     @Volatile
     private var logFile: File? = null
+
+    /** Срок хранения записей в днях; 0 — бессрочно. */
+    @Volatile
+    private var retentionDays = 0
+
+    @Volatile
+    private var lastPurgeAt = 0L
 
     /** Включает запись в файл. Идемпотентно — можно звать из Activity и из сервиса. */
     fun init(context: Context) {
@@ -42,6 +53,16 @@ object AppLog {
 
     val file: File?
         get() = logFile
+
+    /**
+     * Задаёт срок хранения записей (дни; 0 — бессрочно) и сразу удаляет
+     * устаревшие строки из текущего и резервного файла.
+     */
+    fun setRetentionDays(days: Int) {
+        retentionDays = days.coerceAtLeast(0)
+        lastPurgeAt = 0L
+        purgeOldEntries(force = true)
+    }
 
     fun d(message: String) = log(Log.DEBUG, message, null)
 
@@ -143,6 +164,7 @@ object AppLog {
 
     private fun append(line: String) {
         val target = logFile ?: return
+        purgeOldEntries()
         synchronized(lock) {
             try {
                 rotateIfNeeded(target)
@@ -150,6 +172,61 @@ object AppLog {
             } catch (_: Exception) {
                 // не логируем ошибку логирования самим логированием
             }
+        }
+    }
+
+    /** Удаляет строки старше срока хранения; не чаще раза в час (или [force]). */
+    private fun purgeOldEntries(force: Boolean = false) {
+        val days = retentionDays
+        if (days <= 0) return
+        val target = logFile ?: return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastPurgeAt < PURGE_INTERVAL_MS) return
+        lastPurgeAt = now
+        val cutoff = now - days * DAY_MS
+        synchronized(lock) {
+            purgeFile(target, cutoff)
+            val backup = File(target.parentFile, "$FILE_NAME.1")
+            if (backup.exists()) purgeFile(backup, cutoff)
+        }
+    }
+
+    /**
+     * Перезаписывает [file], оставляя только записи новее [cutoff].
+     * Многострочные продолжения (стектрейсы) следуют за своей записью.
+     */
+    private fun purgeFile(file: File, cutoff: Long) {
+        if (!file.exists() || file.length() == 0L) return
+        val kept = ArrayList<String>()
+        var keepContinuation = false
+        var removed = false
+        try {
+            file.bufferedReader().useLines { lines ->
+                lines.forEach { line ->
+                    val match = entryRegex.matchEntire(line)
+                    if (match != null) {
+                        val timestamp = runCatching {
+                            timeFormat.parse(match.groupValues[1])?.time ?: 0L
+                        }.getOrDefault(0L)
+                        if (timestamp == 0L || timestamp >= cutoff) {
+                            kept += line
+                            keepContinuation = true
+                        } else {
+                            removed = true
+                            keepContinuation = false
+                        }
+                    } else if (keepContinuation) {
+                        kept += line
+                    } else {
+                        removed = true
+                    }
+                }
+            }
+            if (removed) {
+                file.writeText(if (kept.isEmpty()) "" else kept.joinToString("\n") + "\n")
+            }
+        } catch (_: Exception) {
+            // не мешаем логированию, если файл занят или недоступен
         }
     }
 

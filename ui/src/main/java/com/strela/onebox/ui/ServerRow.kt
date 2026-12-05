@@ -1,5 +1,13 @@
 package com.strela.onebox.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,11 +49,22 @@ fun ServerRow(
     ping: PingState?,
     onSelect: () -> Unit,
     onPing: () -> Unit,
+    onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     onDelete: (() -> Unit)? = null,
 ) {
     val colors = OneBoxTheme.colorScheme
     val s = strings
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) colors.secondaryContainer else colors.surfaceContainer,
+        animationSpec = tween(durationMillis = 240),
+        label = "ServerRowColor",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) colors.primary else Color.Transparent,
+        animationSpec = tween(durationMillis = 240),
+        label = "ServerRowBorder",
+    )
 
     Surface(
         onClick = {
@@ -53,22 +73,45 @@ fun ServerRow(
         },
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        color = if (selected) colors.secondaryContainer else colors.surfaceContainer,
-        border = if (selected) BorderStroke(1.dp, colors.primary) else null,
+        color = containerColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 10.dp, top = 13.dp, bottom = 13.dp),
+                .padding(start = 10.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
+            horizontalArrangement = Arrangement.spacedBy(9.dp),
         ) {
+            if (onEdit != null) {
+                Surface(
+                    onClick = {
+                        AppLog.i("UI: редактор JSON сервера «${server.name}»")
+                        onEdit()
+                    },
+                    shape = RoundedCornerShape(9.dp),
+                    color = colors.surfaceContainerHigh,
+                ) {
+                    Box(
+                        modifier = Modifier.size(30.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = SuiIcons.Edit,
+                            contentDescription = s.editServerJson,
+                            modifier = Modifier.size(16.dp),
+                            tint = colors.primary,
+                        )
+                    }
+                }
+            }
+
             val flag = server.flagEmoji
             if (flag != null) {
                 // Страна из remarks: флаг важнее служебной иконки выбора/глобуса.
                 Surface(
-                    modifier = Modifier.size(42.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.size(38.dp),
+                    shape = RoundedCornerShape(11.dp),
                     color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
                 ) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -83,9 +126,9 @@ fun ServerRow(
                     icon = if (selected) SuiIcons.Check else SuiIcons.Globe,
                     tint = if (selected) colors.primary else colors.onSurfaceVariantSummary,
                     background = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
-                    size = 42.dp,
-                    iconSize = 21.dp,
-                    corner = 12.dp,
+                    size = 38.dp,
+                    iconSize = 19.dp,
+                    corner = 11.dp,
                 )
             }
 
@@ -94,7 +137,7 @@ fun ServerRow(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = server.name,
+                    text = server.nameWithoutFlag.ifBlank { server.endpoint },
                     style = OneBoxTheme.textStyles.headline2,
                     color = colors.onSurfaceContainer,
                     maxLines = 1,
@@ -156,74 +199,87 @@ fun ServerRow(
 private fun PingControl(ping: PingState?, onPing: () -> Unit) {
     val colors = OneBoxTheme.colorScheme
     val s = strings
-
-    val label: String?
-    val color: Color
-    val inProgress: Boolean
-    when (ping) {
-        is PingState.InProgress -> {
-            label = "…"
-            color = colors.primary
-            inProgress = true
-        }
-
-        is PingState.Ok -> {
-            label = s.pingMs(ping.millis)
-            color = colors.primary
-            inProgress = false
-        }
-
-        is PingState.Failed -> {
-            label = s.pingFailed
-            color = colors.error
-            inProgress = false
-        }
-
-        null -> {
-            // Пока пинга нет — только молния, без подписи
-            label = null
-            color = colors.onSurfaceVariantSummary
-            inProgress = false
-        }
-    }
+    val inProgress = ping is PingState.InProgress
 
     Surface(
         onClick = onPing,
         enabled = !inProgress,
         shape = RoundedCornerShape(9.dp),
         color = colors.surfaceContainerHigh,
+        modifier = Modifier.animateContentSize(),
     ) {
-        Row(
-            modifier = Modifier.padding(
-                horizontal = if (label == null) 10.dp else 11.dp,
-                vertical = 8.dp,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            if (inProgress) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    strokeWidth = 1.8.dp,
-                )
-            } else {
-                Icon(
-                    imageVector = if (ping is PingState.Failed) {
-                        SuiIcons.Close
-                    } else {
-                        SuiIcons.Activity
-                    },
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = color,
-                )
+        AnimatedContent(
+            targetState = ping,
+            transitionSpec = {
+                (
+                    fadeIn(tween(durationMillis = 180)) +
+                        scaleIn(
+                            animationSpec = tween(durationMillis = 200),
+                            initialScale = 0.82f,
+                        )
+                    ) togetherWith fadeOut(tween(durationMillis = 100))
+            },
+            label = "PingState",
+        ) { state ->
+            val label: String?
+            val color: Color
+            when (state) {
+                is PingState.InProgress -> {
+                    label = "…"
+                    color = colors.primary
+                }
+
+                is PingState.Ok -> {
+                    label = s.pingMs(state.millis)
+                    color = colors.primary
+                }
+
+                is PingState.Failed -> {
+                    label = s.pingFailed
+                    color = colors.error
+                }
+
+                null -> {
+                    // Пока пинга нет — только иконка на месте значения
+                    label = null
+                    color = colors.onSurfaceVariantSummary
+                }
             }
-            if (label != null) {
-                Text(
-                    text = label,
-                    style = OneBoxTheme.textStyles.footnote2,
-                    color = color,
-                )
+
+            // Значение уже получено (мс или «нет») — иконку-волну не показываем,
+            // оставляем только сам текст. Крестик у ошибки — часть статуса.
+            val showValue = label != null
+            val showActivityIcon = state == null
+            val showFailedIcon = state is PingState.Failed
+
+            Row(
+                modifier = Modifier.padding(
+                    horizontal = if (showValue) 10.dp else 9.dp,
+                    vertical = 7.dp,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                if (state is PingState.InProgress) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(14.dp),
+                        strokeWidth = 1.8.dp,
+                    )
+                } else if (showActivityIcon || showFailedIcon) {
+                    Icon(
+                        imageVector = if (showFailedIcon) SuiIcons.Close else SuiIcons.Activity,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = color,
+                    )
+                }
+                if (showValue) {
+                    Text(
+                        text = label.orEmpty(),
+                        style = OneBoxTheme.textStyles.footnote2,
+                        color = color,
+                    )
+                }
             }
         }
     }
