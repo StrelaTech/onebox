@@ -157,6 +157,7 @@ app
 | `:xray` (`engines/xray`) | Android library | Реализация `VpnCore` для xray: `XrayEngine`, `GeoAssets` |
 | `:xray-config` (`engines/xray-config`) | JVM library | Общие сборщики xray-конфига (`XrayConfigBuilder`, `XrayConfigAssembly`) для Android- и десктопного ядра |
 | `:xray-desktop` (`engines/xray-desktop`) | JVM library | `DesktopXrayEngine`: ядро xray отдельным процессом для Linux/Windows, передача tun-fd через `posix_spawn` |
+| `:desktop-app` (`desktop`) | JVM application | Десктопная оболочка (Swing): профили JSON, подключение, журнал, настройки; сборка в переносимый дистрибутив |
 | `xray/` | Go-модуль | Обёртка над xray-core (Android AAR) и `cmd/desktop` — CLI для десктопных ядер |
 
 **Как добавить новое ядро.** Создайте модуль, реализуйте `VpnCore` и зарегистрируйте его в `EngineBootstrap.ensure` рядом с `XrayEngine`. Менять `:ui` и платформенные VPN-модули не нужно: UI работает через `VpnConnector`, а мост передаёт ядру `TunDevice` — дескриптор tun (Android/Linux) или имя Wintun-адаптера (Windows).
@@ -197,6 +198,25 @@ app
 ```
 
 Результат — `dist/xray/<os>-<arch>/xray[.exe]`. `DesktopXrayEngine` ищет бинарь в таком порядке: `-Donebox.xray.bin=...` → `ONEBOX_XRAY_BIN` → `dist/xray/...` → `PATH`. `dist/` не коммитится.
+
+### 1b. Десктопное приложение (Windows/Linux)
+
+GUI-оболочка `:desktop-app` использует тот же `VpnConnector`, что и Android-приложение: профили — JSON-конфиги xray, режимы TUN/Proxy, журнал и настройки. Сборка:
+
+```bash
+./scripts/fetch-wintun.sh          # Wintun 0.14.1 (Windows) → dist/wintun
+./scripts/build-xray-desktop.sh    # бинари ядра → dist/xray
+./gradlew :desktop-app:build       # дистрибутив и архивы
+```
+
+Готовые файлы:
+
+| Файл | Назначение |
+|------|------------|
+| `dist/OneBox-desktop-universal.zip` | Windows и Linux: `OneBox/bin/OneBox.bat` / `OneBox/bin/OneBox`, Java 11+ |
+| `dist/OneBox-desktop-linux.tar.gz` | То же для Linux (tar сохраняет права `+x`) |
+
+Внутри архива уже лежат `dist/xray/...` и `wintun.dll`, поэтому приложение находит ядро автоматически. На Linux нужны права root (или `CAP_NET_ADMIN`) и утилиты `ip`, `nft`, `resolvectl`; на Windows — права администратора.
 
 ### 2. Приложение
 

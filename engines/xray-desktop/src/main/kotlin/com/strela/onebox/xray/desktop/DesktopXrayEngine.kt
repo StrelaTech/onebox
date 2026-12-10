@@ -281,6 +281,11 @@ object DesktopXrayEngine : VpnCore {
             isWindows() -> if (isArm64()) "windows-arm64" else "windows-amd64"
             else -> if (isArm64()) "linux-arm64" else "linux-amd64"
         }
+        // Дистрибутив desktop-приложения кладёт бинари рядом с bin/ и lib/.
+        System.getProperty("onebox.home")?.takeIf { it.isNotBlank() }?.let { home ->
+            val packaged = Path.of(home, "dist", "xray", platformDir, executable)
+            if (Files.isExecutable(packaged)) return packaged.toAbsolutePath().toString()
+        }
         val local = Path.of(System.getProperty("user.dir"), "dist", "xray", platformDir, executable)
         if (Files.isExecutable(local)) return local.toAbsolutePath().toString()
         return executable

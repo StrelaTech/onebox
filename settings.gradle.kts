@@ -74,3 +74,8 @@ include(":xray-config")
 project(":xray-config").projectDir = file("engines/xray-config")
 include(":xray-desktop")
 project(":xray-desktop").projectDir = file("engines/xray-desktop")
+
+// Десктопное приложение (Swing): тонкая оболочка над VpnConnector,
+// собирается в переносимый дистрибутив для Windows и Linux.
+include(":desktop-app")
+project(":desktop-app").projectDir = file("desktop")
