@@ -6,6 +6,8 @@ import com.strela.onebox.api.ProfileSource
 import com.strela.onebox.api.PingMethod
 import com.strela.onebox.api.PingOptions
 import com.strela.onebox.api.PingState
+import com.strela.onebox.api.PlatformContext
+import com.strela.onebox.api.TunDevice
 import com.strela.onebox.api.VpnCore
 import com.strela.onebox.api.VpnStatus
 import com.strela.onebox.log.AppLog
@@ -66,7 +68,7 @@ object XrayEngine : VpnCore {
     private lateinit var appContext: Context
     private lateinit var profiles: ProfileSource
 
-    override fun initialize(context: Context, profiles: ProfileSource) {
+    override fun initialize(context: PlatformContext, profiles: ProfileSource) {
         appContext = context.applicationContext
         this.profiles = profiles
         // Считаем конфиг сразу, чтобы начать писать в него данные до старта ядра.
@@ -107,10 +109,18 @@ object XrayEngine : VpnCore {
 
     /**
      * Запуск ядра поверх tun-интерфейса VpnService.
-     * [fd] — уже detachFd() из ParcelFileDescriptor.
+     * Android отдаёт файловый дескриптор ([TunDevice.Descriptor]).
      * [onFailure] вызывается, если ядро не стартовало, чтобы сервис успел погасить tun.
      */
-    override fun startTun(fd: Int, onFailure: (String) -> Unit) {
+    override fun startTun(tun: TunDevice, onFailure: (String) -> Unit) {
+        val fd = when (tun) {
+            is TunDevice.Descriptor -> tun.fd
+            is TunDevice.Named -> {
+                AppLog.e("startTun: xray на Android не умеет открывать имя «${tun.name}»")
+                onFailure("нужен файловый дескриптор tun")
+                return
+            }
+        }
         if (_status.value is VpnStatus.Starting || _status.value is VpnStatus.Running) {
             // молчаливый return оставил бы tun без читателя (живой туннель без
             // трафика) — отдаём управление сервису, он закроет fd и погасит VPN

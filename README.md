@@ -133,8 +133,10 @@ app
  │   └── core-log        │
  ├── engine ─────────────┘
  │   ├── engines/xray
- │   └── vpn
- └── vpn ───────────────► api
+ │   └── android-vpn
+ ├── android-vpn ───────► api
+ ├── linux-vpn ─────────► api ◄──── xray-desktop ◄──── xray-config
+ └── windows-vpn ───────► api
 ```
 
 | Модуль | Тип | Назначение |
@@ -142,18 +144,24 @@ app
 | `:app` | application | Точка входа (`OneBoxApplication`, `MainActivity`), манифест, иконки, автозапуск, периодическое обновление подписок |
 | `:ui` | Android library | Compose-интерфейс: экраны, компоненты, мост между SUI и `:core-i18n` |
 | `:sui` | Android library | Дизайн-кит StrelaTech/SUI (Compose), встроенный исходниками из upstream-модуля `kit`; внешний клон не нужен |
-| `:api` | Android library | Прослойка UI ↔ ядро: `VpnConnector`, SPI (`VpnCore`, `ProfileSource`, `VpnServiceBridge`), состояния (`VpnStatus`, `PingState`, `VpnTraffic`), сетевые настройки |
-| `:core-model` | JVM library | Доменные модели `Server`, `Subscription`, `SubscriptionMeta` |
+| `:api` | KMP library (Android + JVM) | Прослойка UI ↔ ядро: `VpnConnector`, SPI (`VpnCore`, `ProfileSource`, `VpnServiceBridge`, `TunDevice`), состояния (`VpnStatus`, `PingState`, `VpnTraffic`), сетевые настройки |
+| `:core-model` | KMP library (Android + JVM) | Доменные модели `Server`, `Subscription`, `SubscriptionMeta` — общие для Android и десктопа |
 | `:core-parsing` | Android library | Разбор ссылок, подписок, Base64, заголовков и JSON-конфигов |
 | `:core-i18n` | JVM library | Тексты интерфейса на русском, английском, персидском и китайском |
 | `:core-log` | Android library | `AppLog`: файл журнала, logcat и хранение с ротацией |
 | `:data` | Android library | `SharedPreferences`-хранилища, загрузка подписок, use-case'ы, `StoreProfileSource` |
-| `:engine` | Android library | `EngineBootstrap`: регистрация ядер и VpnService-моста |
-| `:vpn` | Android library | Системный `VpnService` (`TunVpnService`), Kill Switch, нейтральный к ядру |
-| `:xray` (`engines/xray`) | Android library | Реализация `VpnCore` для xray: `XrayEngine`, `XrayConfigBuilder`, `GeoAssets` |
-| `xray/` | Go-модуль | Обёртка над xray-core, собирается в `xray.aar` |
+| `:engine` | Android library | `EngineBootstrap`: регистрация ядер и Android-моста `VpnService` |
+| `:android-vpn` (`vpn/android-vpn`) | Android library | Системный `VpnService` (`TunVpnService`), Kill Switch, нейтральный к ядру |
+| `:linux-vpn` (`vpn/linux-vpn`) | JVM library | Linux-туннель: `/dev/net/tun` через JNA, policy routing, DNS, Kill Switch на nftables |
+| `:windows-vpn` (`vpn/windows-vpn`) | JVM library | Windows-туннель: Wintun через JNA, адрес/DNS/маршруты PowerShell, Kill Switch на Windows Firewall |
+| `:xray` (`engines/xray`) | Android library | Реализация `VpnCore` для xray: `XrayEngine`, `GeoAssets` |
+| `:xray-config` (`engines/xray-config`) | JVM library | Общие сборщики xray-конфига (`XrayConfigBuilder`, `XrayConfigAssembly`) для Android- и десктопного ядра |
+| `:xray-desktop` (`engines/xray-desktop`) | JVM library | `DesktopXrayEngine`: ядро xray отдельным процессом для Linux/Windows, передача tun-fd через `posix_spawn` |
+| `xray/` | Go-модуль | Обёртка над xray-core (Android AAR) и `cmd/desktop` — CLI для десктопных ядер |
 
-**Как добавить новое ядро.** Создайте модуль, реализуйте `VpnCore` и зарегистрируйте его в `EngineBootstrap.ensure` рядом с `XrayEngine`. Менять `:ui` и `:vpn` не нужно: UI работает через `VpnConnector`, а системный `VpnService` передаёт ядру `tun`-дескриптор через `VpnServiceBridge`.
+**Как добавить новое ядро.** Создайте модуль, реализуйте `VpnCore` и зарегистрируйте его в `EngineBootstrap.ensure` рядом с `XrayEngine`. Менять `:ui` и платформенные VPN-модули не нужно: UI работает через `VpnConnector`, а мост передаёт ядру `TunDevice` — дескриптор tun (Android/Linux) или имя Wintun-адаптера (Windows).
+
+**Десктопные мосты.** `:linux-vpn` и `:windows-vpn` реализуют `VpnServiceBridge` (`LinuxVpnServiceBridge`, `WindowsVpnServiceBridge`) и регистрируют десктопное ядро `:xray-desktop` через `LinuxEngineBootstrap.install(profileSource)` / `WindowsEngineBootstrap.install(profileSource)`. Дальше приложение десктопа зовёт `VpnConnector.start(DesktopPlatformContext)` / `stop(DesktopPlatformContext)`. Для Windows ядро получает `TunDevice.Named`, для Linux — `TunDevice.Descriptor`.
 
 ## 📋 Требования
 
@@ -178,6 +186,17 @@ app
 ```
 
 Скрипт вызывает `gomobile bind -target=android` и собирает библиотеки сразу под все ABI, которые поддерживает gomobile.
+
+### 1a. Десктопные ядра (`dist/xray`)
+
+Для Linux и Windows ядро запускается отдельным процессом. Бинари собираются из `xray/cmd/desktop` (там явно подключён tun-инбаунд, которого нет в официальном `distro/all`):
+
+```bash
+./scripts/build-xray-desktop.sh            # linux-amd64, linux-arm64, windows-amd64, windows-arm64
+./scripts/build-xray-desktop.sh linux/amd64
+```
+
+Результат — `dist/xray/<os>-<arch>/xray[.exe]`. `DesktopXrayEngine` ищет бинарь в таком порядке: `-Donebox.xray.bin=...` → `ONEBOX_XRAY_BIN` → `dist/xray/...` → `PATH`. `dist/` не коммитится.
 
 ### 2. Приложение
 
@@ -261,18 +280,30 @@ keyPassword=...
 
 ### Нумерация версий
 
-Формат версии — `X.Y.Z.W` (например, `26.0.1.1-alpha`), где `W` — номер патча поверх `X.Y.Z`. `versionCode` должен только возрастать:
+Версия состоит из трёх чисел — `год.мажор.патч` (например, `26.1.1`):
 
-| Версия | versionCode |
-|--------|-------------|
-| `26.0.1` | `260001` |
-| `26.0.1.1` | `2600011` |
-| `26.0.2` | `260002` |
-| `26.0.6` | `260006` |
-| `26.1.0` | `260100` |
+| Часть | Что означает | Пример |
+|-------|--------------|--------|
+| **год** | Год релизной линейки, две последние цифры. Меняется раз в год и задаёт общий отсчёт. | `26` — 2026 год |
+| **мажор** | Крупное обновление внутри года: новые функции, заметные изменения поведения. Начинается с `0`. | `26.1.0` — первый мажор 2026 года |
+| **патч** | Исправления ошибок и мелкие правки поверх текущего мажора. Начинается с `0`, растёт при каждом выпуске. | `26.1.1` — первый патч к `26.1.0` |
 
-Для трёхчастной версии: `X*10000 + Y*100 + Z`.
-Для четырёхчастной: `(X*10000 + Y*100 + Z)*10 + W`.
+Когда выпускается новый мажор, счётчик патча сбрасывается в `0`: после `26.1.3` идёт `26.2.0`. Новый год также сбрасывает мажор и патч: после `26.9.2` может идти `27.0.0`.
+
+`versionCode` вычисляется из тех же чисел и должен только возрастать:
+
+```
+versionCode = год * 10000 + мажор * 100 + патч
+```
+
+| Версия | versionCode | Как получилось |
+|--------|-------------|----------------|
+| `26.0.1` | `260001` | `26*10000 + 0*100 + 1` |
+| `26.0.6` | `260006` | `26*10000 + 0*100 + 6` |
+| `26.1.0` | `260100` | `26*10000 + 1*100 + 0` |
+| `26.1.1` | `260101` | `26*10000 + 1*100 + 1` |
+
+Суффиксы вроде `-alpha` и `-beta` добавляются только к `versionName` для предварительных сборок; на `versionCode` они не влияют, поэтому перед стабильным релизом его всё равно нужно увеличить.
 
 ### Локальный релиз
 

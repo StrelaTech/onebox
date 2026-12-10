@@ -55,9 +55,22 @@ project(":core-log").projectDir = file("core/log")
 include(":data")
 include(":engine")
 
-// Системный VpnService (TunVpnService, TunVpnServiceBridge) — вынесен из :engine.
-include(":vpn")
+// Системные VPN-мосты по платформам. Общий контракт — в :api.
+// Android использует VpnService, Linux — /dev/net/tun + ip/nft,
+// Windows — Wintun + netsh/PowerShell.
+include(":android-vpn")
+include(":linux-vpn")
+include(":windows-vpn")
+project(":android-vpn").projectDir = file("vpn/android-vpn")
+project(":linux-vpn").projectDir = file("vpn/linux-vpn")
+project(":windows-vpn").projectDir = file("vpn/windows-vpn")
 
 // Ядра VPN: каждая реализация прослойки (:api.VpnCore) — отдельный модуль.
 include(":xray")
 project(":xray").projectDir = file("engines/xray")
+
+// Общий билдер xray-конфига (JVM + Android) и десктопное ядро-процесс.
+include(":xray-config")
+project(":xray-config").projectDir = file("engines/xray-config")
+include(":xray-desktop")
+project(":xray-desktop").projectDir = file("engines/xray-desktop")

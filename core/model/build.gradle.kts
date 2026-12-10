@@ -1,21 +1,23 @@
-// Чистые модели домена (Server, Subscription) — без Android и без зависимостей.
-// JVM-модуль: компилируется быстрее библиотечного и не тянет android.jar.
+// Чистые модели домена (Server, Subscription) без Android и внешних зависимостей.
+// KMP-модуль: commonMain используется и Android-приложением, и десктопными
+// модулями (:linux-vpn, :windows-vpn), поэтому модели обязаны быть общими.
 plugins {
-    // Версию не указываем: Kotlin-плагин уже в classpath через корневой
-    // build.gradle.kts (kotlin-compose), иначе Gradle ругается на двойную загрузку.
-    id("org.jetbrains.kotlin.jvm")
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
 }
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+    android {
+        namespace = "com.strela.onebox.subscription"
+        compileSdk = 37
+        minSdk = 24
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
     }
-}
-
-// Целевой байт-код 11 — согласован с Java-целью библиотек Android;
-// toolchain 11 подтягивается через foojay-resolver при необходимости.
-java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(11)
+    jvm {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
     }
 }

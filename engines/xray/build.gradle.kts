@@ -28,6 +28,8 @@ dependencies {
     implementation(project(":api"))
     implementation(project(":core-model"))
     implementation(project(":core-log"))
+    // Общий JSON-билдер конфига — используется и Android-, и десктопным ядром.
+    implementation(project(":xray-config"))
     implementation(libs.kotlinx.coroutines.core)
     // Нативное ядро (gomobile bind), собирается scripts/build-xray-aar.sh и
     // подхватывается из локального Maven (библиотечный модуль AGP не может
