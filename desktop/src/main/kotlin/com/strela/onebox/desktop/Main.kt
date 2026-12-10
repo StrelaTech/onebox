@@ -1,21 +1,32 @@
 package com.strela.onebox.desktop
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import com.strela.onebox.api.DesktopPlatformContext
+import com.strela.onebox.api.VpnConnector
 import com.strela.onebox.vpn.linux.LinuxEngineBootstrap
 import com.strela.onebox.vpn.windows.WindowsEngineBootstrap
+import com.strela.sui.SuiTheme
+import java.awt.Dimension
 import java.nio.file.Files
 import java.nio.file.Path
-import javax.swing.SwingUtilities
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Маркер для поиска расположения jar/классов приложения. */
+private object AppMarker
 
 /**
  * Точка входа десктопного приложения.
  *
  * Приложение одно на Windows и Linux: нужный VPN-мост и ядро выбираются по
- * `os.name`. Данные (JSON-профили, режим, MTU) хранятся в пользовательском
- * конфигурационном каталоге.
+ * `os.name`. Интерфейс — Compose Multiplatform на дизайн-ките SUI (тот же,
+ * что в Android-приложении). Данные (JSON-профили, режим, MTU) хранятся в
+ * пользовательском конфигурационном каталоге.
  */
-/** Маркер для поиска расположения jar/классов приложения. */
-private object AppMarker
-
 fun main() {
     val os = System.getProperty("os.name").orEmpty().lowercase()
     val appHome = detectAppHome()
@@ -36,8 +47,27 @@ fun main() {
         }
     }
 
-    SwingUtilities.invokeLater {
-        DesktopWindow(store).isVisible = true
+    DesktopLog.install()
+
+    application {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        Window(
+            onCloseRequest = {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        runCatching { VpnConnector.stop(DesktopPlatformContext) }
+                    }
+                    exitApplication()
+                }
+            },
+            title = "OneBox",
+            state = rememberWindowState(width = 1040.dp, height = 720.dp),
+        ) {
+            window.minimumSize = Dimension(880, 600)
+            SuiTheme(darkTheme = true) {
+                DesktopApp(store)
+            }
+        }
     }
 }
 

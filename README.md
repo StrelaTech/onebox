@@ -143,7 +143,7 @@ app
 |--------|-----|------------|
 | `:app` | application | Точка входа (`OneBoxApplication`, `MainActivity`), манифест, иконки, автозапуск, периодическое обновление подписок |
 | `:ui` | Android library | Compose-интерфейс: экраны, компоненты, мост между SUI и `:core-i18n` |
-| `:sui` | Android library | Дизайн-кит StrelaTech/SUI (Compose), встроенный исходниками из upstream-модуля `kit`; внешний клон не нужен |
+| `:sui` | KMP library (Android + JVM) | Дизайн-кит StrelaTech/SUI (Compose Multiplatform), встроенный исходниками из upstream-модуля `kit`; общий для Android- и десктопного UI |
 | `:api` | KMP library (Android + JVM) | Прослойка UI ↔ ядро: `VpnConnector`, SPI (`VpnCore`, `ProfileSource`, `VpnServiceBridge`, `TunDevice`), состояния (`VpnStatus`, `PingState`, `VpnTraffic`), сетевые настройки |
 | `:core-model` | KMP library (Android + JVM) | Доменные модели `Server`, `Subscription`, `SubscriptionMeta` — общие для Android и десктопа |
 | `:core-parsing` | Android library | Разбор ссылок, подписок, Base64, заголовков и JSON-конфигов |
@@ -157,7 +157,7 @@ app
 | `:xray` (`engines/xray`) | Android library | Реализация `VpnCore` для xray: `XrayEngine`, `GeoAssets` |
 | `:xray-config` (`engines/xray-config`) | JVM library | Общие сборщики xray-конфига (`XrayConfigBuilder`, `XrayConfigAssembly`) для Android- и десктопного ядра |
 | `:xray-desktop` (`engines/xray-desktop`) | JVM library | `DesktopXrayEngine`: ядро xray отдельным процессом для Linux/Windows, передача tun-fd через `posix_spawn` |
-| `:desktop-app` (`desktop`) | JVM application | Десктопная оболочка (Swing): профили JSON, подключение, журнал, настройки; сборка в переносимый дистрибутив |
+| `:desktop-app` (`desktop`) | JVM application | Десктопная оболочка на Compose Multiplatform + SUI: профили JSON, подключение, журнал, настройки; сборка в переносимый дистрибутив |
 | `xray/` | Go-модуль | Обёртка над xray-core (Android AAR) и `cmd/desktop` — CLI для десктопных ядер |
 
 **Как добавить новое ядро.** Создайте модуль, реализуйте `VpnCore` и зарегистрируйте его в `EngineBootstrap.ensure` рядом с `XrayEngine`. Менять `:ui` и платформенные VPN-модули не нужно: UI работает через `VpnConnector`, а мост передаёт ядру `TunDevice` — дескриптор tun (Android/Linux) или имя Wintun-адаптера (Windows).
@@ -201,7 +201,7 @@ app
 
 ### 1b. Десктопное приложение (Windows/Linux)
 
-GUI-оболочка `:desktop-app` использует тот же `VpnConnector`, что и Android-приложение: профили — JSON-конфиги xray, режимы TUN/Proxy, журнал и настройки. Сборка:
+GUI-оболочка `:desktop-app` использует тот же `VpnConnector`, что и Android-приложение, и тот же дизайн-кит SUI (`:sui` собран как KMP для Android и JVM): профили — JSON-конфиги xray, режимы TUN/Proxy, журнал и настройки. Сборка:
 
 ```bash
 ./scripts/fetch-wintun.sh          # Wintun 0.14.1 (Windows) → dist/wintun

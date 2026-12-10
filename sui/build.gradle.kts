@@ -1,36 +1,37 @@
 plugins {
-    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.android.kotlin.multiplatform.library)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
 }
 
 // Дизайн-кит StrelaTech/SUI, встроенный в репозиторий исходниками.
 // Оригинал — https://github.com/StrelaTech/SUI (MIT), модуль kit.
-// Правки вносим здесь же; внешний клон ../SUI больше не нужен.
-android {
-    namespace = "com.strela.sui.kit"
-    compileSdk {
-        version = release(37)
-    }
-
-    defaultConfig {
+// Кит кроссплатформенный: одни и те же исходники собираются для Android и JVM
+// (десктоп), поэтому весь код лежит в commonMain.
+kotlin {
+    android {
+        namespace = "com.strela.sui.kit"
+        compileSdk = 37
         minSdk = 24
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+    jvm {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
+        }
     }
 
-    buildFeatures {
-        compose = true
+    sourceSets {
+        commonMain.dependencies {
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.animation)
+            implementation(compose.ui)
+            implementation(libs.kotlinx.coroutines.core)
+        }
     }
-}
-
-dependencies {
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.animation)
-    implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.kotlinx.coroutines.core)
 }

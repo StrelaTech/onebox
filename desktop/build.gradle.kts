@@ -1,6 +1,8 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
     application
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.compose.multiplatform)
 }
 
 kotlin {
@@ -23,6 +25,8 @@ application {
 dependencies {
     implementation(project(":api"))
     implementation(project(":core-model"))
+    // Дизайн-кит SUI — те же компоненты, что и в Android-приложении.
+    implementation(project(":sui"))
     // Платформенные мосты и десктопное ядро. В один дистрибутив попадают оба:
     // нужный выбирается по os.name при старте.
     implementation(project(":linux-vpn"))
@@ -30,6 +34,17 @@ dependencies {
     implementation(project(":xray-desktop"))
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.org.json)
+
+    implementation(compose.runtime)
+    implementation(compose.foundation)
+    implementation(compose.animation)
+    implementation(compose.ui)
+    // Нативные библиотеки Skiko. Пакет переносимый, поэтому кладём рантаймы
+    // для обеих целевых платформ (Windows и Linux), а не только текущей.
+    implementation(compose.desktop.currentOs)
+    implementation(compose.desktop.windows_x64)
+    implementation(compose.desktop.linux_arm64)
+    implementation(compose.desktop.windows_arm64)
 }
 
 // Переносимый дистрибутив: installDist + бинари xray и wintun.dll.
