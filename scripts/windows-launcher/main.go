@@ -32,7 +32,45 @@ func messageBox(title, text string) {
 	_, _, _ = proc.Call(0, uintptr(unsafe.Pointer(m)), uintptr(unsafe.Pointer(t)), 0x10)
 }
 
+func isAdmin() bool {
+	shell32 := syscall.NewLazyDLL("shell32.dll")
+	proc := shell32.NewProc("IsUserAnAdmin")
+	ret, _, _ := proc.Call()
+	return ret != 0
+}
+
+// VPN-туннелю на Windows нужны права администратора (Wintun, маршруты, firewall),
+// поэтому при обычном запуске перезапускаем себя через UAC.
+func relaunchElevated() bool {
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	shell32 := syscall.NewLazyDLL("shell32.dll")
+	proc := shell32.NewProc("ShellExecuteW")
+	verb, _ := syscall.UTF16PtrFromString("runas")
+	file, _ := syscall.UTF16PtrFromString(exe)
+	dir, _ := syscall.UTF16PtrFromString(filepath.Dir(exe))
+	ret, _, _ := proc.Call(
+		0,
+		uintptr(unsafe.Pointer(verb)),
+		uintptr(unsafe.Pointer(file)),
+		0,
+		uintptr(unsafe.Pointer(dir)),
+		1, // SW_SHOWNORMAL
+	)
+	return ret > 32
+}
+
 func main() {
+	if !isAdmin() {
+		if relaunchElevated() {
+			return
+		}
+		messageBox("OneBox", "Для работы VPN нужны права администратора.")
+		return
+	}
+
 	exe, err := os.Executable()
 	if err != nil {
 		messageBox("OneBox", "Не удалось определить путь к OneBox.exe:\n"+err.Error())

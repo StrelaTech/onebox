@@ -210,19 +210,41 @@ GUI-оболочка `:desktop-app` использует тот же `VpnConnect
 
 ./scripts/build-windows-exe.sh     # OneBox.exe + JRE 21 → OneBox-windows-x64.zip
 ./scripts/build-appimage.sh        # Linux AppImage с JRE 21 внутри
+./scripts/build-windows-setup.sh   # установщик Windows (setup.exe)
+./scripts/build-linux-installers.sh # .run + пакеты Arch и Debian
 ```
 
 Готовые файлы:
 
 | Файл | Назначение |
 |------|------------|
-| `dist/OneBox-windows-x64.zip` | Windows x64: `OneBox.exe`, встроенный JRE 21, `lib/`, `dist/xray` и `wintun.dll`. Java устанавливать не нужно |
+| `dist/OneBox-26.1.1-setup.exe` | Установщик Windows x64: ставит в `%LOCALAPPDATA%\Programs\OneBox`, ярлыки и удаление через «Приложения и возможности». JRE внутри |
+| `dist/onebox-26.1.1-1-x86_64.pkg.tar.zst` | Пакет Arch Linux: `sudo pacman -U ...` |
+| `dist/OneBox-26.1.1-amd64.deb` | Пакет Debian/Ubuntu: `sudo apt install ./...deb` |
+| `dist/OneBox-26.1.1-linux-installer.run` | Универсальный установщик Linux без root: ставит в `~/.local`, ярлык в меню приложений |
 | `dist/OneBox-26.1.1-x86_64.AppImage` | Linux x86_64: один самодостаточный файл с JRE 21 и xray |
+| `dist/OneBox-windows-x64.zip` | Windows x64 без установки: `OneBox.exe` + JRE 21 + xray |
 | `dist/OneBox.exe` | Лаунчер Windows отдельно (нужны соседние `lib/` и `runtime/` — используйте zip) |
 | `dist/OneBox-desktop-universal.zip` | Windows и Linux без JRE: `OneBox/bin/OneBox.bat` / `OneBox/bin/OneBox`, Java 11+ |
 | `dist/OneBox-desktop-linux.tar.gz` | То же для Linux (tar сохраняет права `+x`) |
 
-Внутри архивов уже лежат `dist/xray/...` и `wintun.dll`, поэтому приложение находит ядро автоматически. На Linux нужны права root (или `CAP_NET_ADMIN`) и утилиты `ip`, `nft`, `resolvectl`; на Windows — права администратора. JRE для самодостаточных сборок скачивается один раз в `build/runtimes/`.
+Внутри архивов уже лежат `dist/xray/...` и `wintun.dll`, поэтому приложение находит ядро автоматически. На Linux нужны права root (или `CAP_NET_ADMIN`) и утилиты `ip`, `nft`, `resolvectl`; на Windows — права администратора (лаунчер сам запрашивает UAC). JRE для самодостаточных сборок скачивается один раз в `build/runtimes/`.
+
+Установка вместо распаковки:
+
+```bash
+# Arch Linux
+sudo pacman -U onebox-26.1.1-1-x86_64.pkg.tar.zst
+
+# Debian / Ubuntu
+sudo apt install ./OneBox-26.1.1-amd64.deb
+
+# Любой Linux без root (в ~/.local, удаление — onebox-uninstall)
+chmod +x OneBox-26.1.1-linux-installer.run
+./OneBox-26.1.1-linux-installer.run
+```
+
+Windows: запустить `OneBox-26.1.1-setup.exe` (права администратора не нужны для установки) и следовать подсказкам; удаление — «Параметры → Приложения → OneBox».
 
 ### 2. Приложение
 

@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Собирает Linux-установщики из уже подготовленного AppDir:
+#   - универсальный self-extracting .run (без root, ставит в ~/.local)
+#   - пакет Arch Linux (.pkg.tar.zst)
+#   - пакет Debian/Ubuntu (.deb)
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="26.1.1"
+APPIMAGE_APPDIR="$ROOT/build/appimage/OneBox.AppDir"
+APP="$APPIMAGE_APPDIR/usr/onebox"
+ICON="$APPIMAGE_APPDIR/onebox.png"
+
+echo "[1/4] подготовка приложения"
+"$ROOT/scripts/build-appimage.sh" >/dev/null
+test -x "$APP/runtime/bin/java"
+test -f "$ICON"
+
+write_wrapper() {
+    local dest="$1"
+    local prefix="$2"
+    cat > "$dest" <<WRAPPER
+#!/bin/sh
+exec "$prefix/runtime/bin/java" -Donebox.home="$prefix" -cp "$prefix/lib/*" com.strela.onebox.desktop.MainKt "\$@"
+WRAPPER
+    chmod +x "$dest"
+}
+
+write_desktop() {
+    local dest="$1"
+    local exec_path="$2"
+    cat > "$dest" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=OneBox
+Comment=VPN-клиент OneBox (xray)
+Exec=$exec_path
+Icon=onebox
+Terminal=false
+Categories=Network;Security;
+DESKTOP
+}
+
+# ── Универсальный .run ─────────────────────────────────────────────────────
+echo "[2/4] self-extracting .run"
+STAGE="$ROOT/build/linux-installer"
+rm -rf "$STAGE"
+mkdir -p "$STAGE/onebox"
+cp -a "$APP/." "$STAGE/onebox/"
+cp "$ICON" "$STAGE/onebox/onebox.png"
+
+RUN_OUT="$ROOT/dist/OneBox-${VERSION}-linux-installer.run"
+{
+    cat "$ROOT/scripts/linux-installer.sh"
+    echo "__PAYLOAD_BELOW__"
+    tar czf - -C "$STAGE/onebox" .
+} > "$RUN_OUT"
+chmod +x "$RUN_OUT"
+
+# ── Arch Linux ─────────────────────────────────────────────────────────────
+echo "[3/4] пакет Arch Linux"
+ARCH_ROOT="$ROOT/build/arch/onebox"
+rm -rf "$ARCH_ROOT"
+mkdir -p "$ARCH_ROOT/opt/onebox" \
+         "$ARCH_ROOT/usr/bin" \
+         "$ARCH_ROOT/usr/share/applications" \
+         "$ARCH_ROOT/usr/share/icons/hicolor/512x512/apps"
+cp -a "$APP/." "$ARCH_ROOT/opt/onebox/"
+write_wrapper "$ARCH_ROOT/usr/bin/onebox" "/opt/onebox"
+cp "$ICON" "$ARCH_ROOT/usr/share/icons/hicolor/512x512/apps/onebox.png"
+write_desktop "$ARCH_ROOT/usr/share/applications/onebox.desktop" "/usr/bin/onebox"
+
+SIZE="$(du -sb "$ARCH_ROOT" | cut -f1)"
+cat > "$ARCH_ROOT/.PKGINFO" <<PKGINFO
+pkgname = onebox
+pkgbase = onebox
+pkgver = ${VERSION}-1
+pkgdesc = VPN-клиент OneBox (xray)
+url = https://github.com/StrelaTech/onebox
+builddate = $(date +%s)
+packager = Strela
+size = ${SIZE}
+arch = x86_64
+license = MIT
+depend = glibc
+depend = gcc-libs
+depend = zlib
+depend = fontconfig
+depend = libx11
+depend = libxext
+depend = libxrender
+depend = libxi
+depend = libxtst
+depend = libxrandr
+depend = mesa
+PKGINFO
+cat > "$ARCH_ROOT/.INSTALL" <<'INSTALL'
+post_install() {
+    update-desktop-database -q /usr/share/applications 2>/dev/null || true
+    gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
+}
+post_upgrade() {
+    post_install
+}
+pre_remove() {
+    :
+}
+INSTALL
+
+ARCH_OUT="$ROOT/dist/onebox-${VERSION}-1-x86_64.pkg.tar.zst"
+rm -f "$ARCH_OUT"
+(cd "$ARCH_ROOT" && tar --zstd -cf "$ARCH_OUT" \
+    --owner=0 --group=0 .PKGINFO .INSTALL opt usr)
+
+# ── Debian / Ubuntu ────────────────────────────────────────────────────────
+echo "[4/4] пакет Debian"
+DEB_ROOT="$ROOT/build/deb/onebox"
+rm -rf "$DEB_ROOT"
+mkdir -p "$DEB_ROOT/DEBIAN" \
+         "$DEB_ROOT/opt/onebox" \
+         "$DEB_ROOT/usr/bin" \
+         "$DEB_ROOT/usr/share/applications" \
+         "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps"
+cp -a "$APP/." "$DEB_ROOT/opt/onebox/"
+write_wrapper "$DEB_ROOT/usr/bin/onebox" "/opt/onebox"
+cp "$ICON" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/onebox.png"
+write_desktop "$DEB_ROOT/usr/share/applications/onebox.desktop" "/usr/bin/onebox"
+
+INSTALLED_KB="$(du -sk "$DEB_ROOT" | cut -f1)"
+cat > "$DEB_ROOT/DEBIAN/control" <<CONTROL
+Package: onebox
+Version: ${VERSION}
+Architecture: amd64
+Maintainer: Strela <onebox@strela.local>
+Installed-Size: ${INSTALLED_KB}
+Section: net
+Priority: optional
+Depends: libc6, libstdc++6, zlib1g, libx11-6, libxext6, libxrender1, libxi6, libxtst6, libxrandr2, fontconfig, libgl1
+Description: VPN-клиент OneBox (xray)
+ Десктопный клиент OneBox на Compose Multiplatform с ядром xray.
+ Включает встроенную Java, профили JSON, TUN/Proxy и Kill Switch.
+CONTROL
+cat > "$DEB_ROOT/DEBIAN/postinst" <<'POSTINST'
+#!/bin/sh
+set -e
+update-desktop-database -q /usr/share/applications 2>/dev/null || true
+gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
+exit 0
+POSTINST
+cat > "$DEB_ROOT/DEBIAN/prerm" <<'PRERM'
+#!/bin/sh
+set -e
+exit 0
+PRERM
+chmod 0755 "$DEB_ROOT/DEBIAN/postinst" "$DEB_ROOT/DEBIAN/prerm"
+
+DEB_STAGE="$ROOT/build/deb"
+(cd "$DEB_ROOT" && tar --owner=0 --group=0 -czf "$DEB_STAGE/control.tar.gz" -C DEBIAN .)
+(cd "$DEB_ROOT" && tar --owner=0 --group=0 -czf "$DEB_STAGE/data.tar.gz" --exclude=./DEBIAN .)
+printf '2.0\n' > "$DEB_STAGE/debian-binary"
+DEB_OUT="$ROOT/dist/OneBox-${VERSION}-amd64.deb"
+rm -f "$DEB_OUT"
+(cd "$DEB_STAGE" && ar rc "$DEB_OUT" debian-binary control.tar.gz data.tar.gz)
+
+echo
+echo "Готово:"
+ls -lh "$RUN_OUT" "$ARCH_OUT" "$DEB_OUT"
