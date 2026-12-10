@@ -207,16 +207,22 @@ GUI-оболочка `:desktop-app` использует тот же `VpnConnect
 ./scripts/fetch-wintun.sh          # Wintun 0.14.1 (Windows) → dist/wintun
 ./scripts/build-xray-desktop.sh    # бинари ядра → dist/xray
 ./gradlew :desktop-app:build       # дистрибутив и архивы
+
+./scripts/build-windows-exe.sh     # OneBox.exe + JRE 21 → OneBox-windows-x64.zip
+./scripts/build-appimage.sh        # Linux AppImage с JRE 21 внутри
 ```
 
 Готовые файлы:
 
 | Файл | Назначение |
 |------|------------|
-| `dist/OneBox-desktop-universal.zip` | Windows и Linux: `OneBox/bin/OneBox.bat` / `OneBox/bin/OneBox`, Java 11+ |
+| `dist/OneBox-windows-x64.zip` | Windows x64: `OneBox.exe`, встроенный JRE 21, `lib/`, `dist/xray` и `wintun.dll`. Java устанавливать не нужно |
+| `dist/OneBox-26.1.1-x86_64.AppImage` | Linux x86_64: один самодостаточный файл с JRE 21 и xray |
+| `dist/OneBox.exe` | Лаунчер Windows отдельно (нужны соседние `lib/` и `runtime/` — используйте zip) |
+| `dist/OneBox-desktop-universal.zip` | Windows и Linux без JRE: `OneBox/bin/OneBox.bat` / `OneBox/bin/OneBox`, Java 11+ |
 | `dist/OneBox-desktop-linux.tar.gz` | То же для Linux (tar сохраняет права `+x`) |
 
-Внутри архива уже лежат `dist/xray/...` и `wintun.dll`, поэтому приложение находит ядро автоматически. На Linux нужны права root (или `CAP_NET_ADMIN`) и утилиты `ip`, `nft`, `resolvectl`; на Windows — права администратора.
+Внутри архивов уже лежат `dist/xray/...` и `wintun.dll`, поэтому приложение находит ядро автоматически. На Linux нужны права root (или `CAP_NET_ADMIN`) и утилиты `ip`, `nft`, `resolvectl`; на Windows — права администратора. JRE для самодостаточных сборок скачивается один раз в `build/runtimes/`.
 
 ### 2. Приложение
 
