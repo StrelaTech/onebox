@@ -4,10 +4,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="${VERSION:-26.1.1}"
 WORK="$ROOT/build/windows-setup"
 STUB="$WORK/setup-stub.exe"
 ZIP="$ROOT/dist/OneBox-windows-x64.zip"
-OUT="$ROOT/dist/OneBox-26.1.1-setup.exe"
+OUT="$ROOT/dist/OneBox-${VERSION}-setup.exe"
 
 echo "[1/3] Windows-дистрибутив"
 "$ROOT/scripts/build-windows-exe.sh"
@@ -16,7 +17,7 @@ echo "[2/3] сборка установщика"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
-    -ldflags "-s -w -H windowsgui" \
+    -ldflags "-s -w -H windowsgui -X main.appVersion=${VERSION}" \
     -o "$STUB" "$ROOT/scripts/windows-setup/main.go"
 
 echo "[3/3] добавление полезной нагрузки"

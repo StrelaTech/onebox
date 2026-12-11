@@ -4,11 +4,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="${VERSION:-26.1.1}"
 CACHE="$ROOT/build/runtimes"
 JRE_DIR="$CACHE/linux-jre21"
 TOOLS="$ROOT/build/tools"
 APPDIR="$ROOT/build/appimage/OneBox.AppDir"
-OUT="$ROOT/dist/OneBox-26.1.1-x86_64.AppImage"
+OUT="$ROOT/dist/OneBox-${VERSION}-x86_64.AppImage"
 JRE_URL="https://api.adoptium.net/v3/binary/latest/21/ga/linux/x64/jre/hotspot/normal/eclipse"
 APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
 
@@ -40,7 +41,7 @@ cp -a "$JRE_DIR" "$APPDIR/usr/onebox/runtime"
 convert "$ROOT/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" \
     -resize 512x512 "$APPDIR/onebox.png"
 
-cat > "$APPDIR/onebox.desktop" <<'EOF'
+cat > "$APPDIR/onebox.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=OneBox
@@ -49,7 +50,7 @@ Exec=OneBox
 Icon=onebox
 Terminal=false
 Categories=Network;Security;
-X-AppImage-Version=26.1.1
+X-AppImage-Version=${VERSION}
 EOF
 
 cat > "$APPDIR/AppRun" <<'EOF'

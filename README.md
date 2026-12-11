@@ -201,7 +201,7 @@ app
 
 ### 1b. Десктопное приложение (Windows/Linux)
 
-GUI-оболочка `:desktop-app` использует тот же `VpnConnector`, что и Android-приложение, и тот же дизайн-кит SUI (`:sui` собран как KMP для Android и JVM): профили — JSON-конфиги xray, режимы TUN/Proxy, журнал и настройки. Сборка:
+GUI-оболочка `:desktop-app` использует тот же `VpnConnector`, что и Android-приложение, и тот же дизайн-кит SUI (`:sui` собран как KMP для Android и JVM). Десктоп повторяет основной функционал Android: подписки по `https://`, ручной импорт ссылок `vless/vmess/trojan/ss`, JSON-конфигов и base64, список серверов с пингом, автообновление подписок, режимы TUN/Proxy, Kill Switch, фрагментация TLS, MUX и настройки сети. Сборка:
 
 ```bash
 ./scripts/fetch-wintun.sh          # Wintun 0.14.1 (Windows) → dist/wintun
@@ -227,6 +227,10 @@ GUI-оболочка `:desktop-app` использует тот же `VpnConnect
 | `dist/OneBox.exe` | Лаунчер Windows отдельно (нужны соседние `lib/` и `runtime/` — используйте zip) |
 | `dist/OneBox-desktop-universal.zip` | Windows и Linux без JRE: `OneBox/bin/OneBox.bat` / `OneBox/bin/OneBox`, Java 11+ |
 | `dist/OneBox-desktop-linux.tar.gz` | То же для Linux (tar сохраняет права `+x`) |
+
+В GitHub Release файлы публикуются с версией в имени:
+`OneBox-<версия>-desktop-universal.zip`, `OneBox-<версия>-desktop-linux.tar.gz`,
+`OneBox-<версия>-windows-x64.zip`, `OneBox-<версия>-windows-x64.exe`.
 
 Внутри архивов уже лежат `dist/xray/...` и `wintun.dll`, поэтому приложение находит ядро автоматически. На Linux нужны права root (или `CAP_NET_ADMIN`) и утилиты `ip`, `nft`, `resolvectl`; на Windows — права администратора (лаунчер сам запрашивает UAC). JRE для самодостаточных сборок скачивается один раз в `build/runtimes/`.
 
@@ -356,15 +360,21 @@ versionCode = год * 10000 + мажор * 100 + патч
 ### Локальный релиз
 
 1. Обновите `versionName` и `versionCode` в [`app/build.gradle.kts`](app/build.gradle.kts).
-2. Соберите `./gradlew assembleRelease bundleRelease`.
+2. Соберите APK и переносимые десктопные архивы:
+   ```bash
+   ./gradlew assembleRelease \
+     :desktop-app:packageDesktopZip :desktop-app:packageDesktopTar
+   ```
+   Для полного набора десктопных артефактов также выполните
+   `scripts/build-linux-installers.sh` и `scripts/build-windows-setup.sh`
+   (предварительно нужны `scripts/build-xray-desktop.sh` и `scripts/fetch-wintun.sh`).
 3. Скопируйте APK в `dist/` под именами `OneBox-<версия>-<abi>.apk` и `OneBox-<версия>-universal.apk`, AAB — как `OneBox-<версия>.aab`.
 4. Сохраните `mapping.txt` как `dist/mapping-<версия>.txt` — он нужен для разбора обфусцированных крашей.
 5. Снимите контрольные суммы и приложите файлы к GitHub Release:
 
 ```bash
 cd dist
-sha256sum OneBox-<версия>-*.apk OneBox-<версия>.aab \
-  mapping-<версия>.txt > SHA256SUMS.txt
+sha256sum OneBox-<версия>-* onebox-<версия>-* mapping-<версия>.txt > SHA256SUMS.txt
 ```
 
 6. Поставьте тег и отправьте его в удалённый репозиторий:
@@ -381,7 +391,7 @@ git push origin main --tags
 | Workflow | Триггер | Назначение |
 |----------|---------|------------|
 | `ci.yml` | push в `main`, ручной запуск | Быстрые тесты `:core-parsing`, сборка подписанного `assembleRelease`, проверка состава нативных ядер, артефакты и привязка к последнему тегу |
-| `release.yml` | push тега `v*` или числового тега | Проверка, что тег указывает на `main`, сборка `assembleRelease`, проверка ядер, контрольные суммы и GitHub Release |
+| `release.yml` | push тега `v*` или числового тега | Проверка, что тег указывает на `main`; сборка APK, десктопных ядер xray, AppImage, `.run`, пакетов Arch/Debian, Windows setup/portable и переносимых архивов; контрольные суммы и GitHub Release |
 
 ### APK в CI
 
@@ -423,12 +433,12 @@ git push origin v<версия>
 ```
 
 3. `release.yml` соберёт артефакты, создаст `SHA256SUMS.txt` и опубликует GitHub Release с файлами:
-   - `OneBox-<версия>-arm64-v8a.apk`
-   - `OneBox-<версия>-armeabi-v7a.apk`
-   - `OneBox-<версия>-x86_64.apk`
-   - `OneBox-<версия>-universal.apk`
-   - `mapping-<версия>.txt`
-   - `SHA256SUMS.txt`
+   - `OneBox-<версия>-universal.apk` (универсальный, все ABI) и APK по ABI;
+   - `OneBox-<версия>-setup.exe`, `OneBox-<версия>-windows-x64.zip`, `OneBox-<версия>-windows-x64.exe`;
+   - `OneBox-<версия>-x86_64.AppImage`, `OneBox-<версия>-linux-installer.run`;
+   - `onebox-<версия>-1-x86_64.pkg.tar.zst`, `OneBox-<версия>-amd64.deb`;
+   - `OneBox-<версия>-desktop-universal.zip`, `OneBox-<версия>-desktop-linux.tar.gz`;
+   - `mapping-<версия>.txt`, `SHA256SUMS.txt`.
 
 ## ❓ Частые проблемы
 

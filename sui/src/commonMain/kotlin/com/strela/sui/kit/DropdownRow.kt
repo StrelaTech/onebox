@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,9 +16,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.roundToIntRect
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import com.strela.sui.SuiTheme
 import com.strela.sui.design.Icon
 import com.strela.sui.design.Surface
@@ -39,10 +49,37 @@ fun DropdownRow(
 ) {
     val colors = SuiTheme.colorScheme
     var expanded by remember { mutableStateOf(false) }
+    var rowBounds by remember { mutableStateOf(IntRect.Zero) }
+    val density = LocalDensity.current
+    val gapPx = with(density) { 4.dp.roundToPx() }
+    val marginPx = with(density) { 8.dp.roundToPx() }
+    val maxWidthPx = with(density) { 340.dp.roundToPx() }
+    val positionProvider = remember(rowBounds, gapPx, marginPx, maxWidthPx) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect,
+                windowSize: IntSize,
+                layoutDirection: LayoutDirection,
+                popupContentSize: IntSize,
+            ): IntOffset {
+                val width = popupContentSize.width.coerceAtMost(maxWidthPx)
+                val maxX = (windowSize.width - width - marginPx).coerceAtLeast(marginPx)
+                val x = rowBounds.left.coerceIn(marginPx, maxX)
+                val below = rowBounds.bottom + gapPx
+                val y = if (below + popupContentSize.height <= windowSize.height - marginPx) {
+                    below
+                } else {
+                    (rowBounds.top - popupContentSize.height - gapPx).coerceAtLeast(marginPx)
+                }
+                return IntOffset(x, y)
+            }
+        }
+    }
 
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .onGloballyPositioned { rowBounds = it.boundsInWindow().roundToIntRect() }
             .clickable { expanded = true }
             .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -91,8 +128,12 @@ fun DropdownRow(
         )
 
         if (expanded) {
-            Popup(onDismissRequest = { expanded = false }) {
+            Popup(
+                popupPositionProvider = positionProvider,
+                onDismissRequest = { expanded = false },
+            ) {
                 Surface(
+                    modifier = Modifier.widthIn(max = 340.dp),
                     shape = RoundedCornerShape(16.dp),
                     color = colors.surfaceContainerHigh,
                     shadowElevation = 12.dp,

@@ -35,65 +35,13 @@ jobs:
     needs: guard
     if: needs.guard.outputs['on-main'] == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     steps:
       - name: Checkout репозитория
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
-
-      # settings.gradle.kts подключает дизайн-кит как composite build из ../SUI.
-      # actions/checkout не умеет писать за пределы workspace, поэтому клонируем
-      # SUI вручную рядом с рабочим каталогом.
-      - name: Checkout дизайн-кита SUI
-        run: git clone --depth 1 https://github.com/StrelaTech/SUI.git "${{ github.workspace }}/../SUI"
-
-      - name: Установить Android SDK и NDK
-        uses: android-actions/setup-android@v4
-        with:
-          sdk-version: "37.0"
-          build-tools-version: "36.0.0"
-          ndk-version: "29.0.14206865"
-
-      - name: Диагностика Android SDK / NDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          for sdk in "$ANDROID_HOME" "$ANDROID_SDK_ROOT" "$HOME/Android/Sdk" "/usr/local/lib/android/sdk"; do
-            [ -z "$sdk" ] && continue
-            echo "=== $sdk ==="
-            [ -d "$sdk/ndk" ] && echo "ndk/: $(ls "$sdk/ndk/" 2>/dev/null)" || echo "ndk/: absent"
-            [ -d "$sdk/ndk-bundle" ] && echo "ndk-bundle: present" || echo "ndk-bundle: absent"
-          done
-
-      - name: Найти и экспортировать ANDROID_NDK_HOME
-        run: |
-          if [ -z "${ANDROID_NDK_HOME:-}" ]; then
-            NDK_DIR=""
-            for sdk in "$ANDROID_HOME" "$ANDROID_SDK_ROOT" "$HOME/Android/Sdk" "/usr/local/lib/android/sdk"; do
-              [ -z "$sdk" ] && continue
-              if [ -d "$sdk/ndk" ]; then
-                NDK_DIR="$(ls -d "$sdk/ndk"/* 2>/dev/null | sort -V | tail -1)"
-                [ -n "$NDK_DIR" ] && break
-              fi
-              if [ -d "$sdk/ndk-bundle" ]; then
-                NDK_DIR="$sdk/ndk-bundle"
-                break
-              fi
-            done
-            if [ -z "$NDK_DIR" ]; then
-              echo "NDK не найден, устанавливаю через sdkmanager..."
-              yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;29.0.14206865" >/dev/null 2>&1
-              NDK_DIR="$(ls -d "$ANDROID_HOME/ndk"/* 2>/dev/null | sort -V | tail -1)"
-              [ -z "$NDK_DIR" ] && NDK_DIR="$ANDROID_HOME/ndk-bundle"
-            fi
-            if [ -z "$NDK_DIR" ]; then
-              echo "NDK не найден"; exit 1
-            fi
-            echo "ANDROID_NDK_HOME=$NDK_DIR" >> $GITHUB_ENV
-          fi
-          echo "Using NDK: ${ANDROID_NDK_HOME:-$NDK_DIR}"
 
       - name: Установить JDK 25
         uses: actions/setup-java@v6
@@ -102,12 +50,31 @@ jobs:
           java-version: "25"
           cache: gradle
 
+      - name: Установить Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: xray/go.mod
+          cache-dependency-path: xray/go.sum
+
+      - name: Установить Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          sdk-version: "37.0"
+          build-tools-version: "36.0.0"
+
+      - name: Установить системные зависимости
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            zip unzip imagemagick binutils zstd file desktop-file-utils
+
       - name: Получить версию из тега
         id: version
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "tag=$GITHUB_REF_NAME" >> $GITHUB_OUTPUT
+          echo "VERSION=$VERSION" >> $GITHUB_ENV
 
       - name: Подготовить keystore для подписи релиза
         id: keystore
@@ -120,7 +87,7 @@ jobs:
           SIGNED=false
           if [ -z "${KEYSTORE_BASE64:-}" ]; then
             echo "ПРЕДУПРЕЖДЕНИЕ: секреты подписи не заданы (KEYSTORE_BASE64 и т.д.)."
-            echo "Релиз будет собран без подписи — не подходит для публикации в магазин."
+            echo "APK будет собран без подписи — не подходит для публикации в магазин."
           else
             if ! printf '%s' "$KEYSTORE_BASE64" | base64 -d > onebox-release.jks 2>/dev/null || [ ! -s onebox-release.jks ]; then
               rm -f onebox-release.jks
@@ -130,9 +97,6 @@ jobs:
 
             echo "Размер декодированного keystore: $(wc -c < onebox-release.jks) байт"
 
-            # Обрезанный base64 тоже декодируется «успешно», но keystore
-            # получается битым, и Gradle падает позже на :app:packageRelease
-            # с KeytoolException: ... : null. Проверяем, что файл читается.
             if ! STORE_OUT="$(keytool -list -keystore onebox-release.jks -storepass "$KEYSTORE_PASSWORD" 2>&1)"; then
               echo "$STORE_OUT"
               if printf '%s' "$STORE_OUT" | grep -qiE 'password was incorrect|tampered|password verification failed'; then
@@ -148,9 +112,6 @@ jobs:
               exit 1
             fi
 
-            # Пароль ключа хранится отдельно от пароля хранилища — проверяем и его.
-            # -srcstoretype JKS заставляет keytool проверить именно KEY_PASSWORD
-            # (для PKCS12 без него проверяется только пароль хранилища).
             if ! keytool -importkeystore \
                 -srckeystore onebox-release.jks -srcstoretype JKS -srcalias "$KEY_ALIAS" \
                 -srcstorepass "$KEYSTORE_PASSWORD" -srckeypass "$KEY_PASSWORD" \
@@ -171,8 +132,18 @@ jobs:
           fi
           echo "signed=$SIGNED" >> "$GITHUB_OUTPUT"
 
-      - name: Собрать подписанный релиз (APK по архитектурам + универсальный)
-        run: ./gradlew assembleRelease --no-daemon
+      - name: Собрать десктопные ядра xray
+        run: scripts/build-xray-desktop.sh linux/amd64 windows/amd64
+
+      - name: Скачать Wintun
+        run: scripts/fetch-wintun.sh
+
+      - name: Собрать APK, переносимые архивы и дистрибутив
+        run: |
+          ./gradlew --no-daemon \
+            :app:assembleRelease \
+            :desktop-app:packageDesktopZip \
+            :desktop-app:packageDesktopTar
 
       - name: Проверить, что в каждом APK своё ядро
         run: |
@@ -192,6 +163,16 @@ jobs:
           done
           exit "$fail"
 
+      - name: Собрать Linux AppImage, .run, pacman и deb
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/build-linux-installers.sh
+
+      - name: Собрать Windows portable и setup
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: scripts/build-windows-setup.sh
+
       - name: Подготовить файлы релиза и контрольные суммы
         id: release-files
         env:
@@ -199,9 +180,8 @@ jobs:
         run: |
           mkdir -p dist
 
-          # AGP при splits.abi выпускает app-<abi>-release.apk и
-          # app-universal-release.apk. Имя определяем по ABI в имени файле,
-          # чтобы не зависеть от порядка сборки.
+          # APK: AGP при splits.abi выпускает app-<abi>-release.apk и
+          # app-universal-release.apk. Имя определяем по ABI в имени файла.
           for apk in app/build/outputs/apk/release/*.apk; do
             [ -f "$apk" ] || continue
             case "$(basename "$apk")" in
@@ -214,25 +194,41 @@ jobs:
             if [ -n "$arch" ]; then
               cp "$apk" "dist/OneBox-${VERSION}-${arch}.apk"
             else
-              # Fallback для сборок без splits.
               cp "$apk" "dist/OneBox-${VERSION}.apk"
             fi
           done
-
-          test -n "$(ls dist/*.apk 2>/dev/null)" || { echo "::error::APK не найдены"; exit 1; }
+          test -n "$(ls dist/OneBox-*.apk 2>/dev/null)" || { echo "::error::APK не найдены"; exit 1; }
 
           cp app/build/outputs/mapping/release/mapping.txt "dist/mapping-${VERSION}.txt"
 
+          # Переносимые архивы десктопа получают версию в имени.
+          cp dist/OneBox-desktop-universal.zip "dist/OneBox-${VERSION}-desktop-universal.zip"
+          cp dist/OneBox-desktop-linux.tar.gz "dist/OneBox-${VERSION}-desktop-linux.tar.gz"
+          rm -f dist/OneBox-desktop-universal.zip dist/OneBox-desktop-linux.tar.gz
+
+          # Windows: build-windows-setup.sh пересоздаёт OneBox.exe и zip.
+          cp dist/OneBox-windows-x64.zip "dist/OneBox-${VERSION}-windows-x64.zip"
+          cp dist/OneBox.exe "dist/OneBox-${VERSION}-windows-x64.exe"
+
           cd dist
-          sha256sum *.apk "mapping-${VERSION}.txt" > "SHA256SUMS.txt"
-          echo "mapping=dist/mapping-${VERSION}.txt" >> $GITHUB_OUTPUT
+          sha256sum \
+            OneBox-*.apk OneBox-*.AppImage OneBox-*.run onebox-*.pkg.tar.zst \
+            OneBox-*.deb OneBox-*-setup.exe OneBox-*-windows-x64.exe \
+            OneBox-*-windows-x64.zip OneBox-*-desktop-universal.zip \
+            OneBox-*-desktop-linux.tar.gz mapping-*.txt \
+            > SHA256SUMS.txt
+
           echo "checksums=dist/SHA256SUMS.txt" >> $GITHUB_OUTPUT
 
       - name: Загрузить артефакты релиза
         uses: actions/upload-artifact@v7
         with:
           name: release-artifacts
-          path: dist/
+          path: |
+            dist/OneBox-*
+            dist/onebox-*
+            dist/mapping-*
+            dist/SHA256SUMS.txt
           retention-days: 30
 
       - name: Опубликовать GitHub Release
@@ -246,14 +242,29 @@ jobs:
             Сборка из тега `${{ github.ref_name }}`.
             Версия: `${{ steps.version.outputs.version }}`
 
-            APK по архитектурам (в каждом только своё нативное ядро xray):
-            `OneBox-${{ steps.version.outputs.version }}-armeabi-v7a.apk`,
-            `OneBox-${{ steps.tag.outputs.version }}-arm64-v8a.apk`,
-            `OneBox-${{ steps.tag.outputs.version }}-x86_64.apk`.
-            Универсальный APK со всеми тремя ядрами:
-            `OneBox-${{ steps.tag.outputs.version }}-universal.apk`.
+            **Android** — универсальный APK с ядрами для armeabi-v7a, arm64-v8a и x86_64:
+            `OneBox-${{ steps.version.outputs.version }}-universal.apk`.
+            Отдельные APK по ABI — для уменьшения размера.
+
+            **Windows** — установщик и переносимый архив с встроенной Java:
+            `OneBox-${{ steps.version.outputs.version }}-setup.exe`,
+            `OneBox-${{ steps.version.outputs.version }}-windows-x64.zip`,
+            `OneBox-${{ steps.version.outputs.version }}-windows-x64.exe`.
+
+            **Linux** — AppImage, самораспаковывающийся установщик, пакеты Arch и Debian:
+            `OneBox-${{ steps.version.outputs.version }}-x86_64.AppImage`,
+            `OneBox-${{ steps.version.outputs.version }}-linux-installer.run`,
+            `onebox-${{ steps.version.outputs.version }}-1-x86_64.pkg.tar.zst`,
+            `OneBox-${{ steps.version.outputs.version }}-amd64.deb`.
+
+            Переносимый десктопный архив (Windows + Linux JAR-ы, требует Java 11+):
+            `OneBox-${{ steps.version.outputs.version }}-desktop-universal.zip`,
+            `OneBox-${{ steps.version.outputs.version }}-desktop-linux.tar.gz`.
+
+            Контрольные суммы: `SHA256SUMS.txt`.
           files: |
-            dist/OneBox-${{ steps.version.outputs.version }}*.apk
+            dist/OneBox-${{ steps.version.outputs.version }}-*
+            dist/onebox-${{ steps.version.outputs.version }}-*
             dist/mapping-${{ steps.version.outputs.version }}.txt
             dist/SHA256SUMS.txt
           draft: false

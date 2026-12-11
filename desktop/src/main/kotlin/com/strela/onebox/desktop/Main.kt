@@ -64,9 +64,7 @@ fun main() {
             state = rememberWindowState(width = 1040.dp, height = 720.dp),
         ) {
             window.minimumSize = Dimension(880, 600)
-            SuiTheme(darkTheme = true) {
-                DesktopApp(store)
-            }
+            DesktopApp(store)
         }
     }
 }

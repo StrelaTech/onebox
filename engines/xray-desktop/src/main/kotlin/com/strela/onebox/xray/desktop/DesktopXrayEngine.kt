@@ -223,12 +223,13 @@ object DesktopXrayEngine : VpnCore {
     override fun pingServer(server: Server) {
         if (_pings.value[server.id] is PingState.InProgress) return
         setPing(server.id, PingState.InProgress)
+        val timeoutMs = profiles?.pingOptions()?.timeoutMs?.toInt() ?: PING_TIMEOUT_MS
         Thread {
             val host = if (server.protocol.isDirect) "1.1.1.1" else server.address
             val port = if (server.protocol.isDirect) 443 else server.port.takeIf { it > 0 } ?: 443
             val startedAt = System.nanoTime()
             try {
-                Socket().use { it.connect(InetSocketAddress(host, port), PING_TIMEOUT_MS) }
+                Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
                 val millis = (System.nanoTime() - startedAt) / 1_000_000
                 setPing(server.id, PingState.Ok(millis))
             } catch (e: Exception) {
@@ -264,7 +265,7 @@ object DesktopXrayEngine : VpnCore {
         val process = ProcessBuilder(binary, "version")
             .redirectErrorStream(true)
             .start()
-        val output = process.inputStream.bufferedReader().use { it.readText() }
+        val output = process.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         val finished = process.waitFor(5, TimeUnit.SECONDS)
         if (!finished) process.destroyForcibly()
         output.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "н/д"

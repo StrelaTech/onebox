@@ -25,11 +25,12 @@ import (
 
 const (
 	appName    = "OneBox"
-	appVersion = "26.1.1"
 	publisher  = "Strela"
 	footerSize = 16
 	uninstall  = "--uninstall"
 )
+
+var appVersion = "26.1.1"
 
 var payloadMagic = [8]byte{'O', 'N', 'E', 'B', 'O', 'X', 'S', '1'}
 

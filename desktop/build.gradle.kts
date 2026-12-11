@@ -25,6 +25,8 @@ application {
 dependencies {
     implementation(project(":api"))
     implementation(project(":core-model"))
+    // JVM-парсеры подписок (ссылки, base64, JSON-конфиги) без Android API.
+    implementation(project(":core-parsing-jvm"))
     // Дизайн-кит SUI — те же компоненты, что и в Android-приложении.
     implementation(project(":sui"))
     // Платформенные мосты и десктопное ядро. В один дистрибутив попадают оба:

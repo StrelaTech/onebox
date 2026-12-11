@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="26.1.1"
+VERSION="${VERSION:-26.1.1}"
 APPIMAGE_APPDIR="$ROOT/build/appimage/OneBox.AppDir"
 APP="$APPIMAGE_APPDIR/usr/onebox"
 ICON="$APPIMAGE_APPDIR/onebox.png"
@@ -51,7 +51,7 @@ cp "$ICON" "$STAGE/onebox/onebox.png"
 
 RUN_OUT="$ROOT/dist/OneBox-${VERSION}-linux-installer.run"
 {
-    cat "$ROOT/scripts/linux-installer.sh"
+    sed "s/^VERSION=.*/VERSION=\"${VERSION}\"/" "$ROOT/scripts/linux-installer.sh"
     echo "__PAYLOAD_BELOW__"
     tar czf - -C "$STAGE/onebox" .
 } > "$RUN_OUT"

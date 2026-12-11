@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,15 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.strela.onebox.api.ConnectionMode
 import com.strela.onebox.api.DesktopPlatformContext
-import com.strela.onebox.api.IpType
-import com.strela.onebox.api.NetworkOptions
+import com.strela.onebox.api.PingState
 import com.strela.onebox.api.VpnConnector
 import com.strela.onebox.api.VpnStatus
+import com.strela.onebox.subscription.Server
+import com.strela.onebox.subscription.Subscription
 import com.strela.sui.SuiTheme
 import com.strela.sui.design.Button
 import com.strela.sui.design.Card
@@ -47,56 +43,59 @@ import com.strela.sui.design.CircularProgressIndicator
 import com.strela.sui.design.HorizontalDivider
 import com.strela.sui.design.Icon
 import com.strela.sui.design.SmallTopAppBar
-import com.strela.sui.design.SuiDialog
 import com.strela.sui.design.Surface
-import com.strela.sui.design.Switch
 import com.strela.sui.design.Text
-import com.strela.sui.design.TextField
 import com.strela.sui.design.icons.SuiIcons
 import com.strela.sui.kit.Badge
-import com.strela.sui.kit.DropdownRow
 import com.strela.sui.kit.IconTile
 import com.strela.sui.kit.InlineMessage
 import com.strela.sui.kit.SectionTitle
-import java.util.concurrent.TimeUnit
-import javax.swing.JFileChooser
-import javax.swing.filechooser.FileNameExtensionFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Экраны приложения. */
 private enum class Screen { Connect, Servers, Logs, Settings }
 
-/** Состояние диалога редактирования профиля. */
-private data class ProfileEditor(
-    val originalName: String?,
-    val name: String,
-    val json: String,
-)
+private data class PendingDelete(val subscription: Subscription, val server: Server? = null)
 
 /**
  * Десктопный интерфейс OneBox на дизайн-ките SUI.
  *
- * Тот же фасад [VpnConnector], что и в Android-приложении: UI не знает о ядре.
- * Слева — навигация, сверху — статус, экраны — «Подключение», «Серверы»,
- * «Журнал» и «Настройки».
+ * Функционально повторяет Android-приложение: подписки по URL, ручной импорт
+ * ссылок/JSON/base64, список серверов с пингом, настройки сети, фрагментации,
+ * MUX, пинга и подписок. Слева — навигация, сверху — статус.
  */
 @Composable
 fun DesktopApp(store: DesktopProfileStore) {
+    var snapshot by remember { mutableStateOf(store.snapshot()) }
     val status by VpnConnector.status.collectAsState()
     val traffic by VpnConnector.traffic.collectAsState()
     val version by VpnConnector.version.collectAsState()
     val since by VpnConnector.connectedSince.collectAsState()
+    val pings by VpnConnector.pings.collectAsState()
 
     var screen by remember { mutableStateOf(Screen.Connect) }
-    var snapshot by remember { mutableStateOf(store.snapshot()) }
-    var editor by remember { mutableStateOf<ProfileEditor?>(null) }
-    var killSwitch by remember { mutableStateOf(false) }
+    var showImport by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<PendingDelete?>(null) }
+    var banner by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
 
     val scope = rememberCoroutineScope()
-    val colors = SuiTheme.colorScheme
+    val service = remember { SubscriptionService(store) }
+
+    fun reload() {
+        snapshot = store.snapshot()
+    }
+
+    fun refreshEngine() {
+        runCatching { VpnConnector.refreshFromProfile() }
+    }
+
+    fun runAction(block: suspend () -> Unit) {
+        scope.launch(Dispatchers.IO) {
+            runCatching { block() }
+        }
+    }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -105,130 +104,238 @@ fun DesktopApp(store: DesktopProfileStore) {
         }
     }
 
-    fun reload() {
-        snapshot = store.snapshot()
-    }
-
-    fun runAction(block: () -> Unit) {
-        scope.launch(Dispatchers.IO) {
-            runCatching(block).onFailure { error ->
-                DesktopLog.append("[error] ${error.message ?: error::class.simpleName}")
+    // Автоподключение при запуске, если пользователь его включил.
+    var autoConnectTried by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!autoConnectTried) {
+            autoConnectTried = true
+            if (snapshot.autoConnect && snapshot.activeServer != null &&
+                status is VpnStatus.Stopped
+            ) {
+                runAction { VpnConnector.start(DesktopPlatformContext) }
             }
         }
     }
 
-    val running = status is VpnStatus.Running || status is VpnStatus.Starting
+    // Периодическое обновление подписок.
+    LaunchedEffect(snapshot.updateInterval) {
+        val interval = snapshot.updateInterval
+        if (interval == UpdateInterval.NEVER) return@LaunchedEffect
+        while (true) {
+            delay(60_000)
+            val current = store.snapshot()
+            val due = current.subscriptions.any { subscription ->
+                subscription.url != null && interval.millis > 0 &&
+                    System.currentTimeMillis() - subscription.lastUpdateMillis >= interval.millis
+            }
+            if (due) {
+                val updated = service.refreshAll()
+                reload()
+                if (updated > 0) banner = "Обновлено подписок: $updated" to true
+            }
+        }
+    }
 
-    Row(Modifier.fillMaxSize().background(colors.background)) {
-        Sidebar(
-            current = screen,
-            onSelect = { screen = it },
-            version = version,
-        )
+    val darkTheme = when (snapshot.theme) {
+        DesktopTheme.LIGHT -> false
+        DesktopTheme.DARK, DesktopTheme.SYSTEM -> true
+    }
 
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            SmallTopAppBar(
-                title = when (screen) {
-                    Screen.Connect -> "Подключение"
-                    Screen.Servers -> "Серверы"
-                    Screen.Logs -> "Журнал"
-                    Screen.Settings -> "Настройки"
-                },
-                actions = { StatusBadge(status) },
+    SuiTheme(darkTheme = darkTheme, fontScale = snapshot.fontScale) {
+        val running = status is VpnStatus.Running || status is VpnStatus.Starting
+        val colors = SuiTheme.colorScheme
+
+        Row(Modifier.fillMaxSize().background(colors.background)) {
+            Sidebar(
+                current = screen,
+                onSelect = { screen = it },
+                version = version,
             )
 
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (screen) {
-                    Screen.Connect -> ConnectScreen(
-                        status = status,
-                        running = running,
-                        profileName = snapshot.profiles.getOrNull(snapshot.activeIndex)?.name,
-                        mode = VpnConnector.connectionMode(),
-                        version = version,
-                        elapsedMs = since?.let { (now - it).coerceAtLeast(0L) },
-                        trafficSent = traffic.sentBytes,
-                        trafficReceived = traffic.receivedBytes,
-                        onToggle = {
-                            runAction {
-                                if (running) {
-                                    VpnConnector.stop(DesktopPlatformContext)
-                                } else {
-                                    VpnConnector.start(DesktopPlatformContext)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                SmallTopAppBar(
+                    title = when (screen) {
+                        Screen.Connect -> "Подключение"
+                        Screen.Servers -> "Серверы"
+                        Screen.Logs -> "Журнал"
+                        Screen.Settings -> "Настройки"
+                    },
+                    actions = { StatusBadge(status) },
+                )
+
+                banner?.let { (text, success) ->
+                    InlineMessage(
+                        text = text,
+                        icon = if (success) SuiIcons.Check else SuiIcons.Alert,
+                        color = if (success) colors.primary else colors.error,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                    )
+                }
+
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (screen) {
+                        Screen.Connect -> ConnectScreen(
+                            status = status,
+                            running = running,
+                            snapshot = snapshot,
+                            version = version,
+                            elapsedMs = since?.let { (now - it).coerceAtLeast(0L) },
+                            trafficSent = traffic.sentBytes,
+                            trafficReceived = traffic.receivedBytes,
+                            pings = pings,
+                            onToggle = {
+                                runAction {
+                                    if (running) {
+                                        VpnConnector.stop(DesktopPlatformContext)
+                                    } else {
+                                        VpnConnector.start(DesktopPlatformContext)
+                                    }
                                 }
-                            }
-                        },
-                        onOpenServers = { screen = Screen.Servers },
-                    )
+                            },
+                            onOpenServers = { screen = Screen.Servers },
+                            onSelectServer = { subscriptionId, serverId ->
+                                store.selectServer(subscriptionId, serverId)
+                                reload()
+                                refreshEngine()
+                            },
+                            onPing = { server -> runAction { VpnConnector.pingServer(server) } },
+                        )
 
-                    Screen.Servers -> ServersScreen(
-                        snapshot = snapshot,
-                        onSelect = { index ->
-                            store.selectProfile(index)
-                            reload()
-                        },
-                        onAdd = { editor = ProfileEditor(null, "", "") },
-                        onEdit = { index ->
-                            snapshot.profiles.getOrNull(index)?.let { profile ->
-                                editor = ProfileEditor(profile.name, profile.name, profile.json)
-                            }
-                        },
-                        onDelete = { index ->
-                            store.deleteProfile(index)
-                            reload()
-                        },
-                        onUse = { index ->
-                            store.selectProfile(index)
-                            reload()
-                            screen = Screen.Connect
-                        },
-                    )
-
-                    Screen.Logs -> LogsScreen()
-
-                    Screen.Settings -> SettingsScreen(
-                        snapshot = snapshot,
-                        killSwitch = killSwitch,
-                        onKillSwitch = { enabled ->
-                            killSwitch = enabled
-                            runAction {
-                                if (enabled) {
-                                    VpnConnector.startKillSwitch(DesktopPlatformContext)
-                                } else {
-                                    VpnConnector.stopKillSwitch(DesktopPlatformContext)
+                        Screen.Servers -> ServersScreen(
+                            snapshot = snapshot,
+                            pings = pings,
+                            onSelectSubscription = { id ->
+                                store.setActiveSubscription(id)
+                                reload()
+                                refreshEngine()
+                            },
+                            onSelectServer = { subscriptionId, serverId ->
+                                store.selectServer(subscriptionId, serverId)
+                                reload()
+                                refreshEngine()
+                            },
+                            onImport = { showImport = true },
+                            onRefresh = { subscription ->
+                                scope.launch {
+                                    banner = "Обновление…" to true
+                                    val outcome = service.refresh(subscription)
+                                    banner = when (outcome) {
+                                        is ImportOutcome.Success -> outcome.message to true
+                                        is ImportOutcome.Failure -> outcome.message to false
+                                    }
+                                    reload()
+                                    refreshEngine()
                                 }
-                            }
-                        },
-                        onSave = { mode, blockAds, mtu, ipType, excluded ->
-                            runCatching {
-                                store.updateSettings(mode, blockAds, mtu, ipType, excluded)
-                                VpnConnector.refreshFromProfile()
-                                DesktopLog.append("[info] настройки сохранены")
-                            }.onFailure { error ->
-                                DesktopLog.append("[error] ${error.message}")
-                            }
-                            reload()
-                        },
-                    )
+                            },
+                            onRefreshAll = {
+                                scope.launch {
+                                    banner = "Обновление подписок…" to true
+                                    val updated = service.refreshAll()
+                                    banner = if (updated == 0) {
+                                        "Нечего обновлять или все подписки недоступны" to false
+                                    } else {
+                                        "Обновлено подписок: $updated" to true
+                                    }
+                                    reload()
+                                    refreshEngine()
+                                }
+                            },
+                            onDeleteSubscription = { subscription ->
+                                pendingDelete = PendingDelete(subscription)
+                            },
+                            onDeleteServer = { subscription, server ->
+                                pendingDelete = PendingDelete(subscription, server)
+                            },
+                            onPing = { server -> runAction { VpnConnector.pingServer(server) } },
+                            onPingAll = { servers ->
+                                runAction { servers.forEach { VpnConnector.pingServer(it) } }
+                            },
+                        )
+
+                        Screen.Logs -> LogsScreen()
+
+                        Screen.Settings -> SettingsScreen(
+                            snapshot = snapshot,
+                            version = version,
+                            onTheme = { store.setTheme(it); reload() },
+                            onFontScale = { store.setFontScale(it); reload() },
+                            onMode = { store.setMode(it); reload(); refreshEngine() },
+                            onIpType = { store.setIpType(it); reload(); refreshEngine() },
+                            onBlockAds = { store.setBlockAds(it); reload(); refreshEngine() },
+                            onKillSwitch = { enabled ->
+                                store.setKillSwitch(enabled)
+                                reload()
+                                runAction {
+                                    if (enabled) {
+                                        VpnConnector.startKillSwitch(DesktopPlatformContext)
+                                    } else {
+                                        VpnConnector.stopKillSwitch(DesktopPlatformContext)
+                                    }
+                                }
+                            },
+                            onNetwork = { mtu, idle, routes ->
+                                store.setMtu(mtu)
+                                store.setIdleTimeout(idle)
+                                store.setExcludedRoutes(routes)
+                                reload()
+                                refreshEngine()
+                                banner = "Сетевые параметры сохранены" to true
+                            },
+                            onFragment = { store.setFragment(it); reload(); refreshEngine() },
+                            onMux = { store.setMux(it); reload(); refreshEngine() },
+                            onPing = { store.setPing(it); reload() },
+                            onUserAgent = { store.setSubscriptionUserAgent(it); reload() },
+                            onSort = { store.setServerSort(it); reload() },
+                            onUpdateInterval = { store.setUpdateInterval(it); reload() },
+                            onRefreshAll = {
+                                scope.launch {
+                                    val updated = service.refreshAll()
+                                    banner = "Обновлено подписок: $updated" to true
+                                    reload()
+                                }
+                            },
+                            onAutoConnect = { store.setAutoConnect(it); reload() },
+                        )
+                    }
                 }
             }
         }
-    }
 
-    editor?.let { current ->
-        ProfileEditorDialog(
-            editor = current,
-            onDismiss = { editor = null },
-            onSave = { name, json ->
-                runCatching {
-                    store.saveProfile(current.originalName, name, json)
-                }.onSuccess {
-                    editor = null
+        if (showImport) {
+            ImportDialog(
+                onDismiss = { showImport = false },
+                onImport = { text -> service.importText(text) },
+                onImported = {
                     reload()
-                }.onFailure { error ->
-                    DesktopLog.append("[error] ${error.message}")
-                }
-            },
-        )
+                    refreshEngine()
+                },
+            )
+        }
+
+        pendingDelete?.let { pending ->
+            val (title, message) = if (pending.server != null) {
+                "Удалить сервер?" to
+                    "«${pending.server.nameWithoutFlag}» будет удалён из «${pending.subscription.title}»."
+            } else {
+                "Удалить подписку?" to
+                    "«${pending.subscription.title}» и её серверы будут удалены с этого устройства."
+            }
+            ConfirmDialog(
+                title = title,
+                message = message,
+                onDismiss = { pendingDelete = null },
+                onConfirm = {
+                    if (pending.server != null) {
+                        store.deleteServer(pending.subscription.id, pending.server.id)
+                    } else {
+                        store.deleteSubscription(pending.subscription.id)
+                    }
+                    reload()
+                    refreshEngine()
+                    banner = "Удалено" to true
+                },
+            )
+        }
     }
 }
 
@@ -342,14 +449,16 @@ private fun StatusBadge(status: VpnStatus) {
 private fun ConnectScreen(
     status: VpnStatus,
     running: Boolean,
-    profileName: String?,
-    mode: ConnectionMode?,
+    snapshot: DesktopSettings,
     version: String,
     elapsedMs: Long?,
     trafficSent: Long,
     trafficReceived: Long,
+    pings: Map<String, PingState>,
     onToggle: () -> Unit,
     onOpenServers: () -> Unit,
+    onSelectServer: (String, String) -> Unit,
+    onPing: (Server) -> Unit,
 ) {
     val colors = SuiTheme.colorScheme
     val (title, color) = when (status) {
@@ -358,11 +467,16 @@ private fun ConnectScreen(
         VpnStatus.Running -> "Подключено" to colors.primary
         is VpnStatus.Error -> "Ошибка" to colors.error
     }
+    val subscription = snapshot.activeSubscription
+    val server = snapshot.activeServer
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Row(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
         Card(
-            modifier = Modifier.width(520.dp),
-            insideMargin = PaddingValues(horizontal = 40.dp, vertical = 36.dp),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            insideMargin = PaddingValues(horizontal = 36.dp, vertical = 32.dp),
             shape = RoundedCornerShape(24.dp),
         ) {
             Text(
@@ -380,9 +494,20 @@ private fun ConnectScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = profileName?.let { "Профиль: $it" } ?: "Профиль не выбран",
+                text = server?.let { it.nameWithoutFlag.ifBlank { it.endpoint } } ?: "Сервер не выбран",
+                style = SuiTheme.textStyles.headline2,
+                color = if (status is VpnStatus.Error) colors.error else colors.onSurfaceContainer,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = buildList {
+                    subscription?.title?.let(::add)
+                    server?.let { add("${it.protocol.displayName} · ${it.endpoint}") }
+                }.joinToString(" · ").ifBlank { "Добавьте подписку или сервер" },
                 style = SuiTheme.textStyles.body2,
-                color = if (status is VpnStatus.Error) colors.error else colors.onSurfaceContainerVariant,
+                color = colors.onSurfaceContainerVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -395,10 +520,10 @@ private fun ConnectScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(22.dp))
             Button(
                 onClick = onToggle,
-                modifier = Modifier.width(240.dp).align(Alignment.CenterHorizontally),
+                modifier = Modifier.width(260.dp).align(Alignment.CenterHorizontally),
             ) {
                 Icon(
                     imageVector = SuiIcons.Power,
@@ -413,57 +538,24 @@ private fun ConnectScreen(
             }
 
             Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = onOpenServers,
-                modifier = Modifier.width(240.dp).align(Alignment.CenterHorizontally),
-            ) {
-                Icon(
-                    imageVector = SuiIcons.Globe,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                )
-                Text(
-                    text = "Выбрать сервер",
-                    style = SuiTheme.textStyles.button,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = "Режим: ${describeMode(mode)}",
-                    style = SuiTheme.textStyles.footnote2,
-                    color = colors.onSurfaceContainerVariant,
-                )
-                Text(
-                    text = "Время: ${elapsedMs?.let(::formatDuration) ?: "—"}",
-                    style = SuiTheme.textStyles.footnote2,
-                    color = colors.onSurfaceContainerVariant,
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                InlineMessage(
-                    text = "↑ ${formatBytes(trafficSent)}",
-                    icon = SuiIcons.ArrowUp,
-                    color = colors.onSurfaceContainerVariant,
-                )
-                InlineMessage(
-                    text = "↓ ${formatBytes(trafficReceived)}",
-                    icon = SuiIcons.ArrowDown,
-                    color = colors.onSurfaceContainerVariant,
-                )
+                Button(onClick = onOpenServers) {
+                    Icon(SuiIcons.Globe, null, Modifier.size(17.dp))
+                    Text("Серверы", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
+                }
+                if (server != null) {
+                    Button(onClick = { onPing(server) }) {
+                        Icon(SuiIcons.Activity, null, Modifier.size(17.dp))
+                        Text("Пинг", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
+                    }
+                }
             }
 
             if (status is VpnStatus.Error) {
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
                 InlineMessage(
                     text = status.message,
                     icon = SuiIcons.Alert,
@@ -471,9 +563,18 @@ private fun ConnectScreen(
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.weight(1f))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                StatCard("Время", elapsedMs?.let(::formatDuration) ?: "—", Modifier.weight(1f))
+                StatCard("Отправлено", formatBytes(trafficSent), Modifier.weight(1f))
+                StatCard("Получено", formatBytes(trafficReceived), Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
             Text(
-                text = "Ядро: xray $version",
+                text = "Режим: ${describeMode(snapshot.mode)} · Ядро: xray $version",
                 style = SuiTheme.textStyles.footnote2,
                 color = colors.onSurfaceContainerVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
@@ -481,291 +582,49 @@ private fun ConnectScreen(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
 
-// ── Серверы ─────────────────────────────────────────────────────────────────
-
-@Composable
-private fun ServersScreen(
-    snapshot: DesktopSettings,
-    onSelect: (Int) -> Unit,
-    onAdd: () -> Unit,
-    onEdit: (Int) -> Unit,
-    onDelete: (Int) -> Unit,
-    onUse: (Int) -> Unit,
-) {
-    val colors = SuiTheme.colorScheme
-    var selected by remember(snapshot.activeIndex) {
-        mutableStateOf(snapshot.activeIndex.coerceAtLeast(0))
-    }
-
-    Row(
-        modifier = Modifier.fillMaxSize().padding(28.dp),
-        horizontalArrangement = Arrangement.spacedBy(22.dp),
-    ) {
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            SectionTitle(text = "Профили", icon = SuiIcons.Server)
-            Spacer(Modifier.height(6.dp))
+        Column(
+            modifier = Modifier.width(360.dp).fillMaxHeight(),
+        ) {
+            SectionTitle(
+                text = subscription?.title ?: "Быстрый выбор сервера",
+                icon = SuiIcons.Server,
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
-                text = "JSON-конфиги xray-core. Активный профиль используется для подключения.",
-                style = SuiTheme.textStyles.body2,
+                text = "Серверы активной подписки. Нажмите, чтобы выбрать, или «Пинг» для проверки.",
+                style = SuiTheme.textStyles.footnote2,
                 color = colors.onBackgroundVariant,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
-            if (snapshot.profiles.isEmpty()) {
+            val servers = subscription?.servers.orEmpty()
+            if (servers.isEmpty()) {
                 Card(Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Профилей пока нет. Добавьте JSON-конфиг xray.",
-                        style = SuiTheme.textStyles.body1,
+                        text = "Нет серверов. Откройте «Серверы» и добавьте подписку.",
+                        style = SuiTheme.textStyles.body2,
                         color = colors.onSurfaceContainerVariant,
                     )
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = onAdd) {
-                        Icon(SuiIcons.Plus, null, Modifier.size(18.dp))
-                        Text("Добавить профиль", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 8.dp))
+                    Button(onClick = onOpenServers) {
+                        Icon(SuiIcons.Plus, null, Modifier.size(17.dp))
+                        Text("Добавить", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
                     }
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    itemsIndexed(snapshot.profiles) { index, profile ->
-                        val active = index == snapshot.activeIndex
-                        val isSelected = index == selected
-                        Surface(
-                            onClick = { selected = index },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = when {
-                                active -> colors.primaryContainer
-                                isSelected -> colors.surfaceContainerHigh
-                                else -> colors.surfaceContainer
+                    items(servers, key = { it.id }) { item ->
+                        val active = item.id == snapshot.activeServerId &&
+                            subscription?.id == snapshot.activeSubscriptionId
+                        ServerRow(
+                            server = item,
+                            active = active,
+                            ping = pings[item.id],
+                            onClick = {
+                                subscription?.let { onSelectServer(it.id, item.id) }
                             },
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                IconTile(
-                                    icon = SuiIcons.Server,
-                                    tint = if (active) colors.onPrimaryContainer else colors.onSurfaceContainerVariant,
-                                    background = if (active) colors.primary.copy(alpha = 0.18f) else colors.surfaceContainerHigh,
-                                    size = 38.dp,
-                                    iconSize = 19.dp,
-                                    corner = 12.dp,
-                                )
-                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = profile.name,
-                                            style = SuiTheme.textStyles.headline2,
-                                            color = if (active) colors.onPrimaryContainer else colors.onSurfaceContainer,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f, fill = false),
-                                        )
-                                        if (active) {
-                                            Badge(
-                                                text = "АКТИВЕН",
-                                                modifier = Modifier.padding(start = 8.dp),
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = profileSummary(profile.json),
-                                        style = SuiTheme.textStyles.footnote2,
-                                        color = colors.onSurfaceContainerVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier.width(180.dp).fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) {
-                Icon(SuiIcons.Plus, null, Modifier.size(18.dp))
-                Text("Добавить", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-            Button(
-                onClick = { onEdit(selected) },
-                enabled = snapshot.profiles.indices.contains(selected),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(SuiIcons.Edit, null, Modifier.size(18.dp))
-                Text("Изменить", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-            Button(
-                onClick = { onDelete(selected) },
-                enabled = snapshot.profiles.indices.contains(selected),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(SuiIcons.Trash, null, Modifier.size(18.dp))
-                Text("Удалить", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-            Spacer(Modifier.height(6.dp))
-            Button(
-                onClick = { onUse(selected) },
-                enabled = snapshot.profiles.indices.contains(selected),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(SuiIcons.Check, null, Modifier.size(18.dp))
-                Text("Использовать", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileEditorDialog(
-    editor: ProfileEditor,
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
-) {
-    val colors = SuiTheme.colorScheme
-    var name by remember(editor) { mutableStateOf(editor.name) }
-    var json by remember(editor) { mutableStateOf(editor.json) }
-    var error by remember(editor) { mutableStateOf<String?>(null) }
-
-    SuiDialog(
-        title = if (editor.originalName == null) "Новый профиль" else "Профиль",
-        onDismissRequest = onDismiss,
-        modifier = Modifier.width(640.dp),
-    ) {
-        Text(
-            text = "Имя профиля",
-            style = SuiTheme.textStyles.footnote1,
-            color = colors.onBackgroundVariant,
-        )
-        Spacer(Modifier.height(5.dp))
-        TextField(
-            value = name,
-            onValueChange = { name = it },
-            modifier = Modifier.fillMaxWidth(),
-            placeholder = "Например, Нидерланды",
-        )
-
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = "JSON-конфиг xray",
-            style = SuiTheme.textStyles.footnote1,
-            color = colors.onBackgroundVariant,
-        )
-        Spacer(Modifier.height(5.dp))
-        TextField(
-            value = json,
-            onValueChange = { json = it },
-            modifier = Modifier.fillMaxWidth().height(280.dp),
-            placeholder = "{ \"outbounds\": [ ... ] }",
-            maxLines = 14,
-        )
-
-        error?.let {
-            Spacer(Modifier.height(10.dp))
-            InlineMessage(text = it, icon = SuiIcons.Alert, color = colors.error)
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Button(onClick = {
-                val chooser = JFileChooser().apply {
-                    fileFilter = FileNameExtensionFilter("JSON-конфиг", "json", "txt")
-                }
-                if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) {
-                    runCatching {
-                        json = java.nio.file.Files.readString(chooser.selectedFile.toPath())
-                        if (name.isBlank()) {
-                            name = chooser.selectedFile.nameWithoutExtension
-                        }
-                        error = null
-                    }.onFailure { error = it.message }
-                }
-            }) {
-                Icon(SuiIcons.Upload, null, Modifier.size(18.dp))
-                Text("Из файла", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-            Spacer(Modifier.weight(1f))
-            Button(onClick = onDismiss) {
-                Text("Отмена", style = SuiTheme.textStyles.button)
-            }
-            Button(onClick = {
-                when {
-                    name.isBlank() -> error = "Укажите имя профиля"
-                    json.isBlank() -> error = "Вставьте JSON-конфиг"
-                    else -> onSave(name.trim(), json.trim())
-                }
-            }) {
-                Text("Сохранить", style = SuiTheme.textStyles.button)
-            }
-        }
-    }
-}
-
-// ── Журнал ──────────────────────────────────────────────────────────────────
-
-@Composable
-private fun LogsScreen() {
-    val colors = SuiTheme.colorScheme
-    val lines = DesktopLog.lines
-    val listState = rememberLazyListState()
-
-    LaunchedEffect(lines.size) {
-        if (lines.isNotEmpty()) {
-            listState.scrollToItem(lines.lastIndex)
-        }
-    }
-
-    Column(Modifier.fillMaxSize().padding(28.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            SectionTitle(text = "Журнал", icon = SuiIcons.Terminal, modifier = Modifier.weight(1f))
-            Button(onClick = { DesktopLog.clear() }) {
-                Icon(SuiIcons.Trash, null, Modifier.size(18.dp))
-                Text("Очистить", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceContainer,
-        ) {
-            if (lines.isEmpty()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Журнал пуст",
-                        style = SuiTheme.textStyles.body2,
-                        color = colors.onSurfaceContainerVariant,
-                    )
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    itemsIndexed(lines) { _, line ->
-                        Text(
-                            text = line,
-                            style = SuiTheme.textStyles.footnote2.copy(fontFamily = FontFamily.Monospace),
-                            color = if (line.contains("[error]", ignoreCase = true)) {
-                                colors.error
-                            } else {
-                                colors.onSurfaceContainer
-                            },
+                            onPing = { onPing(item) },
                         )
                     }
                 }
@@ -774,194 +633,28 @@ private fun LogsScreen() {
     }
 }
 
-// ── Настройки ───────────────────────────────────────────────────────────────
-
 @Composable
-private fun SettingsScreen(
-    snapshot: DesktopSettings,
-    killSwitch: Boolean,
-    onKillSwitch: (Boolean) -> Unit,
-    onSave: (ConnectionMode, Boolean, Int, IpType, String) -> Unit,
-) {
-    val colors = SuiTheme.colorScheme
-    var mode by remember(snapshot.mode) { mutableStateOf(snapshot.mode) }
-    var ipType by remember(snapshot.ipType) { mutableStateOf(snapshot.ipType) }
-    var blockAds by remember(snapshot.blockAds) { mutableStateOf(snapshot.blockAds) }
-    var mtu by remember(snapshot.mtu) { mutableStateOf(snapshot.mtu.toString()) }
-    var routes by remember(snapshot.excludedRoutes) { mutableStateOf(snapshot.excludedRoutes) }
-
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(28.dp),
+private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = SuiTheme.colorScheme.surfaceContainerHigh,
     ) {
-        SectionTitle(text = "Подключение", icon = SuiIcons.SettingsOutline)
-        Spacer(Modifier.height(10.dp))
-
-        Card(
-            modifier = Modifier.fillMaxWidth(0.72f),
-            insideMargin = PaddingValues(0.dp),
+        Column(
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            DropdownRow(
-                icon = SuiIcons.Zap,
-                title = "Режим",
-                subtitle = "Как направлять трафик",
-                selectedLabel = modeLabel(mode),
-                options = ConnectionMode.entries.map { entry ->
-                    modeLabel(entry) to { mode = entry }
-                },
-            )
-            HorizontalDivider(color = colors.dividerLine.copy(alpha = 0.5f))
-            DropdownRow(
-                icon = SuiIcons.Globe,
-                title = "Тип IP",
-                subtitle = "Семейство адресов в туннеле",
-                selectedLabel = ipTypeLabel(ipType),
-                options = IpType.entries.map { entry ->
-                    ipTypeLabel(entry) to { ipType = entry }
-                },
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-        SectionTitle(text = "Сеть", icon = SuiIcons.Wifi)
-        Spacer(Modifier.height(10.dp))
-        Card(modifier = Modifier.fillMaxWidth(0.72f)) {
-            Text("MTU", style = SuiTheme.textStyles.footnote1, color = colors.onSurfaceContainerVariant)
-            Spacer(Modifier.height(5.dp))
-            TextField(
-                value = mtu,
-                onValueChange = { value -> mtu = value.filter { it.isDigit() }.take(5) },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = NetworkOptions.DEFAULT_MTU.toString(),
-            )
-            Spacer(Modifier.height(14.dp))
             Text(
-                text = "Исключённые маршруты (CIDR через запятую)",
-                style = SuiTheme.textStyles.footnote1,
-                color = colors.onSurfaceContainerVariant,
-            )
-            Spacer(Modifier.height(5.dp))
-            TextField(
-                value = routes,
-                onValueChange = { routes = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = "10.0.0.0/8, 192.168.0.0/16",
-            )
-        }
-
-        Spacer(Modifier.height(16.dp))
-        SectionTitle(text = "Приватность", icon = SuiIcons.Shield)
-        Spacer(Modifier.height(10.dp))
-        Card(modifier = Modifier.fillMaxWidth(0.72f)) {
-            SettingSwitchRow(
-                title = "Блокировать рекламу и трекеры",
-                subtitle = "Правила блокировки в конфиге ядра",
-                checked = blockAds,
-                onCheckedChange = { blockAds = it },
-            )
-            Spacer(Modifier.height(10.dp))
-            HorizontalDivider(color = colors.dividerLine.copy(alpha = 0.5f))
-            Spacer(Modifier.height(10.dp))
-            SettingSwitchRow(
-                title = "Kill Switch",
-                subtitle = "Блокировать трафик при обрыве туннеля",
-                checked = killSwitch,
-                onCheckedChange = onKillSwitch,
-            )
-        }
-
-        Spacer(Modifier.height(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = {
-                val parsedMtu = mtu.toIntOrNull() ?: snapshot.mtu
-                onSave(mode, blockAds, parsedMtu, ipType, routes)
-            }) {
-                Icon(SuiIcons.Check, null, Modifier.size(18.dp))
-                Text("Сохранить настройки", style = SuiTheme.textStyles.button, modifier = Modifier.padding(start = 6.dp))
-            }
-            Text(
-                text = "MTU: ${NetworkOptions.MIN_MTU}–${NetworkOptions.MAX_MTU}",
+                text = label,
                 style = SuiTheme.textStyles.footnote2,
-                color = colors.onBackgroundVariant,
-                modifier = Modifier.align(Alignment.CenterVertically),
+                color = SuiTheme.colorScheme.onSurfaceContainerVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = value,
+                style = SuiTheme.textStyles.headline2,
+                color = SuiTheme.colorScheme.onSurfaceContainer,
             )
         }
     }
-}
-
-@Composable
-private fun SettingSwitchRow(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    val colors = SuiTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = SuiTheme.textStyles.body1,
-                color = colors.onSurfaceContainer,
-            )
-            Text(
-                text = subtitle,
-                style = SuiTheme.textStyles.footnote2,
-                color = colors.onSurfaceContainerVariant,
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-// ── Утилиты ─────────────────────────────────────────────────────────────────
-
-private fun describeMode(mode: ConnectionMode?): String = when (mode) {
-    ConnectionMode.TUN -> "TUN"
-    ConnectionMode.PROXY -> "Proxy"
-    ConnectionMode.TUN_PLUS_PROXY -> "TUN + Proxy"
-    null -> "—"
-}
-
-private fun modeLabel(mode: ConnectionMode): String = when (mode) {
-    ConnectionMode.TUN -> "TUN — весь трафик"
-    ConnectionMode.PROXY -> "Proxy — локальный SOCKS :10808"
-    ConnectionMode.TUN_PLUS_PROXY -> "TUN + Proxy"
-}
-
-private fun ipTypeLabel(type: IpType): String = when (type) {
-    IpType.AUTO -> "Авто"
-    IpType.IPV4 -> "Только IPv4"
-    IpType.IPV6 -> "Только IPv6"
-}
-
-private fun formatDuration(ms: Long): String {
-    val total = TimeUnit.MILLISECONDS.toSeconds(ms)
-    val hours = total / 3600
-    val minutes = (total % 3600) / 60
-    val seconds = total % 60
-    return if (hours > 0) {
-        "%d:%02d:%02d".format(hours, minutes, seconds)
-    } else {
-        "%02d:%02d".format(minutes, seconds)
-    }
-}
-
-private fun formatBytes(bytes: Long): String {
-    if (bytes < 1024) return "$bytes Б"
-    val units = listOf("КБ", "МБ", "ГБ", "ТБ")
-    var value = bytes.toDouble() / 1024
-    var index = 0
-    while (value >= 1024 && index < units.lastIndex) {
-        value /= 1024
-        index++
-    }
-    return "%.1f %s".format(value, units[index])
-}
-
-private fun profileSummary(json: String): String {
-    val trimmed = json.replace(Regex("\\s+"), " ").trim()
-    return if (trimmed.length > 100) trimmed.take(100) + "…" else trimmed
 }

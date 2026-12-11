@@ -1,6 +1,7 @@
 package com.strela.onebox.desktop
 
 import androidx.compose.runtime.mutableStateListOf
+import java.io.ByteArrayOutputStream
 import java.io.OutputStream
 import java.io.PrintStream
 
@@ -46,17 +47,19 @@ object DesktopLog {
      */
     private class TeeOutputStream(private val original: PrintStream) : OutputStream() {
 
-        private val buffer = StringBuilder()
+        // Копим байты, а не символы: stdout/stderr пишут UTF-8, и многобайтные
+        // последовательности нельзя декодировать по одному байту. Перевод
+        // строки (0x0A) в UTF-8 всегда отдельный байт, поэтому по нему безопасно
+        // резать поток на строки.
+        private val buffer = ByteArrayOutputStream()
 
         override fun write(b: Int) {
             original.write(b)
-            val ch = b.toChar()
             synchronized(buffer) {
-                if (ch == '\n') {
-                    append(buffer.toString())
-                    buffer.setLength(0)
+                if (b == '\n'.code) {
+                    emit()
                 } else {
-                    buffer.append(ch)
+                    buffer.write(b)
                 }
             }
         }
@@ -65,12 +68,11 @@ object DesktopLog {
             original.write(bytes, off, len)
             synchronized(buffer) {
                 for (i in off until off + len) {
-                    val ch = bytes[i].toInt().toChar()
-                    if (ch == '\n') {
-                        append(buffer.toString())
-                        buffer.setLength(0)
+                    val b = bytes[i].toInt() and 0xFF
+                    if (b == '\n'.code) {
+                        emit()
                     } else {
-                        buffer.append(ch)
+                        buffer.write(b)
                     }
                 }
             }
@@ -79,11 +81,13 @@ object DesktopLog {
         override fun flush() {
             original.flush()
             synchronized(buffer) {
-                if (buffer.isNotEmpty()) {
-                    append(buffer.toString())
-                    buffer.setLength(0)
-                }
+                if (buffer.size() > 0) emit()
             }
+        }
+
+        private fun emit() {
+            append(buffer.toString(Charsets.UTF_8.name()).trimEnd('\r'))
+            buffer.reset()
         }
     }
 }
