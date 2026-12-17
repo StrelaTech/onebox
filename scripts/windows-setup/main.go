@@ -214,8 +214,9 @@ func unregister() {
 }
 
 func killRunning() {
-	script := `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*-Donebox.home=*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
+	script := `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'onebox-core.exe' -or $_.Name -eq 'OneBox.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
 	run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
+	run("taskkill", "/IM", "onebox-core.exe", "/F")
 	run("taskkill", "/IM", "OneBox.exe", "/F")
 }
 
@@ -223,7 +224,7 @@ func install() {
 	dir := installDir()
 	if messageBox(
 		appName,
-		fmt.Sprintf("Установить %s %s?\n\nПапка: %s\n\nJava и другие компоненты уже включены.", appName, appVersion, dir),
+		fmt.Sprintf("Установить %s %s?\n\nПапка: %s\n\nЯдро и другие компоненты уже включены.", appName, appVersion, dir),
 		0x24, // MB_YESNO | MB_ICONQUESTION
 	) != 6 { // IDYES
 		return

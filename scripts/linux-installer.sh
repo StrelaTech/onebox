@@ -60,7 +60,7 @@ mkdir -p "$BIN_DIR" "$APPS_DIR" "$ICON_DIR"
 
 cat > "$BIN_DIR/onebox" <<WRAPPER
 #!/bin/sh
-exec "$PREFIX/runtime/bin/java" -Donebox.home="$PREFIX" -cp "$PREFIX/lib/*" com.strela.onebox.desktop.MainKt "\$@"
+exec "$PREFIX/onebox" "\$@"
 WRAPPER
 chmod +x "$BIN_DIR/onebox"
 

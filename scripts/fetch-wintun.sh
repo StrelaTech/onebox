@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Скачивает Wintun 0.14.1 (подписанные DLL) в dist/wintun/.
-# Нужен для Windows: Wintun.dll использует и мост (JNA), и xray.exe.
+# Нужен для Windows: Wintun.dll использует Go-ядро (onebox-core) и xray-core.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

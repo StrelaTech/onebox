@@ -13,7 +13,8 @@ ICON="$APPIMAGE_APPDIR/onebox.png"
 
 echo "[1/4] подготовка приложения"
 "$ROOT/scripts/build-appimage.sh" >/dev/null
-test -x "$APP/runtime/bin/java"
+test -x "$APP/onebox"
+test -x "$APP/onebox-core"
 test -f "$ICON"
 
 write_wrapper() {
@@ -21,7 +22,7 @@ write_wrapper() {
     local prefix="$2"
     cat > "$dest" <<WRAPPER
 #!/bin/sh
-exec "$prefix/runtime/bin/java" -Donebox.home="$prefix" -cp "$prefix/lib/*" com.strela.onebox.desktop.MainKt "\$@"
+exec "$prefix/onebox" "\$@"
 WRAPPER
     chmod +x "$dest"
 }
@@ -75,7 +76,7 @@ cat > "$ARCH_ROOT/.PKGINFO" <<PKGINFO
 pkgname = onebox
 pkgbase = onebox
 pkgver = ${VERSION}-1
-pkgdesc = VPN-клиент OneBox (xray)
+pkgdesc = VPN-клиент OneBox (Go + Flutter, ядро xray)
 url = https://github.com/StrelaTech/onebox
 builddate = $(date +%s)
 packager = Strela
@@ -86,6 +87,7 @@ depend = glibc
 depend = gcc-libs
 depend = zlib
 depend = fontconfig
+depend = gtk3
 depend = libx11
 depend = libxext
 depend = libxrender
@@ -135,10 +137,10 @@ Maintainer: Strela <onebox@strela.local>
 Installed-Size: ${INSTALLED_KB}
 Section: net
 Priority: optional
-Depends: libc6, libstdc++6, zlib1g, libx11-6, libxext6, libxrender1, libxi6, libxtst6, libxrandr2, fontconfig, libgl1
+Depends: libc6, libstdc++6, zlib1g, libgtk-3-0, libx11-6, libxext6, libxrender1, libxi6, libxtst6, libxrandr2, fontconfig, libgl1, libgcc-s1
 Description: VPN-клиент OneBox (xray)
- Десктопный клиент OneBox на Compose Multiplatform с ядром xray.
- Включает встроенную Java, профили JSON, TUN/Proxy и Kill Switch.
+ Десктопный клиент OneBox на Go и Flutter с встроенным ядром xray.
+ Поддерживает TUN/Proxy, профили JSON, подписки и Kill Switch.
 CONTROL
 cat > "$DEB_ROOT/DEBIAN/postinst" <<'POSTINST'
 #!/bin/sh

@@ -1,0 +1,33 @@
+name: onebox
+description: "OneBox VPN client — Flutter UI over Go core."
+publish_to: 'none'
+version: 26.1.1+2611
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sui:
+    path: packages/sui
+  web_socket_channel: ^3.0.3
+  path_provider: ^2.1.5
+  file_picker: ^10.1.2
+  qr_flutter: ^4.1.0
+  zxing2: ^0.2.4
+  image: ^4.5.4
+  url_launcher: ^6.3.1
+  share_plus: ^11.0.0
+  package_info_plus: ^8.3.0
+  mobile_scanner: ^7.0.1
+  flutter_localizations:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

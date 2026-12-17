@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<full-backup-content>
-    <!-- В профилях и xray-конфиге лежат ключи/пароли — не выгружаем их в облако -->
-    <exclude domain="sharedpref" path="profiles.xml" />
-    <exclude domain="sharedpref" path="xray.xml" />
-    <exclude domain="file" path="logs.log" />
-</full-backup-content>
