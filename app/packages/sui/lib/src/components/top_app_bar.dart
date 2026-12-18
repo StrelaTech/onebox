@@ -8,11 +8,15 @@ class SuiSmallTopAppBar extends StatelessWidget {
   const SuiSmallTopAppBar({
     super.key,
     required this.title,
+    this.titleWidget,
     this.navigationIcon,
     this.actions,
   });
 
   final String title;
+
+  /// Overrides [title] with a custom widget (for example an animated switcher).
+  final Widget? titleWidget;
   final Widget? navigationIcon;
   final Widget? actions;
 
@@ -37,16 +41,17 @@ class SuiSmallTopAppBar extends StatelessWidget {
               ),
               Expanded(
                 child: Center(
-                  child: title.isEmpty
-                      ? const SizedBox.shrink()
-                      : Text(
-                          title,
-                          style: theme.textStyles.headline2.copyWith(
-                            color: colors.onBackground,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                  child: titleWidget ??
+                      (title.isEmpty
+                          ? const SizedBox.shrink()
+                          : Text(
+                              title,
+                              style: theme.textStyles.headline2.copyWith(
+                                color: colors.onBackground,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            )),
                 ),
               ),
               Expanded(
