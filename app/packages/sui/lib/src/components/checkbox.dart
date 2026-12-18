@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../icons.dart';
 import '../theme.dart';
 import '../tokens/tokens.dart';
 
@@ -36,7 +37,7 @@ class SuiCheckbox extends StatelessWidget {
         ),
       ),
       child: value
-          ? Icon(Icons.check, size: 15, color: colors.onPrimary)
+          ? SuiIcon(SuiIcons.check, size: 15, color: colors.onPrimary)
           : null,
     );
 

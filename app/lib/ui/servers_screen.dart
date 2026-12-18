@@ -113,7 +113,7 @@ class _ServersTabState extends State<ServersTab> {
               child: Column(
                 children: [
                   SuiIconTile(
-                    icon: const Icon(Icons.folder_outlined, size: 28),
+                    icon: const SuiIcon(SuiIcons.folder, size: 28),
                     tint: colors.onSurfaceContainerVariant,
                     background: colors.surfaceContainerHigh,
                     size: 60,
@@ -144,7 +144,7 @@ class _ServersTabState extends State<ServersTab> {
                 children: [
                   SuiSectionTitle(
                     text: s.allSubscriptions,
-                    icon: const Icon(Icons.folder_outlined, size: 14),
+                    icon: const SuiIcon(SuiIcons.folder, size: 14),
                   ),
                   SuiBadge(
                     text: s.subscriptionsServersBadge(subs.length, totalServers),
@@ -177,7 +177,7 @@ class _ServersTabState extends State<ServersTab> {
           const SizedBox(height: 16),
           SuiButton(
             onPressed: () => showSubscriptionImportDialog(context, app),
-            leading: const Icon(Icons.add, size: 19),
+            leading: const SuiIcon(SuiIcons.plus, size: 19),
             child: Text(s.addSubscriptionAction, style: context.suiTheme.textStyles.button),
           ),
           const SizedBox(height: 10),
@@ -185,7 +185,7 @@ class _ServersTabState extends State<ServersTab> {
             children: [
               Expanded(
                 child: _SecondaryAction(
-                  icon: Icons.insert_drive_file_outlined,
+                  icon: SuiIcons.file,
                   label: s.fileAction,
                   onTap: _importFile,
                 ),
@@ -193,7 +193,7 @@ class _ServersTabState extends State<ServersTab> {
               const SizedBox(width: 10),
               Expanded(
                 child: _SecondaryAction(
-                  icon: Icons.photo_camera_outlined,
+                  icon: SuiIcons.camera,
                   label: s.galleryQrAction,
                   onTap: _pickQrGallery,
                 ),
@@ -209,7 +209,7 @@ class _ServersTabState extends State<ServersTab> {
 
 class _SecondaryAction extends StatelessWidget {
   const _SecondaryAction({required this.icon, required this.label, required this.onTap});
-  final IconData icon;
+  final String icon;
   final String label;
   final VoidCallback onTap;
 
@@ -227,7 +227,7 @@ class _SecondaryAction extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: colors.primary),
+              SuiIcon(icon, size: 18, color: colors.primary),
               const SizedBox(width: 8),
               Flexible(
                 child: Text(

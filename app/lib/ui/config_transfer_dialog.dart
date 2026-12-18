@@ -267,7 +267,7 @@ class _ConfigTransferDialogState extends State<ConfigTransferDialog> {
               Expanded(
                 child: SuiButton(
                   onPressed: _loading ? null : _importFile,
-                  leading: const Icon(Icons.insert_drive_file_outlined, size: 17),
+                  leading: const SuiIcon(SuiIcons.file, size: 17),
                   child: Text(
                     s.importFromFileAction,
                     maxLines: 1,
@@ -280,7 +280,7 @@ class _ConfigTransferDialogState extends State<ConfigTransferDialog> {
               Expanded(
                 child: SuiButton(
                   onPressed: (_loading || _selected.isEmpty) ? null : _export,
-                  leading: const Icon(Icons.download, size: 17),
+                  leading: const SuiIcon(SuiIcons.download, size: 17),
                   child: Text(
                     s.exportConfigsAction,
                     maxLines: 1,
@@ -316,8 +316,8 @@ class _ConfigItemRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
           child: Row(
             children: [
-              Icon(
-                selected ? Icons.check : Icons.code,
+              SuiIcon(
+                selected ? SuiIcons.check : SuiIcons.code,
                 size: 17,
                 color: selected ? colors.primary : colors.onSurfaceContainerVariant,
               ),

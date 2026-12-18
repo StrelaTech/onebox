@@ -38,37 +38,37 @@ class SettingsTab extends StatelessWidget {
           _SectionCard(
             title: s.appearance,
             subtitle: s.appearanceHint,
-            icon: Icons.wb_sunny_outlined,
+            icon: SuiIcons.sun,
             onTap: onOpenAppearance,
           ),
           _SectionCard(
             title: s.connection,
             subtitle: s.connectionHint,
-            icon: Icons.bolt_outlined,
+            icon: SuiIcons.zap,
             onTap: onOpenConnection,
           ),
           _SectionCard(
             title: s.advanced,
             subtitle: s.advancedHint,
-            icon: Icons.timer_outlined,
+            icon: SuiIcons.timer,
             onTap: onOpenAdvanced,
           ),
           _SectionCard(
             title: s.subscriptionSettings,
             subtitle: s.subscriptionSettingsHint,
-            icon: Icons.folder_outlined,
+            icon: SuiIcons.folder,
             onTap: onOpenSubscriptions,
           ),
           _SectionCard(
             title: s.diagnostics,
             subtitle: s.diagnosticsHint,
-            icon: Icons.terminal,
+            icon: SuiIcons.terminal,
             onTap: onOpenDiagnostics,
           ),
           _SectionCard(
             title: s.about,
             subtitle: s.aboutHint,
-            icon: Icons.info_outline,
+            icon: SuiIcons.info,
             onTap: onOpenAbout,
           ),
           const SizedBox(height: 24),
@@ -88,7 +88,7 @@ class _SectionCard extends StatelessWidget {
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final String icon;
   final VoidCallback onTap;
 
   @override
@@ -105,7 +105,7 @@ class _SectionCard extends StatelessWidget {
             child: Row(
               children: [
                 SuiIconTile(
-                  icon: Icon(icon, size: 19),
+                  icon: SuiIcon(icon, size: 19),
                   tint: colors.primary,
                   background: colors.primaryContainer,
                   size: 38,
@@ -127,7 +127,7 @@ class _SectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.arrow_forward, size: 18, color: colors.onSurfaceContainerVariant),
+                SuiIcon(SuiIcons.arrowRight, size: 18, color: colors.onSurfaceContainerVariant),
               ],
             ),
           ),
@@ -184,7 +184,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   AppDropdownRow(
-                    icon: const Icon(Icons.wb_sunny_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.sun, size: 19),
                     title: s.themeTitle,
                     subtitle: s.settingsHint,
                     selectedLabel: themeOptions
@@ -202,7 +202,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(startIndent: 18),
                   AppDropdownRow(
-                    icon: const Icon(Icons.format_size, size: 19),
+                    icon: const SuiIcon(SuiIcons.resize, size: 19),
                     title: s.textSize,
                     subtitle: s.textSizeHint,
                     selectedLabel: textSizes
@@ -220,7 +220,7 @@ class AppearanceSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(startIndent: 18),
                   AppDropdownRow(
-                    icon: const Icon(Icons.chat_bubble_outline, size: 19),
+                    icon: const SuiIcon(SuiIcons.chat, size: 19),
                     title: s.language,
                     subtitle: s.languageHint,
                     selectedLabel: languageOptions
@@ -286,7 +286,7 @@ class ConnectionSettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   AppDropdownRow(
-                    icon: const Icon(Icons.bolt_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.zap, size: 19),
                     title: s.connectionMode,
                     subtitle: s.connectionModeHint,
                     selectedLabel: modeOptions
@@ -304,7 +304,7 @@ class ConnectionSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(startIndent: 18),
                   ToggleRow(
-                    icon: const Icon(Icons.shield_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.shield, size: 19),
                     title: s.blockAds,
                     subtitle: s.blockAdsHint,
                     checked: st.blockAds,
@@ -312,7 +312,7 @@ class ConnectionSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(),
                   ToggleRow(
-                    icon: const Icon(Icons.power_settings_new, size: 19),
+                    icon: const SuiIcon(SuiIcons.power, size: 19),
                     title: s.autoConnect,
                     subtitle: s.autoConnectHint,
                     checked: st.autoConnect,
@@ -320,7 +320,7 @@ class ConnectionSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(),
                   ToggleRow(
-                    icon: const Icon(Icons.smartphone, size: 19),
+                    icon: const SuiIcon(SuiIcons.smartphone, size: 19),
                     title: s.autoConnectOnBoot,
                     subtitle: s.autoConnectOnBootHint,
                     checked: st.autoConnectOnBoot,
@@ -328,7 +328,7 @@ class ConnectionSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(),
                   ToggleRow(
-                    icon: const Icon(Icons.shield_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.shield, size: 19),
                     title: s.killSwitch,
                     subtitle: s.killSwitchHint,
                     checked: st.killSwitch,
@@ -336,14 +336,14 @@ class ConnectionSettingsScreen extends StatelessWidget {
                   ),
                   const SettingsDivider(),
                   ActionRow(
-                    icon: const Icon(Icons.wifi, size: 19),
+                    icon: const SuiIcon(SuiIcons.wifi, size: 19),
                     title: s.network,
                     subtitle: s.networkHint,
                     onTap: onOpenNetwork,
                   ),
                   const SettingsDivider(),
                   ActionRow(
-                    icon: const Icon(Icons.speed, size: 19),
+                    icon: const SuiIcon(SuiIcons.gauge, size: 19),
                     title: s.settingsPing,
                     subtitle: s.settingsPingHint,
                     onTap: onOpenPing,
@@ -422,21 +422,21 @@ class _DiagnosticsSettingsScreenState extends State<DiagnosticsSettingsScreen> {
             child: Column(
               children: [
                 ActionRow(
-                  icon: const Icon(Icons.visibility_outlined, size: 19),
+                  icon: const SuiIcon(SuiIcons.eye, size: 19),
                   title: s.viewLogs,
                   subtitle: s.viewLogsHint,
                   onTap: widget.onOpenLogs,
                 ),
                 const SettingsDivider(),
                 ActionRow(
-                  icon: const Icon(Icons.upload_outlined, size: 19),
+                  icon: const SuiIcon(SuiIcons.upload, size: 19),
                   title: s.importLogs,
                   subtitle: s.importLogsHint,
                   onTap: widget.onShareLogs,
                 ),
                 const SettingsDivider(),
                 ActionRow(
-                  icon: const Icon(Icons.delete_outline, size: 19),
+                  icon: const SuiIcon(SuiIcons.trash, size: 19),
                   title: s.clearLogs,
                   subtitle: s.clearLogsHint,
                   tint: colors.error,
@@ -537,13 +537,13 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
               child: Column(
                 children: [
                   InfoRow(
-                    icon: const Icon(Icons.info_outline, size: 19),
+                    icon: const SuiIcon(SuiIcons.info, size: 19),
                     title: s.appVersion,
                     value: _appVersion,
                   ),
                   const SettingsDivider(),
                   InfoRow(
-                    icon: const Icon(Icons.terminal, size: 19),
+                    icon: const SuiIcon(SuiIcons.terminal, size: 19),
                     title: s.coreVersion,
                     value: widget.app.appInfo.coreVersion.isEmpty
                         ? '—'
@@ -551,28 +551,28 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                   ),
                   const SettingsDivider(),
                   ActionRow(
-                    icon: const Icon(Icons.bolt_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.zap, size: 19),
                     title: s.githubProject,
                     subtitle: s.githubProjectHint,
                     onTap: () => _openUrl('https://github.com/StrelaTech/onebox'),
                   ),
                   const SettingsDivider(),
                   ActionRow(
-                    icon: const Icon(Icons.chat_bubble_outline, size: 19),
+                    icon: const SuiIcon(SuiIcons.chat, size: 19),
                     title: s.telegramChannel,
                     subtitle: s.telegramChannelHint,
                     onTap: () => _openUrl('https://t.me/StrelaTech'),
                   ),
                   const SettingsDivider(),
                   ActionRow(
-                    icon: const Icon(Icons.insert_drive_file_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.file, size: 19),
                     title: s.licensesTitle,
                     subtitle: s.licensesHint,
                     onTap: widget.onOpenLicenses,
                   ),
                   const SettingsDivider(),
                   ActionRow(
-                    icon: const Icon(Icons.refresh, size: 19),
+                    icon: const SuiIcon(SuiIcons.refresh, size: 19),
                     title: s.resetSettings,
                     subtitle: s.resetSettingsHint,
                     tint: colors.error,
@@ -718,7 +718,7 @@ class _LogsScreenState extends State<LogsScreen> {
               padding: const EdgeInsets.only(left: 8),
               child: SuiIconButton(
                 onPressed: widget.onClose,
-                icon: const Icon(Icons.close, size: 20),
+                icon: const SuiIcon(SuiIcons.close, size: 20),
               ),
             ),
             actions: SuiIconButton(
@@ -726,7 +726,7 @@ class _LogsScreenState extends State<LogsScreen> {
                 await widget.app.clearLogs();
                 await _load();
               },
-              icon: Icon(Icons.delete_outline, size: 20, color: colors.onSurfaceContainer),
+              icon: SuiIcon(SuiIcons.trash, size: 20, color: colors.onSurfaceContainer),
             ),
           ),
           Padding(
@@ -737,7 +737,7 @@ class _LogsScreenState extends State<LogsScreen> {
               onChanged: (v) => setState(() => _query = v),
               leading: Padding(
                 padding: const EdgeInsets.only(left: 12),
-                child: Icon(Icons.search, size: 20, color: colors.onSurfaceContainerVariant),
+                child: SuiIcon(SuiIcons.search, size: 20, color: colors.onSurfaceContainerVariant),
               ),
               trailing: _query.isEmpty
                   ? null
@@ -746,7 +746,7 @@ class _LogsScreenState extends State<LogsScreen> {
                         _search.clear();
                         setState(() => _query = '');
                       },
-                      icon: Icon(Icons.close, size: 20, color: colors.onSurfaceContainerVariant),
+                      icon: SuiIcon(SuiIcons.close, size: 20, color: colors.onSurfaceContainerVariant),
                     ),
             ),
           ),
@@ -842,8 +842,7 @@ class _LogsScreenState extends State<LogsScreen> {
                           },
                           child: Padding(
                             padding: const EdgeInsets.all(10),
-                            child: Icon(
-                              Icons.keyboard_arrow_down,
+                            child: SuiIcon(SuiIcons.arrowDown,
                               size: 20,
                               color: colors.onSurfaceContainer,
                             ),

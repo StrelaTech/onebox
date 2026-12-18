@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../icons.dart';
 import '../theme.dart';
 import '../tokens/tokens.dart';
 import 'misc.dart';
@@ -62,7 +63,7 @@ class SuiDropdownRow extends StatelessWidget {
                   ),
                 ),
                 if (options[i].label == selectedLabel)
-                  Icon(Icons.check, size: 18, color: colors.primary),
+                  SuiIcon(SuiIcons.check, size: 18, color: colors.primary),
               ],
             ),
           ),
@@ -114,8 +115,8 @@ class SuiDropdownRow extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.only(left: 6),
-              child: Icon(
-                Icons.keyboard_arrow_down,
+              child: SuiIcon(
+                SuiIcons.arrowDown,
                 size: 18,
                 color: colors.onSurfaceContainerVariant,
               ),

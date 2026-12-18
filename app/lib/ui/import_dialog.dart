@@ -151,12 +151,12 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
               enabled: !_loading,
               leading: Padding(
                 padding: const EdgeInsets.only(left: 12),
-                child: Icon(Icons.link, size: 20, color: colors.onSurfaceContainerVariant),
+                child: SuiIcon(SuiIcons.link, size: 20, color: colors.onSurfaceContainerVariant),
               ),
               trailing: IconButton(
                 onPressed: _loading ? null : _paste,
                 tooltip: s.pasteFromClipboard,
-                icon: Icon(Icons.content_paste, size: 20, color: colors.onSurfaceContainerVariant),
+                icon: SuiIcon(SuiIcons.file, size: 20, color: colors.onSurfaceContainerVariant),
               ),
               onChanged: (_) {
                 if (_message != null) setState(() => _message = null);
@@ -167,7 +167,7 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
               children: [
                 Expanded(
                   child: _DialogAction(
-                    icon: Icons.qr_code_scanner,
+                    icon: SuiIcons.camera,
                     label: s.scanQrAction,
                     enabled: !_loading,
                     onTap: _scan,
@@ -176,7 +176,7 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: _DialogAction(
-                    icon: Icons.content_paste,
+                    icon: SuiIcons.file,
                     label: s.pasteAction,
                     enabled: !_loading,
                     onTap: _paste,
@@ -221,7 +221,7 @@ class _DialogAction extends StatelessWidget {
     required this.enabled,
     required this.onTap,
   });
-  final IconData icon;
+  final String icon;
   final String label;
   final bool enabled;
   final VoidCallback onTap;
@@ -239,7 +239,7 @@ class _DialogAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Icon(icon, size: 18, color: enabled ? colors.primary : colors.onSurfaceContainerVariant),
+              SuiIcon(icon, size: 18, color: enabled ? colors.primary : colors.onSurfaceContainerVariant),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -399,7 +399,7 @@ class _SubscriptionShareDialogState extends State<SubscriptionShareDialog> {
             const SizedBox(height: 12),
             SuiButton(
               onPressed: _loading ? null : _scan,
-              leading: const Icon(Icons.qr_code_scanner, size: 18),
+              leading: const SuiIcon(SuiIcons.camera, size: 18),
               child: Text(s.shareScanAction, style: context.suiTheme.textStyles.button),
             ),
             if (_loading) ...[

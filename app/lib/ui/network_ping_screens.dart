@@ -40,11 +40,11 @@ class AdvancedSettingsScreen extends StatelessWidget {
           ),
           SettingsSection(
             title: s.advancedConnections,
-            icon: const Icon(Icons.timer_outlined, size: 14),
+            icon: const SuiIcon(SuiIcons.timer, size: 14),
             child: Column(
               children: [
                 TextFieldRow(
-                  icon: const Icon(Icons.timer_outlined, size: 19),
+                  icon: const SuiIcon(SuiIcons.timer, size: 19),
                   title: s.idleTimeout,
                   subtitle: s.idleTimeoutHint,
                   value: '${net.idleTimeoutSec}',
@@ -65,7 +65,7 @@ class AdvancedSettingsScreen extends StatelessWidget {
                   },
                 ),
                 TextFieldRow(
-                  icon: const Icon(Icons.speed, size: 19),
+                  icon: const SuiIcon(SuiIcons.gauge, size: 19),
                   title: s.maxTcpConnections,
                   subtitle: s.maxTcpConnectionsHint,
                   value: '${net.mux.concurrency}',
@@ -90,7 +90,7 @@ class AdvancedSettingsScreen extends StatelessWidget {
                   },
                 ),
                 TextFieldRow(
-                  icon: const Icon(Icons.speed, size: 19),
+                  icon: const SuiIcon(SuiIcons.gauge, size: 19),
                   title: s.maxUdpConnections,
                   subtitle: s.maxUdpConnectionsHint,
                   value: '${net.mux.xudpConcurrency}',
@@ -119,9 +119,9 @@ class AdvancedSettingsScreen extends StatelessWidget {
           ),
           SettingsSection(
             title: s.logsStorage,
-            icon: const Icon(Icons.storage, size: 14),
+            icon: const SuiIcon(SuiIcons.database, size: 14),
             child: AppDropdownRow(
-              icon: const Icon(Icons.schedule, size: 19),
+              icon: const SuiIcon(SuiIcons.clock, size: 19),
               title: s.logRetention,
               subtitle: s.logRetentionHint,
               selectedLabel: retentionOptions
@@ -140,9 +140,9 @@ class AdvancedSettingsScreen extends StatelessWidget {
           ),
           SettingsSection(
             title: s.excludedRoutes,
-            icon: const Icon(Icons.map_outlined, size: 14),
+            icon: const SuiIcon(SuiIcons.mapPin, size: 14),
             child: TextFieldRow(
-              icon: const Icon(Icons.map_outlined, size: 19),
+              icon: const SuiIcon(SuiIcons.mapPin, size: 19),
               title: s.excludedRoutes,
               subtitle: s.excludedRoutesHint,
               placeholder: s.excludedRoutesPlaceholder,
@@ -196,9 +196,9 @@ class NetworkSettingsScreen extends StatelessWidget {
         children: [
           SettingsSection(
             title: s.mtu,
-            icon: const Icon(Icons.wifi, size: 14),
+            icon: const SuiIcon(SuiIcons.wifi, size: 14),
             child: TextFieldRow(
-              icon: const Icon(Icons.wifi, size: 19),
+              icon: const SuiIcon(SuiIcons.wifi, size: 19),
               title: s.mtu,
               subtitle: s.mtuHint,
               value: '${net.mtu}',
@@ -211,9 +211,9 @@ class NetworkSettingsScreen extends StatelessWidget {
           ),
           SettingsSection(
             title: s.ipType,
-            icon: const Icon(Icons.public, size: 14),
+            icon: const SuiIcon(SuiIcons.globe, size: 14),
             child: AppDropdownRow(
-              icon: const Icon(Icons.public, size: 19),
+              icon: const SuiIcon(SuiIcons.globe, size: 19),
               title: s.ipType,
               subtitle: s.ipTypeHint,
               selectedLabel: ipOptions
@@ -229,11 +229,11 @@ class NetworkSettingsScreen extends StatelessWidget {
           ),
           SettingsSection(
             title: s.fragmentation,
-            icon: const Icon(Icons.layers_outlined, size: 14),
+            icon: const SuiIcon(SuiIcons.database, size: 14),
             child: Column(
               children: [
                 ToggleRow(
-                  icon: const Icon(Icons.layers_outlined, size: 19),
+                  icon: const SuiIcon(SuiIcons.database, size: 19),
                   title: s.fragmentation,
                   subtitle: s.fragmentationHint,
                   checked: net.fragment.enabled,
@@ -249,7 +249,7 @@ class NetworkSettingsScreen extends StatelessWidget {
                 ),
                 if (net.fragment.enabled) ...[
                   TextFieldRow(
-                    icon: const Icon(Icons.edit_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.edit, size: 19),
                     title: s.fragmentPackets,
                     subtitle: s.fragmentPacketsHint,
                     value: net.fragment.packets,
@@ -264,7 +264,7 @@ class NetworkSettingsScreen extends StatelessWidget {
                         )),
                   ),
                   TextFieldRow(
-                    icon: const Icon(Icons.edit_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.edit, size: 19),
                     title: s.fragmentLength,
                     subtitle: s.fragmentLengthHint,
                     value: net.fragment.length,
@@ -279,7 +279,7 @@ class NetworkSettingsScreen extends StatelessWidget {
                         )),
                   ),
                   TextFieldRow(
-                    icon: const Icon(Icons.edit_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.edit, size: 19),
                     title: s.fragmentInterval,
                     subtitle: s.fragmentIntervalHint,
                     value: net.fragment.interval,
@@ -299,9 +299,9 @@ class NetworkSettingsScreen extends StatelessWidget {
           ),
           SettingsSection(
             title: s.mux,
-            icon: const Icon(Icons.layers_outlined, size: 14),
+            icon: const SuiIcon(SuiIcons.database, size: 14),
             child: ToggleRow(
-              icon: const Icon(Icons.layers_outlined, size: 19),
+              icon: const SuiIcon(SuiIcons.database, size: 19),
               title: s.mux,
               subtitle: s.muxHint,
               checked: net.mux.enabled,
@@ -413,9 +413,9 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
         children: [
           SettingsSection(
             title: s.pingMethod,
-            icon: const Icon(Icons.send_outlined, size: 14),
+            icon: const SuiIcon(SuiIcons.send, size: 14),
             child: AppDropdownRow(
-              icon: const Icon(Icons.send_outlined, size: 19),
+              icon: const SuiIcon(SuiIcons.send, size: 19),
               title: s.pingMethod,
               selectedLabel: methodOptions
                       .where((o) => o.$1 == st.pingMethod)
@@ -433,9 +433,9 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
           ),
           SettingsSection(
             title: s.pingTimeout,
-            icon: const Icon(Icons.schedule, size: 14),
+            icon: const SuiIcon(SuiIcons.clock, size: 14),
             child: AppDropdownRow(
-              icon: const Icon(Icons.schedule, size: 19),
+              icon: const SuiIcon(SuiIcons.clock, size: 19),
               title: s.pingTimeout,
               subtitle: s.pingTimeoutHint,
               selectedLabel: timeoutLabel(st.pingTimeoutMs),
@@ -450,12 +450,12 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
           ),
           SettingsSection(
             title: s.pingUrlTest,
-            icon: const Icon(Icons.link, size: 14),
+            icon: const SuiIcon(SuiIcons.link, size: 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppDropdownRow(
-                  icon: const Icon(Icons.link, size: 19),
+                  icon: const SuiIcon(SuiIcons.link, size: 19),
                   title: s.pingUrlTest,
                   subtitle: s.pingUrlTestHint,
                   selectedLabel: selectedPresetLabel,
@@ -483,7 +483,7 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                     child: Row(
                       children: [
                         SuiIconTile(
-                          icon: const Icon(Icons.edit_outlined, size: 19),
+                          icon: const SuiIcon(SuiIcons.edit, size: 19),
                           tint: colors.onSurfaceContainerVariant,
                           background: colors.surfaceContainerHigh,
                           size: 38,

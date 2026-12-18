@@ -23,6 +23,7 @@ dependencies:
   mobile_scanner: ^7.0.1
   flutter_localizations:
     sdk: flutter
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:

@@ -14,6 +14,7 @@ export 'src/components/switch.dart';
 export 'src/components/text.dart';
 export 'src/components/text_field.dart';
 export 'src/components/top_app_bar.dart';
+export 'src/icons.dart';
 export 'src/theme.dart';
 export 'src/tokens/generated_tokens.dart';
 export 'src/tokens/tokens.dart';

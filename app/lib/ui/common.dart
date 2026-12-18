@@ -48,7 +48,7 @@ class SettingsScaffold extends StatelessWidget {
               padding: const EdgeInsets.only(left: 8),
               child: SuiIconButton(
                 onPressed: onClose,
-                icon: const Icon(Icons.arrow_back, size: 20),
+                icon: const SuiIcon(SuiIcons.arrowLeft, size: 20),
               ),
             ),
             actions: actions,
@@ -220,7 +220,7 @@ class ActionRow extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (showArrow)
-              Icon(Icons.arrow_forward, size: 18, color: colors.onSurfaceContainerVariant),
+              SuiIcon(SuiIcons.arrowRight, size: 18, color: colors.onSurfaceContainerVariant),
           ],
         ),
       ),
@@ -390,7 +390,7 @@ class NoticeBar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 child: Row(
                   children: [
-                    Icon(Icons.check, size: 14, color: colors.primary),
+                    SuiIcon(SuiIcons.check, size: 14, color: colors.primary),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(

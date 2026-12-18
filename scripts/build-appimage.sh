@@ -10,7 +10,7 @@ TOOLS="$ROOT/build/tools"
 APPDIR="$ROOT/build/appimage/OneBox.AppDir"
 BUNDLE="$ROOT/app/build/linux/x64/release/bundle"
 OUT="$ROOT/dist/OneBox-${VERSION}-x86_64.AppImage"
-ICON_SRC="$ROOT/app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png"
+ICON_SRC="$ROOT/scripts/ic_launcher.png"
 APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
 
 echo "[1/4] Flutter Linux release"

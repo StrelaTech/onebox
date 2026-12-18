@@ -81,9 +81,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
               children: [
                 SettingsSection(
                   title: s.serverSort,
-                  icon: const Icon(Icons.sort, size: 15),
+                  icon: const SuiIcon(SuiIcons.filter, size: 15),
                   child: AppDropdownRow(
-                    icon: const Icon(Icons.sort, size: 19),
+                    icon: const SuiIcon(SuiIcons.filter, size: 19),
                     title: s.serverSort,
                     subtitle: s.serverSortHint,
                     selectedLabel: sortOptions
@@ -102,9 +102,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                 ),
                 SettingsSection(
                   title: s.updateInterval,
-                  icon: const Icon(Icons.schedule, size: 15),
+                  icon: const SuiIcon(SuiIcons.clock, size: 15),
                   child: AppDropdownRow(
-                    icon: const Icon(Icons.schedule, size: 19),
+                    icon: const SuiIcon(SuiIcons.clock, size: 19),
                     title: s.updateInterval,
                     subtitle: s.updateIntervalHint,
                     selectedLabel: intervalOptions
@@ -123,7 +123,7 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                 ),
                 SettingsSection(
                   title: s.userAgent,
-                  icon: const Icon(Icons.link, size: 15),
+                  icon: const SuiIcon(SuiIcons.link, size: 15),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
                     child: Column(
@@ -132,7 +132,7 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                         Row(
                           children: [
                             SuiIconTile(
-                              icon: const Icon(Icons.link, size: 19),
+                              icon: const SuiIcon(SuiIcons.link, size: 19),
                               tint: colors.primary,
                               background: colors.primaryContainer,
                               size: 38,
@@ -182,9 +182,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                 ),
                 SettingsSection(
                   title: s.importConfigs,
-                  icon: const Icon(Icons.description_outlined, size: 15),
+                  icon: const SuiIcon(SuiIcons.file, size: 15),
                   child: ActionRow(
-                    icon: const Icon(Icons.description_outlined, size: 19),
+                    icon: const SuiIcon(SuiIcons.file, size: 19),
                     title: s.importConfigs,
                     subtitle: s.importConfigsHint,
                     onTap: _showTransfer,
@@ -192,9 +192,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                 ),
                 SettingsSection(
                   title: s.shareSubscriptions,
-                  icon: const Icon(Icons.ios_share, size: 15),
+                  icon: const SuiIcon(SuiIcons.share, size: 15),
                   child: ActionRow(
-                    icon: const Icon(Icons.ios_share, size: 19),
+                    icon: const SuiIcon(SuiIcons.share, size: 19),
                     title: s.shareSubscriptions,
                     subtitle: s.shareSubscriptionsHint,
                     onTap: _showShare,

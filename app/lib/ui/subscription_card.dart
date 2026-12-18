@@ -97,8 +97,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
                           turns: _expanded ? 0.5 : 0,
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutBack,
-                          child: Icon(
-                            Icons.keyboard_arrow_down,
+                          child: SuiIcon(SuiIcons.arrowDown,
                             size: 16,
                             color: colors.onSurfaceContainerVariant,
                           ),
@@ -143,14 +142,13 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
                             tooltip: s.refreshSubscription,
                             icon: widget.refreshing
                                 ? const SuiCircularProgressIndicator(size: 18, strokeWidth: 1.8)
-                                : Icon(Icons.refresh, size: 20, color: colors.primary),
+                                : SuiIcon(SuiIcons.refresh, size: 20, color: colors.primary),
                           ),
                         if (widget.onDeleteSubscription != null)
                           SuiIconButton(
                             onPressed: widget.onDeleteSubscription,
                             tooltip: s.deleteSubscription(sub.title),
-                            icon: Icon(
-                              Icons.delete_outline,
+                            icon: SuiIcon(SuiIcons.trash,
                               size: 20,
                               color: colors.onSurfaceContainerVariant,
                             ),
@@ -263,7 +261,7 @@ class _PingAllButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: inProgress
                 ? const SuiCircularProgressIndicator(size: 14, strokeWidth: 1.8)
-                : Icon(Icons.show_chart, size: 16, color: colors.primary),
+                : SuiIcon(SuiIcons.activity, size: 16, color: colors.primary),
           ),
         ),
       ),

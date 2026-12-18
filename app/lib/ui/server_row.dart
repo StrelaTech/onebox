@@ -57,7 +57,7 @@ class ServerRow extends StatelessWidget {
                       child: SizedBox(
                         width: 30,
                         height: 30,
-                        child: Icon(Icons.edit, size: 16, color: colors.primary),
+                        child: SuiIcon(SuiIcons.edit, size: 16, color: colors.primary),
                       ),
                     ),
                   ),
@@ -76,7 +76,7 @@ class ServerRow extends StatelessWidget {
                   )
                 else
                   SuiIconTile(
-                    icon: Icon(selected ? Icons.check : Icons.public, size: 19),
+                    icon: SuiIcon(selected ? SuiIcons.check : SuiIcons.globe, size: 19),
                     tint: selected ? colors.primary : colors.onSurfaceVariantSummary,
                     background: selected ? colors.primaryContainer : colors.surfaceContainerHigh,
                     size: 38,
@@ -121,8 +121,7 @@ class ServerRow extends StatelessWidget {
                   const SizedBox(width: 2),
                   SuiIconButton(
                     onPressed: onDelete,
-                    icon: Icon(
-                      Icons.delete_outline,
+                    icon: SuiIcon(SuiIcons.trash,
                       size: 20,
                       color: colors.onSurfaceContainerVariant,
                       semanticLabel: s.deleteServer(server.name),
@@ -153,7 +152,7 @@ class PingControl extends StatelessWidget {
     if (p == null) {
       content = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
-        child: Icon(Icons.show_chart, size: 14, color: colors.onSurfaceVariantSummary),
+        child: SuiIcon(SuiIcons.activity, size: 14, color: colors.onSurfaceVariantSummary),
       );
     } else if (inProgress) {
       content = Padding(
@@ -181,7 +180,7 @@ class PingControl extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.close, size: 14, color: colors.error),
+            SuiIcon(SuiIcons.close, size: 14, color: colors.error),
             const SizedBox(width: 5),
             Text(s.pingFailed, style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.error)),
           ],

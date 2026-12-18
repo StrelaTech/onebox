@@ -28,13 +28,13 @@ class ConnectScreen extends StatelessWidget {
               Expanded(
                 child: SuiSectionTitle(
                   text: s.subscriptionServers,
-                  icon: const Icon(Icons.public, size: 14),
+                  icon: const SuiIcon(SuiIcons.globe, size: 14),
                 ),
               ),
               SuiIconButton(
                 onPressed: () => _openSubscriptions(context),
                 tooltip: s.chooseSubscription,
-                icon: Icon(Icons.folder_outlined, size: 22, color: context.suiColors.primary),
+                icon: SuiIcon(SuiIcons.folder, size: 22, color: context.suiColors.primary),
               ),
             ],
           ),
@@ -144,7 +144,7 @@ class ConnectHero extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
-                    child: Icon(Icons.warning_amber_rounded, size: 14, color: colors.error),
+                    child: SuiIcon(SuiIcons.alert, size: 14, color: colors.error),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -287,8 +287,8 @@ class _BigConnectButtonState extends State<_BigConnectButton> with SingleTickerP
                         trackColor: Colors.transparent,
                       )
                     else
-                      Icon(
-                        status.running ? Icons.pause : Icons.play_arrow,
+                      SuiIcon(
+                        status.running ? SuiIcons.pause : SuiIcons.play,
                         size: 38,
                         color: contentColor,
                       ),
@@ -362,19 +362,19 @@ class _ConnectionStatsState extends State<_ConnectionStats> {
       child: Row(
         children: [
           _StatItem(
-            icon: Icons.timer_outlined,
+            icon: SuiIcons.timer,
             label: s.connectionTimeLabel,
             value: _formatDuration(elapsed),
             tint: colors.primary,
           ),
           _StatItem(
-            icon: Icons.upload_outlined,
+            icon: SuiIcons.upload,
             label: s.trafficSentLabel,
             value: s.formatBytes(traffic.tx),
             tint: colors.primary,
           ),
           _StatItem(
-            icon: Icons.download_outlined,
+            icon: SuiIcons.download,
             label: s.trafficReceivedLabel,
             value: s.formatBytes(traffic.rx),
             tint: colors.primary,
@@ -387,7 +387,7 @@ class _ConnectionStatsState extends State<_ConnectionStats> {
 
 class _StatItem extends StatelessWidget {
   const _StatItem({required this.icon, required this.label, required this.value, required this.tint});
-  final IconData icon;
+  final String icon;
   final String label;
   final String value;
   final Color tint;
@@ -402,7 +402,7 @@ class _StatItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: tint),
+              SuiIcon(icon, size: 13, color: tint),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -452,7 +452,7 @@ class _NoSubscriptionCard extends StatelessWidget {
         children: [
           Center(
             child: SuiIconTile(
-              icon: Icon(hasSubscriptions ? Icons.code : Icons.folder_outlined, size: 26),
+              icon: SuiIcon(hasSubscriptions ? SuiIcons.code : SuiIcons.folder, size: 26),
               tint: hasSubscriptions ? colors.primary : colors.onSurfaceContainerVariant,
               background: hasSubscriptions
                   ? colors.primaryContainer
@@ -481,7 +481,7 @@ class _NoSubscriptionCard extends StatelessWidget {
           const SizedBox(height: 18),
           SuiButton(
             onPressed: onOpenSubscriptions,
-            leading: Icon(hasSubscriptions ? Icons.folder_outlined : Icons.add, size: 19),
+            leading: SuiIcon(hasSubscriptions ? SuiIcons.folder : SuiIcons.plus, size: 19),
             child: Text(
               hasSubscriptions ? s.chooseSubscription : s.importAction,
               style: context.suiTheme.textStyles.button,
