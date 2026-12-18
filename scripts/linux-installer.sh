@@ -7,7 +7,7 @@
 set -euo pipefail
 
 APP_NAME="OneBox"
-VERSION="26.1.1"
+VERSION="26.1.2"
 
 if [ "$(id -u)" -eq 0 ]; then
     PREFIX="/opt/onebox"

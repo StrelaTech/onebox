@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-26.1.1}"
+VERSION="${VERSION:-26.1.2}"
 WORK="$ROOT/build/windows-setup"
 STUB="$WORK/setup-stub.exe"
 ZIP="$ROOT/dist/OneBox-windows-x64.zip"

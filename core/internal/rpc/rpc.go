@@ -10,7 +10,7 @@ import (
 	"onebox/core/internal/service"
 )
 
-const AppVersion = "26.1.1"
+const AppVersion = "26.1.2"
 
 // Dispatcher maps RPC method names to service operations.
 type Dispatcher struct {

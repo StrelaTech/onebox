@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-26.1.1}"
+VERSION="${VERSION:-26.1.2}"
 APPIMAGE_APPDIR="$ROOT/build/appimage/OneBox.AppDir"
 APP="$APPIMAGE_APPDIR/usr/onebox"
 ICON="$APPIMAGE_APPDIR/onebox.png"
