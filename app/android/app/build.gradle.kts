@@ -7,6 +7,7 @@ plugins {
 }
 
 val goCoreDir = layout.projectDirectory.dir("../../../core").asFile
+val goXrayDir = layout.projectDirectory.dir("../../../xray").asFile
 val goAbis = mapOf(
     "arm64-v8a" to ("arm64" to "aarch64-linux-android21-clang"),
     "armeabi-v7a" to ("arm" to "armv7a-linux-androideabi21-clang"),
@@ -14,10 +15,13 @@ val goAbis = mapOf(
 )
 
 val buildGoCore = tasks.register("buildGoCore") {
-    val outDir = layout.buildDirectory.dir("generated/jniLibs")
+    val outDir = layout.buildDirectory.dir("generated/goJniLibs")
     inputs.files(fileTree(goCoreDir) {
-        include("**/*.go", "go.mod", "go.sum")
+        include("**/*.go", "**/*.c", "go.mod", "go.sum")
         exclude("**/build/**")
+    })
+    inputs.files(fileTree(goXrayDir) {
+        include("**/*.go", "go.mod", "go.sum")
     })
     outputs.dir(outDir)
     doLast {
@@ -35,30 +39,54 @@ val buildGoCore = tasks.register("buildGoCore") {
             val (goarch, ccName) = pair
             val abiDir = File(out, abi)
             abiDir.mkdirs()
-            val dest = File(abiDir, "libonebox_core.so")
             val cc = File(ndkBin, ccName)
             if (!cc.exists()) {
                 throw GradleException("NDK clang not found: ${cc.absolutePath}")
             }
-            val pb = ProcessBuilder(
+
+            val coreDest = File(abiDir, "libonebox_core.so")
+            val pbCore = ProcessBuilder(
+                goBin,
+                "build",
+                "-buildmode=c-shared",
+                "-trimpath",
+                "-ldflags=-checklinkname=0 -s -w",
+                "-o",
+                coreDest.absolutePath,
+                "./cmd/onebox-ffi",
+            )
+            pbCore.directory(goCoreDir)
+            pbCore.environment()["GOOS"] = "android"
+            pbCore.environment()["GOARCH"] = goarch
+            pbCore.environment()["CGO_ENABLED"] = "1"
+            pbCore.environment()["CC"] = cc.absolutePath
+            pbCore.inheritIO()
+            val coreCode = pbCore.start().waitFor()
+            if (coreCode != 0) {
+                throw GradleException("go build core failed for $abi (GOARCH=$goarch), exit=$coreCode")
+            }
+            val header = File(abiDir, "libonebox_core.h")
+            if (header.exists()) header.delete()
+
+            val xrayDest = File(abiDir, "libonebox_xray.so")
+            val pbXray = ProcessBuilder(
                 goBin,
                 "build",
                 "-trimpath",
                 "-ldflags=-checklinkname=0 -s -w",
                 "-o",
-                dest.absolutePath,
-                "./cmd/onebox-core",
+                xrayDest.absolutePath,
+                "github.com/xtls/xray-core/main",
             )
-            pb.directory(goCoreDir)
-            pb.environment()["GOOS"] = "android"
-            pb.environment()["GOARCH"] = goarch
-            // Go requires external linking for some Android targets; use the NDK clang.
-            pb.environment()["CGO_ENABLED"] = "1"
-            pb.environment()["CC"] = cc.absolutePath
-            pb.inheritIO()
-            val code = pb.start().waitFor()
-            if (code != 0) {
-                throw GradleException("go build failed for $abi (GOARCH=$goarch), exit=$code")
+            pbXray.directory(goXrayDir)
+            pbXray.environment()["GOOS"] = "android"
+            pbXray.environment()["GOARCH"] = goarch
+            pbXray.environment()["CGO_ENABLED"] = "1"
+            pbXray.environment()["CC"] = cc.absolutePath
+            pbXray.inheritIO()
+            val xrayCode = pbXray.start().waitFor()
+            if (xrayCode != 0) {
+                throw GradleException("go build xray failed for $abi (GOARCH=$goarch), exit=$xrayCode")
             }
         }
     }
@@ -82,7 +110,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            jniLibs.srcDir(layout.buildDirectory.dir("generated/jniLibs").get().asFile)
+            jniLibs.srcDir(layout.buildDirectory.dir("generated/goJniLibs").get().asFile)
         }
     }
 
@@ -129,8 +157,8 @@ android {
 
     packaging {
         jniLibs {
-            // Go-ядро запускается как исполняемый файл из nativeLibraryDir,
-            // поэтому библиотеки должны распаковываться при установке.
+            // libonebox_core.so и libonebox_xray.so загружаются/исполняются из
+            // nativeLibraryDir, поэтому библиотеки должны распаковываться при установке.
             useLegacyPackaging = true
         }
     }

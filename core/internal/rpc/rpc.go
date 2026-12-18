@@ -1,22 +1,34 @@
-package server
+// Package rpc implements the JSON-RPC method dispatcher over the service.
+package rpc
 
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"runtime"
 
 	"onebox/core/internal/model"
+	"onebox/core/internal/service"
 )
 
-func (s *Server) call(method string, raw json.RawMessage) (any, error) {
-	svc := s.svc
+const AppVersion = "26.1.1"
+
+// Dispatcher maps RPC method names to service operations.
+type Dispatcher struct {
+	svc *service.Service
+}
+
+// New creates a dispatcher for svc.
+func New(svc *service.Service) *Dispatcher {
+	return &Dispatcher{svc: svc}
+}
+
+// Call invokes method with raw JSON params and returns the result.
+func (d *Dispatcher) Call(method string, raw json.RawMessage) (any, error) {
+	svc := d.svc
 	switch method {
 	case "app.info":
-		dir, _ := os.Getwd()
-		_ = dir
 		return map[string]any{
-			"version":     appVersion,
+			"version":     AppVersion,
 			"coreVersion": svc.Engine.Version(),
 			"platform":    runtime.GOOS,
 			"arch":        runtime.GOARCH,
@@ -213,4 +225,11 @@ func (s *Server) call(method string, raw json.RawMessage) (any, error) {
 		return map[string]any{"ok": true}, nil
 	}
 	return nil, fmt.Errorf("unknown method %q", method)
+}
+
+func decodeParams(params json.RawMessage, dst any) error {
+	if len(params) == 0 || string(params) == "null" {
+		return nil
+	}
+	return json.Unmarshal(params, dst)
 }

@@ -14,10 +14,9 @@ import (
 	"strings"
 	"time"
 
-	xnet "github.com/xtls/xray-core/common/net"
-	"github.com/xtls/xray-core/core"
 	"golang.org/x/net/icmp"
 	"golang.org/x/net/ipv4"
+	"golang.org/x/net/proxy"
 
 	"onebox/core/internal/model"
 	"onebox/core/internal/xraycfg"
@@ -177,27 +176,79 @@ func icmpExecPing(target string, timeout time.Duration) (int64, error) {
 	return wall, nil
 }
 
-func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model.Settings, timeout time.Duration) (int64, error) {
-	e.mu.Lock()
-	if e.inst != nil {
-		e.mu.Unlock()
-		return 0, errors.New("disconnect VPN first")
-	}
-	cfg := xraycfg.Build(server, st.BlockAds, st.Network)
-	if err := e.startInstanceLocked(cfg, -1); err != nil {
-		e.mu.Unlock()
+func freeLocalPort() (int, error) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
 		return 0, err
 	}
-	inst := e.inst
+	defer ln.Close()
+	return ln.Addr().(*net.TCPAddr).Port, nil
+}
+
+// startTempProcess launches a short-lived xray process for a ping probe.
+func (e *Engine) startTempProcess(cfg string) (*exec.Cmd, string, error) {
+	e.EnsureGeo()
+	cfgPath, err := e.writeConfig(cfg)
+	if err != nil {
+		return nil, "", err
+	}
+	cmd, extra, err := e.buildCommand(cfgPath, -1, false)
+	if err != nil {
+		_ = os.Remove(cfgPath)
+		return nil, "", err
+	}
+	if extra != nil {
+		extra.Close()
+	}
+	if err := cmd.Start(); err != nil {
+		_ = os.Remove(cfgPath)
+		return nil, "", err
+	}
+	return cmd, cfgPath, nil
+}
+
+func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model.Settings, timeout time.Duration) (int64, error) {
+	e.mu.Lock()
+	running := e.cmd != nil
+	e.mu.Unlock()
+	if running {
+		return 0, errors.New("disconnect VPN first")
+	}
+
+	port, err := freeLocalPort()
+	if err != nil {
+		return 0, err
+	}
+	cfg := xraycfg.WithSocksOn(xraycfg.Build(server, st.BlockAds, st.Network), port)
+	cmd, cfgPath, err := e.startTempProcess(cfg)
+	if err != nil {
+		return 0, err
+	}
 	defer func() {
-		if inst != nil {
-			_ = inst.Close()
-		}
-		if e.inst == inst {
-			e.inst = nil
-		}
-		e.mu.Unlock()
+		_ = terminateProcess(cmd)
+		_ = cmd.Wait()
+		_ = os.Remove(cfgPath)
 	}()
+
+	socksAddr := net.JoinHostPort("127.0.0.1", strconv.Itoa(port))
+	readyDeadline := time.Now().Add(timeout)
+	if max := time.Now().Add(4 * time.Second); max.Before(readyDeadline) {
+		readyDeadline = max
+	}
+	ready := false
+	for time.Now().Before(readyDeadline) {
+		conn, err := net.DialTimeout("tcp", socksAddr, 150*time.Millisecond)
+		if err == nil {
+			_ = conn.Close()
+			ready = true
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !ready {
+		return 0, errors.New("xray local socks inbound did not start")
+	}
+
 	if method == "" {
 		method = model.PingProxyGet
 	}
@@ -213,17 +264,22 @@ func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model
 	if err != nil || parsed.Host == "" {
 		probe = "https://" + net.JoinHostPort(server.Address, strconv.Itoa(server.Port)) + "/"
 	}
+
+	baseDialer := &net.Dialer{Timeout: timeout}
+	dialer, err := proxy.SOCKS5("tcp", socksAddr, nil, baseDialer)
+	if err != nil {
+		return 0, err
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	transport := &http.Transport{
 		ForceAttemptHTTP2: true,
 		DisableKeepAlives: true,
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
-			dest, err := xnet.ParseDestination(network + ":" + addr)
-			if err != nil {
-				return nil, err
+			if cd, ok := dialer.(proxy.ContextDialer); ok {
+				return cd.DialContext(ctx, network, addr)
 			}
-			return core.Dial(ctx, inst, dest)
+			return dialer.Dial(network, addr)
 		},
 	}
 	client := &http.Client{

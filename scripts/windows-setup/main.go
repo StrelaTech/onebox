@@ -214,9 +214,9 @@ func unregister() {
 }
 
 func killRunning() {
-	script := `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'onebox-core.exe' -or $_.Name -eq 'OneBox.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
+	script := `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'xray.exe' -or $_.Name -eq 'OneBox.exe' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`
 	run("powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	run("taskkill", "/IM", "onebox-core.exe", "/F")
+	run("taskkill", "/IM", "xray.exe", "/F")
 	run("taskkill", "/IM", "OneBox.exe", "/F")
 }
 

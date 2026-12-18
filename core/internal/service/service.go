@@ -58,12 +58,12 @@ type Service struct {
 }
 
 // New creates the service rooted at dataDir.
-func New(dataDir string, log *logx.Logger, tunSocket string) (*Service, error) {
+func New(dataDir string, log *logx.Logger, tunSocket, xrayBin string) (*Service, error) {
 	st, err := store.Open(dataDir)
 	if err != nil {
 		return nil, err
 	}
-	eng := engine.New(dataDir, log)
+	eng := engine.New(dataDir, log, xrayBin)
 	s := &Service{
 		Store:  st,
 		Engine: eng,

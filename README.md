@@ -87,7 +87,7 @@ OneBox — клиент для Android, Linux и Windows, работающий �
 
 ## 📥 Скачать
 
-Актуальная версия и все файлы — на [странице Releases](https://github.com/StrelaTech/onebox/releases). Номер версии задаётся в [`app/pubspec.yaml`](app/pubspec.yaml) (`version`) и в Go-ядре (`core/cmd/onebox-core/main.go`).
+Актуальная версия и все файлы — на [странице Releases](https://github.com/StrelaTech/onebox/releases). Номер версии задаётся в [`app/pubspec.yaml`](app/pubspec.yaml) (`version`) и в Go-ядре (`core/internal/rpc/rpc.go`, `AppVersion`).
 
 | Файл | Описание |
 |------|----------|
@@ -115,11 +115,12 @@ sha256sum -c SHA256SUMS.txt
 
 ## Технологии
 
-- **Go 1.27** — ядро `onebox-core` (`core/`) со встроенным xray-core, вся бизнес-логика, VPN/TUN, подписки, ping, журнал
+- **Go 1.27** — ядро `core/` (`libonebox_core.so` / `onebox_core.dll`, C-shared), вся бизнес-логика, VPN/TUN, подписки, ping, журнал
 - **Flutter 3.50 / Dart 3.14** — кроссплатформенный UI (`app/`), дизайн-кит SUI (`app/packages/sui`)
-- **JSON-RPC поверх WebSocket** на loopback `127.0.0.1:<port>`; порт и токен демон печатает JSON-строкой в stdout при старте
-- **Android**: тонкий Kotlin `VpnService` + `MethodChannel`; Go-бинарь упакован в APK как `lib/<abi>/libonebox_core.so` и запускается как отдельный процесс
-- **Linux/Windows**: Go-бинарь `onebox-core[.exe]` лежит рядом с Flutter-приложением и запускается как дочерний процесс
+- **FFI (C ABI)** — Flutter вызывает `onebox_start`, `onebox_call`, `onebox_stop`, `onebox_poll_event`; события идут через `NativeCallable.listener`-сигнал и очередь в Go; RPC-вызовы выполняются в `Isolate.run`, чтобы не блокировать UI
+- **Отдельный бинарь xray** — `github.com/xtls/xray-core v1.260327.1-0.20261109052709-676eaf66f8f0` собирается из модуля `xray/` (`xray` / `xray.exe` / `libonebox_xray.so`) и запускается дочерним процессом (`xray run -c <config>`); TUN-fd передаётся как fd 3 (`xray.tun.fd=3`), geo-ассеты — через `xray.location.asset`
+- **Android**: тонкий Kotlin `VpnService` + `CoreBridge` (JNI для boot-автозапуска); `libonebox_core.so` и `libonebox_xray.so` лежат в APK как `lib/<abi>/…`
+- **Linux/Windows**: `libonebox_core.so` / `onebox_core.dll` и `xray[.exe]` лежат рядом с Flutter-приложением
 
 ## 🧱 Архитектура
 
@@ -127,34 +128,37 @@ sha256sum -c SHA256SUMS.txt
 app/                  Flutter UI (Android, Linux, Windows)
  ├── lib/             экраны, AppState, CoreClient, модели, i18n
  ├── packages/sui/    дизайн-кит StrelaTech/SUI
- └── android/         MainActivity, OneBoxVpnService, BootReceiver, CoreProcess
+ └── android/         MainActivity, OneBoxVpnService, BootReceiver, CoreBridge
 
-core/                 Go-модуль onebox/core
- ├── cmd/onebox-core/ точка входа демона (handshake в stdout)
+core/                 Go-модуль onebox/core (C-shared библиотека)
+ ├── cmd/onebox-ffi/  C ABI (onebox_*), JNI-обёртка для Android
  └── internal/
-     ├── server/      WebSocket JSON-RPC сервер и события
+     ├── rpc/         JSON-RPC диспетчер методов сервиса
      ├── service/     бизнес-логика: подписки, серверы, connect, Kill Switch, ping
      ├── store/       JSON-хранилище (settings.json, profiles.json, user_config.json)
      ├── model/       доменные модели и настройки
      ├── parse/       разбор ссылок, подписок, заголовков, JSON-конфигов
      ├── xraycfg/     генерация конфигурации xray-core
-     ├── engine/      запуск встроенного xray-core, ping, трафик
+     ├── engine/      запуск внешнего процесса xray, ping через SOCKS5, трафик, geo
      ├── vpn/         платформенный TUN: Android (SCM_RIGHTS), Linux, Windows
      └── logx/        файловый журнал с ротацией
+
+xray/                 Go-модуль onebox/xray (только сборка внешнего бинаря xray)
 ```
 
 ### Взаимодействие UI и ядра
 
-1. Flutter запускает `onebox-core` (на Android — через `MethodChannel` из `nativeLibraryDir`; на десктопе — как дочерний процесс).
-2. Демон печатает в stdout JSON `{"port": ..., "token": ..., "version": ...}` и слушает WebSocket на `127.0.0.1`.
-3. Flutter подключается к `ws://127.0.0.1:<port>/ws?token=<token>` и вызывает RPC: `app.info`, `state.get`, `settings.update`, `subscriptions.*`, `servers.*`, `ping.*`, `vpn.connect/disconnect/killSwitch`, `logs.*`, `app.reset`.
-4. Ядро шлёт события `status`, `ping`, `settings`, `subscriptions`, `userConfig`, `traffic`; Flutter обновляет `AppState`.
+1. Flutter открывает C-shared библиотеку (`libonebox_core.so` / `onebox_core.dll`; на Android — из `nativeLibraryDir`) через `dart:ffi`.
+2. `CoreClient` вызывает `onebox_start(dataDir, tunSocket, xrayBin)`; Go-ядро поднимает сервис, диспетчер RPC и планировщик подписок.
+3. Методы вызываются через `onebox_call(method, paramsJson)` (в `Isolate.run`, с мьютексом в Go): `app.info`, `state.get`, `settings.update`, `subscriptions.*`, `servers.*`, `ping.*`, `vpn.connect/disconnect/killSwitch`, `logs.*`, `app.reset`.
+4. Go-ядро пушит события `status`, `ping`, `settings`, `subscriptions`, `userConfig`, `traffic` в очередь и сигналит Dart через `NativeCallable.listener`; Flutter забирает их `onebox_poll_event()` и обновляет `AppState`.
+5. Подключение/отключение xray выполняется через дочерний процесс `xray run -c <temp-config>`; при остановке процесс завершается, временный конфиг удаляется. Ping via Proxy поднимает временный xray с локальным SOCKS-inbound на свободном порту и ходит через SOCKS5.
 
 ### Android VPN
 
-`OneBoxVpnService` только создаёт `tun` через `Builder.establish()`, отдаёт fd через `LocalSocket`/`SCM_RIGHTS` на Unix-сокет `<filesDir>/tun.sock` и закрывает свою копию. Go-ядро принимает fd, поднимает xray-core в процессе и реализует Kill Switch (удержание tun с дропом пакетов). Трафик самого приложения выведен из туннеля через `addDisallowedApplication(packageName)`.
+`OneBoxVpnService` только создаёт `tun` через `Builder.establish()`, отдаёт fd через `LocalSocket`/`SCM_RIGHTS` на Unix-сокет `<filesDir>/tun.sock` и закрывает свою копию. Go-ядро принимает fd, дублирует его для дочернего процесса xray (fd 3 + `xray.tun.fd=3`) и реализует Kill Switch (удержание tun с дропом пакетов). Трафик самого приложения выведен из туннеля через `addDisallowedApplication(packageName)`.
 
-Автозапуск после загрузки устройства обрабатывает `BootReceiver`: при `autoConnectOnBoot` или `killSwitch` он поднимает foreground-сервис, который запускает `onebox-core --autostart`; ядро само читает сохранённые настройки и профиль.
+Автозапуск после загрузки устройства обрабатывает `BootReceiver`: при `autoConnectOnBoot` или `killSwitch` он поднимает foreground-сервис, который через JNI `CoreBridge.start(..., autoStart=true)` запускает Go-ядро и `svc.AutoStart()`; ядро само читает сохранённые настройки и профиль.
 
 ### Данные
 
@@ -177,26 +181,36 @@ core/                 Go-модуль onebox/core
 ```bash
 cd core
 go test ./...
-go build ./cmd/onebox-core
+go build -buildmode=c-shared -trimpath \
+  -ldflags='-checklinkname=0 -s -w' -o libonebox_core.so ./cmd/onebox-ffi
+
+cd ../xray
+go build -trimpath -ldflags='-checklinkname=0 -s -w' \
+  -o xray github.com/xtls/xray-core/main
 ```
 
-Кросс-сборка демона:
+Кросс-сборка:
 
 ```bash
-# Linux x64
-GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
-  -ldflags='-checklinkname=0 -s -w' -o onebox-core ./cmd/onebox-core
+# Linux x64: libonebox_core.so + xray
+(cd core && GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go build -buildmode=c-shared \
+  -trimpath -ldflags='-checklinkname=0 -s -w' -o ../build/libonebox_core.so ./cmd/onebox-ffi)
+(cd xray && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+  -ldflags='-checklinkname=0 -s -w' -o ../build/xray github.com/xtls/xray-core/main)
 
-# Windows x64
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
-  -ldflags='-checklinkname=0 -s -w' -o onebox-core.exe ./cmd/onebox-core
+# Windows x64: onebox_core.dll (нужен mingw-w64) + xray.exe
+(cd core && GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC=x86_64-w64-mingw32-gcc \
+  go build -buildmode=c-shared -trimpath -ldflags='-checklinkname=0 -s -w' \
+  -o ../build/onebox_core.dll ./cmd/onebox-ffi)
+(cd xray && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+  -ldflags='-checklinkname=0 -s -w' -o ../build/xray.exe github.com/xtls/xray-core/main)
 ```
 
 Флаг `-checklinkname=0` обязателен из-за зависимости `github.com/wlynxg/anet` внутри xray-core.
 
 ### Android
 
-Gradle-задача `buildGoCore` автоматически собирает `libonebox_core.so` под `arm64-v8a`, `armeabi-v7a` и `x86_64` с помощью NDK (`CC` для cgo) и кладёт их в APK.
+Gradle-задача `buildGoCore` автоматически собирает под `arm64-v8a`, `armeabi-v7a` и `x86_64` библиотеку `libonebox_core.so` (c-shared, NDK clang) и отдельный бинарь `libonebox_xray.so` и кладёт их в APK.
 
 ```bash
 cd app
@@ -221,7 +235,7 @@ keyPassword=...
 ```bash
 cd app && flutter build linux --release
 # Готовый bundle: app/build/linux/x64/release/bundle/
-# Скрипты сами кладут рядом Go-бинарь onebox-core:
+# Скрипты сами кладут рядом libonebox_core.so и xray:
 ./scripts/build-appimage.sh         # dist/OneBox-<версия>-x86_64.AppImage
 ./scripts/build-linux-installers.sh # .run + Arch + Debian
 ```
@@ -234,11 +248,11 @@ cd app && flutter build linux --release
 cd app
 flutter build windows --release
 cd ..
-bash scripts/build-windows-exe.sh   # OneBox-windows-x64.zip (кладёт onebox-core.exe и wintun.dll)
+bash scripts/build-windows-exe.sh   # OneBox-windows-x64.zip (кладёт onebox_core.dll, xray.exe и wintun.dll)
 bash scripts/build-windows-setup.sh # OneBox-<версия>-setup.exe
 ```
 
-`build-windows-exe.sh` ожидает готовый Flutter bundle в `app/build/windows/x64/runner/Release` (или путь в `FLUTTER_WINDOWS_BUNDLE`). Запуск приложения требует прав администратора — это задано манифестом Windows-раннера (`requireAdministrator`), как и раньше требовал лаунчер. Для `wintun.dll` выполните один раз `./scripts/fetch-wintun.sh`.
+`build-windows-exe.sh` ожидает готовый Flutter bundle в `app/build/windows/x64/runner/Release` (или путь в `FLUTTER_WINDOWS_BUNDLE`), а также mingw-w64 (`x86_64-w64-mingw32-gcc` или `MINGW_CC`) для сборки `onebox_core.dll`. Запуск приложения требует прав администратора — это задано манифестом Windows-раннера (`requireAdministrator`), как и раньше требовал лаунчер. Для `wintun.dll` выполните один раз `./scripts/fetch-wintun.sh`.
 
 ## 📦 Артефакты релиза
 
@@ -270,7 +284,7 @@ cd app && flutter analyze
 
 ### Локальный релиз
 
-1. Обновите версию в `app/pubspec.yaml` и `core/cmd/onebox-core/main.go` (`version`, `appVersion` в `server.go`).
+1. Обновите версию в `app/pubspec.yaml` и `core/internal/rpc/rpc.go` (`AppVersion`).
 2. Соберите приложения и установщики:
    ```bash
    cd core && go test ./...

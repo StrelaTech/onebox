@@ -6,8 +6,13 @@ import (
 
 // SocksInbound returns the local 127.0.0.1:10808 socks inbound.
 func SocksInbound() map[string]any {
+	return SocksInboundOn(10808)
+}
+
+// SocksInboundOn returns a local 127.0.0.1:<port> socks inbound.
+func SocksInboundOn(port int) map[string]any {
 	return map[string]any{
-		"listen": "127.0.0.1", "port": 10808, "protocol": "socks",
+		"listen": "127.0.0.1", "port": port, "protocol": "socks",
 		"settings": map[string]any{"udp": true},
 	}
 }
@@ -45,6 +50,11 @@ func WithInbounds(base string, inbounds []map[string]any) string {
 // WithSocks builds a proxy-mode config with only the local socks inbound.
 func WithSocks(base string) string {
 	return WithInbounds(base, []map[string]any{SocksInbound()})
+}
+
+// WithSocksOn builds a proxy-mode config with a local socks inbound on port.
+func WithSocksOn(base string, port int) string {
+	return WithInbounds(base, []map[string]any{SocksInboundOn(port)})
 }
 
 // WithTun builds a tun-mode config, optionally with the local socks inbound.

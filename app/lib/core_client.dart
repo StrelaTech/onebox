@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 
+import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:web_socket_channel/web_socket_channel.dart';
 
 class CoreRpcError implements Exception {
   CoreRpcError(this.message);
@@ -13,13 +15,73 @@ class CoreRpcError implements Exception {
   String toString() => message;
 }
 
-/// Launches the Go core daemon and talks JSON-RPC over its loopback WebSocket.
+// ── C ABI bindings ──────────────────────────────────────────────────────────
+
+typedef _StartNative = Int32 Function(
+    Pointer<Utf8> dataDir, Pointer<Utf8> tunSocket, Pointer<Utf8> xrayBin);
+typedef _StartDart = int Function(
+    Pointer<Utf8> dataDir, Pointer<Utf8> tunSocket, Pointer<Utf8> xrayBin);
+
+typedef _CallNative = Pointer<Utf8> Function(
+    Pointer<Utf8> method, Pointer<Utf8> params);
+typedef _CallDart = Pointer<Utf8> Function(
+    Pointer<Utf8> method, Pointer<Utf8> params);
+
+typedef _StopNative = Void Function();
+typedef _StopDart = void Function();
+
+typedef _SetEventCbNative = Void Function(Uint64 cb);
+typedef _SetEventCbDart = void Function(int cb);
+
+typedef _PollEventNative = Pointer<Utf8> Function();
+typedef _PollEventDart = Pointer<Utf8> Function();
+
+typedef _LastErrorNative = Pointer<Utf8> Function();
+typedef _LastErrorDart = Pointer<Utf8> Function();
+
+typedef _FreeNative = Void Function(Pointer<Void> ptr);
+typedef _FreeDart = void Function(Pointer<Void> ptr);
+
+
+/// Runs one RPC call in a short-lived isolate so the UI isolate never blocks.
+String _callNativeInIsolate(String libPath, String method, String? paramsJson) {
+  final lib = DynamicLibrary.open(libPath);
+  final call = lib.lookupFunction<_CallNative, _CallDart>('onebox_call');
+  final free = lib.lookupFunction<_FreeNative, _FreeDart>('onebox_free');
+  final methodPtr = method.toNativeUtf8();
+  Pointer<Utf8> paramsPtr = nullptr;
+  if (paramsJson != null) {
+    paramsPtr = paramsJson.toNativeUtf8();
+  }
+  try {
+    final res = call(methodPtr, paramsPtr);
+    if (res == nullptr) return '{"error":"empty native response"}';
+    try {
+      return res.toDartString();
+    } finally {
+      free(res.cast<Void>());
+    }
+  } finally {
+    malloc.free(methodPtr);
+    if (paramsPtr != nullptr) malloc.free(paramsPtr);
+  }
+}
+
+/// Loads the Go core as a C-shared library and talks to it over FFI.
 class CoreClient {
-  WebSocketChannel? _channel;
-  StreamSubscription? _sub;
-  Process? _process;
-  int _nextId = 1;
-  final Map<int, Completer<dynamic>> _pending = {};
+  String? _libPath;
+  bool _started = false;
+
+  late _StartDart _start;
+  late _StopDart _stop;
+  late _SetEventCbDart _setEventCallback;
+  late _PollEventDart _pollEvent;
+  late _LastErrorDart _lastError;
+  late _FreeDart _free;
+
+  NativeCallable<Void Function()>? _eventCallable;
+  bool _draining = false;
+
   final _events = StreamController<Map<String, dynamic>>.broadcast();
 
   static const _coreChannel = MethodChannel('onebox/core');
@@ -27,89 +89,124 @@ class CoreClient {
 
   Stream<Map<String, dynamic>> get events => _events.stream;
 
-  bool get isConnected => _channel != null;
-
-  static Map<String, dynamic> _decodeHandshake(String line) {
-    try {
-      final obj = jsonDecode(line.trim());
-      if (obj is Map) return Map<String, dynamic>.from(obj);
-    } catch (_) {}
-    throw StateError('Bad core handshake: $line');
-  }
+  bool get isConnected => _started;
 
   Future<void> start() async {
-    if (_channel != null) return;
-    if (Platform.isAndroid) {
-      await _startAndroid();
-    } else {
-      await _startDesktop();
-    }
-  }
-
-  Future<void> _startAndroid() async {
+    if (_started) return;
     final support = await getApplicationSupportDirectory();
     final dataDir = _join(support.path, 'data');
     await Directory(dataDir).create(recursive: true);
     final tunSocket = _join(support.path, 'tun.sock');
-    final handshake = await _coreChannel.invokeMethod<Map>('startCore', {
-      'dataDir': dataDir,
-      'tunSocket': tunSocket,
-    });
-    final map = Map<String, dynamic>.from(handshake ?? {});
-    await _connectWs(map);
-  }
 
-  Future<void> _startDesktop() async {
-    final support = await getApplicationSupportDirectory();
-    final dataDir = _join(support.path, 'data');
-    await Directory(dataDir).create(recursive: true);
-    final exe = _findCoreBinary();
-    if (exe == null) {
-      throw StateError('onebox-core binary not found next to the app');
+    String corePath;
+    String xrayPath = '';
+    if (Platform.isAndroid) {
+      Map? paths;
+      try {
+        paths = await _coreChannel.invokeMethod<Map>('getCorePaths');
+      } catch (_) {}
+      corePath = (paths?['coreLibraryPath'] as String?) ?? 'libonebox_core.so';
+      xrayPath = (paths?['xrayPath'] as String?) ?? '';
+    } else {
+      final found = _findCoreLibrary();
+      if (found == null) {
+        throw StateError('onebox core library not found next to the app');
+      }
+      corePath = found;
+      xrayPath = _findXrayBinary() ?? '';
     }
-    final proc = await Process.start(exe, ['--data-dir=$dataDir']);
-    _process = proc;
-    proc.stderr.transform(utf8.decoder).listen((_) {});
-    final handshakeCompleter = Completer<Map<String, dynamic>>();
-    final stdoutSub = proc.stdout
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen((line) {
-      if (!handshakeCompleter.isCompleted && line.trim().startsWith('{')) {
-        try {
-          handshakeCompleter.complete(_decodeHandshake(line));
-        } catch (e) {
-          handshakeCompleter.completeError(e);
-        }
-      }
-    }, onDone: () {
-      if (!handshakeCompleter.isCompleted) {
-        handshakeCompleter.completeError(StateError('onebox-core exited early'));
-      }
-    });
-    proc.exitCode.then((_) {
-      stdoutSub.cancel();
-      if (!handshakeCompleter.isCompleted) {
-        handshakeCompleter.completeError(StateError('onebox-core exited early'));
-      }
-    });
-    final handshake = await handshakeCompleter.future.timeout(const Duration(seconds: 15));
-    await _connectWs(handshake);
+
+    final lib = DynamicLibrary.open(corePath);
+    _libPath = corePath;
+    _start = lib.lookupFunction<_StartNative, _StartDart>('onebox_start');
+    _stop = lib.lookupFunction<_StopNative, _StopDart>('onebox_stop');
+    _setEventCallback =
+        lib.lookupFunction<_SetEventCbNative, _SetEventCbDart>('onebox_set_event_callback');
+    _pollEvent = lib.lookupFunction<_PollEventNative, _PollEventDart>('onebox_poll_event');
+    _lastError = lib.lookupFunction<_LastErrorNative, _LastErrorDart>('onebox_last_error');
+    _free = lib.lookupFunction<_FreeNative, _FreeDart>('onebox_free');
+
+    _eventCallable = NativeCallable<Void Function()>.listener(_onCoreSignal);
+    _setEventCallback(_eventCallable!.nativeFunction.address);
+
+    final dirPtr = dataDir.toNativeUtf8();
+    final sockPtr = tunSocket.toNativeUtf8();
+    final xrayPtr = xrayPath.toNativeUtf8();
+    int rc;
+    try {
+      rc = _start(dirPtr, sockPtr, xrayPtr);
+    } finally {
+      malloc.free(dirPtr);
+      malloc.free(sockPtr);
+      malloc.free(xrayPtr);
+    }
+    if (rc != 0) {
+      final err = _readLastError();
+      _setEventCallback(0);
+      _eventCallable?.close();
+      _eventCallable = null;
+      throw CoreRpcError('core start failed: ${err.isEmpty ? 'unknown error' : err}');
+    }
+    _started = true;
   }
 
-  String? _findCoreBinary() {
-    final name = Platform.isWindows ? 'onebox-core.exe' : 'onebox-core';
+  void _onCoreSignal() {
+    if (_draining) return;
+    _draining = true;
+    try {
+      while (true) {
+        final ptr = _pollEvent();
+        if (ptr == nullptr) break;
+        String raw;
+        try {
+          raw = ptr.toDartString();
+        } finally {
+          _free(ptr.cast<Void>());
+        }
+        try {
+          final msg = jsonDecode(raw);
+          if (msg is Map) {
+            final map = Map<String, dynamic>.from(msg);
+            if (!_events.isClosed) {
+              _events.add({
+                'event': map['event'],
+                'data': map['data'],
+              });
+            }
+          }
+        } catch (_) {}
+      }
+    } finally {
+      _draining = false;
+    }
+  }
+
+  String _readLastError() {
+    final ptr = _lastError();
+    if (ptr == nullptr) return '';
+    try {
+      return ptr.toDartString();
+    } finally {
+      _free(ptr.cast<Void>());
+    }
+  }
+
+  String? _findCoreLibrary() {
+    final name = Platform.isWindows
+        ? 'onebox_core.dll'
+        : Platform.isMacOS
+            ? 'libonebox_core.dylib'
+            : 'libonebox_core.so';
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final candidates = <String>[
-      if (Platform.environment['ONEBOX_CORE_BINARY'] != null)
-        Platform.environment['ONEBOX_CORE_BINARY']!,
+      if (Platform.environment['ONEBOX_CORE_LIBRARY'] != null)
+        Platform.environment['ONEBOX_CORE_LIBRARY']!,
       _join(exeDir, name),
       _join(_join(exeDir, 'lib'), name),
       _join(_join(exeDir, 'data'), name),
       _join(Directory.current.path, name),
       _join(_join(Directory.current.path, 'core'), name),
       _join(_join(_join(Directory.current.path, '..'), 'core'), name),
-      _join(_join(_join(Directory.current.path, 'core'), 'bin'), name),
     ];
     for (final c in candidates) {
       if (File(c).existsSync()) return c;
@@ -117,63 +214,47 @@ class CoreClient {
     return null;
   }
 
-  Future<void> _connectWs(Map<String, dynamic> handshake) async {
-    final port = handshake['port'];
-    final token = handshake['token'];
-    final channel = WebSocketChannel.connect(
-      Uri.parse('ws://127.0.0.1:$port/ws?token=$token'),
-    );
-    await channel.ready;
-    _channel = channel;
-    _sub = channel.stream.listen((raw) {
-      try {
-        final msg = jsonDecode(raw as String);
-        if (msg is! Map) return;
-        final map = Map<String, dynamic>.from(msg);
-        if (map.containsKey('event')) {
-          _events.add({
-            'event': map['event'],
-            'data': map['data'],
-          });
-        } else if (map.containsKey('id')) {
-          final id = map['id'];
-          final key = id is num ? id.toInt() : int.tryParse('$id');
-          if (key != null) {
-            final c = _pending.remove(key);
-            if (c != null) {
-              final err = map['error'];
-              if (err is Map) {
-                c.completeError(CoreRpcError('${err['message'] ?? 'RPC error'}'));
-              } else {
-                c.complete(map['result']);
-              }
-            }
-          }
-        }
-      } catch (_) {}
-    }, onDone: () {
-      for (final c in _pending.values) {
-        if (!c.isCompleted) c.completeError(CoreRpcError('core connection closed'));
-      }
-      _pending.clear();
-    });
+  String? _findXrayBinary() {
+    final name = Platform.isWindows ? 'xray.exe' : 'xray';
+    final exeDir = File(Platform.resolvedExecutable).parent.path;
+    final candidates = <String>[
+      if (Platform.environment['ONEBOX_XRAY_BINARY'] != null)
+        Platform.environment['ONEBOX_XRAY_BINARY']!,
+      _join(exeDir, name),
+      _join(_join(exeDir, 'lib'), name),
+      _join(_join(exeDir, 'data'), name),
+      _join(Directory.current.path, name),
+      _join(_join(Directory.current.path, 'core'), name),
+      _join(_join(_join(Directory.current.path, '..'), 'core'), name),
+    ];
+    for (final c in candidates) {
+      if (File(c).existsSync()) return c;
+    }
+    return null;
   }
 
   Future<dynamic> call(String method, [Map<String, dynamic>? params]) async {
-    final channel = _channel;
-    if (channel == null) throw CoreRpcError('core is not connected');
-    final id = _nextId++;
-    final completer = Completer<dynamic>();
-    _pending[id] = completer;
-    channel.sink.add(jsonEncode({
-      'id': id,
-      'method': method,
-      if (params != null) 'params': params,
-    }));
-    return completer.future.timeout(const Duration(seconds: 120), onTimeout: () {
-      _pending.remove(id);
+    if (!_started || _libPath == null) {
+      throw CoreRpcError('core is not connected');
+    }
+    final libPath = _libPath!;
+    final paramsJson = params == null ? null : jsonEncode(params);
+    final raw = await Isolate.run(
+      () => _callNativeInIsolate(libPath, method, paramsJson),
+    ).timeout(const Duration(seconds: 120), onTimeout: () {
       throw CoreRpcError('$method timed out');
     });
+    Map<String, dynamic> map;
+    try {
+      final decoded = jsonDecode(raw);
+      map = Map<String, dynamic>.from(decoded as Map);
+    } catch (_) {
+      throw CoreRpcError('bad core response');
+    }
+    if (map.containsKey('error')) {
+      throw CoreRpcError('${map['error'] ?? 'RPC error'}');
+    }
+    return map['result'];
   }
 
   Future<T> callAs<T>(String method, [Map<String, dynamic>? params]) async {
@@ -228,22 +309,17 @@ class CoreClient {
   }
 
   Future<void> shutdown({bool stopAndroidCore = true}) async {
-    await _sub?.cancel();
-    _sub = null;
-    try {
-      await _channel?.sink.close();
-    } catch (_) {}
-    _channel = null;
-    if (Platform.isAndroid) {
-      if (stopAndroidCore) {
-        try {
-          await _coreChannel.invokeMethod('stopCore');
-        } catch (_) {}
-      }
-    } else {
-      _process?.kill();
-      _process = null;
+    if (_started) {
+      try {
+        _stop();
+      } catch (_) {}
+      _started = false;
     }
+    try {
+      _setEventCallback(0);
+    } catch (_) {}
+    _eventCallable?.close();
+    _eventCallable = null;
   }
 
   static String _join(String a, String b) {

@@ -68,20 +68,17 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "onebox/core")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "startCore" -> {
-                        val dataDir = call.argument<String>("dataDir") ?: ""
-                        val tunSocket = call.argument<String>("tunSocket")
-                            ?: File(filesDir, "tun.sock").absolutePath
-                        CoreProcess.start(this, dataDir, tunSocket, autoStart = false) { map, code, message ->
-                            if (map != null) {
-                                result.success(map)
-                            } else {
-                                result.error(code ?: "CORE_START", message, null)
-                            }
-                        }
+                    "getCorePaths" -> {
+                        val dir = applicationInfo.nativeLibraryDir
+                        result.success(
+                            mapOf(
+                                "coreLibraryPath" to File(dir, "libonebox_core.so").absolutePath,
+                                "xrayPath" to File(dir, "libonebox_xray.so").absolutePath,
+                            )
+                        )
                     }
                     "stopCore" -> {
-                        CoreProcess.stop()
+                        CoreBridge.stop()
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -106,9 +103,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun startVpnService(mtu: Int, excludedRoutes: String) {
-        val socket = CoreProcess.tunSocketPath.ifEmpty {
-            File(filesDir, "tun.sock").absolutePath
-        }
+        val socket = File(filesDir, "tun.sock").absolutePath
         val intent = Intent(this, OneBoxVpnService::class.java)
             .setAction(OneBoxVpnService.ACTION_START)
             .putExtra(OneBoxVpnService.EXTRA_MTU, mtu)

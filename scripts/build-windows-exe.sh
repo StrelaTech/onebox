@@ -22,11 +22,21 @@ if [ ! -f "$BUNDLE/onebox.exe" ] && [ ! -f "$BUNDLE/OneBox.exe" ]; then
     exit 1
 fi
 
-echo "[1/3] Go-ядро onebox-core.exe (windows/amd64)"
+echo "[1/3] Go-ядро (windows/amd64): onebox_core.dll + xray.exe"
 mkdir -p "$ROOT/build/windows-core"
-(cd "$ROOT/core" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build \
+(cd "$ROOT/xray" && GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build \
     -trimpath -ldflags='-checklinkname=0 -s -w' \
-    -o "$ROOT/build/windows-core/onebox-core.exe" ./cmd/onebox-core)
+    -o "$ROOT/build/windows-core/xray.exe" github.com/xtls/xray-core/main)
+MINGW_CC="${MINGW_CC:-x86_64-w64-mingw32-gcc}"
+if ! command -v "$MINGW_CC" >/dev/null 2>&1; then
+    echo "Не найден Windows C-компилятор для cgo: $MINGW_CC" >&2
+    echo "Установите mingw-w64 (x86_64-w64-mingw32-gcc) или задайте MINGW_CC." >&2
+    exit 1
+fi
+(cd "$ROOT/core" && GOOS=windows GOARCH=amd64 CGO_ENABLED=1 CC="$MINGW_CC" go build \
+    -buildmode=c-shared -trimpath -ldflags='-checklinkname=0 -s -w' \
+    -o "$ROOT/build/windows-core/onebox_core.dll" ./cmd/onebox-ffi)
+rm -f "$ROOT/build/windows-core/onebox_core.h"
 
 echo "[2/3] сборка OneBox/"
 rm -rf "$STAGE"
@@ -35,7 +45,8 @@ cp -a "$BUNDLE/." "$STAGE/"
 if [ -f "$STAGE/onebox.exe" ] && [ ! -f "$STAGE/OneBox.exe" ]; then
     mv "$STAGE/onebox.exe" "$STAGE/OneBox.exe"
 fi
-cp "$ROOT/build/windows-core/onebox-core.exe" "$STAGE/onebox-core.exe"
+cp "$ROOT/build/windows-core/onebox_core.dll" "$STAGE/onebox_core.dll"
+cp "$ROOT/build/windows-core/xray.exe" "$STAGE/xray.exe"
 if [ -f "$WINTUN_DLL" ]; then
     cp "$WINTUN_DLL" "$STAGE/wintun.dll"
 else

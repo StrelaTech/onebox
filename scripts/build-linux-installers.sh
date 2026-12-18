@@ -14,7 +14,8 @@ ICON="$APPIMAGE_APPDIR/onebox.png"
 echo "[1/4] подготовка приложения"
 "$ROOT/scripts/build-appimage.sh" >/dev/null
 test -x "$APP/onebox"
-test -x "$APP/onebox-core"
+test -f "$APP/libonebox_core.so"
+test -x "$APP/xray"
 test -f "$ICON"
 
 write_wrapper() {
@@ -76,7 +77,7 @@ cat > "$ARCH_ROOT/.PKGINFO" <<PKGINFO
 pkgname = onebox
 pkgbase = onebox
 pkgver = ${VERSION}-1
-pkgdesc = VPN-клиент OneBox (Go + Flutter, ядро xray)
+pkgdesc = VPN-клиент OneBox (Go + Flutter, FFI-ядро, отдельный xray)
 url = https://github.com/StrelaTech/onebox
 builddate = $(date +%s)
 packager = Strela
@@ -139,7 +140,7 @@ Section: net
 Priority: optional
 Depends: libc6, libstdc++6, zlib1g, libgtk-3-0, libx11-6, libxext6, libxrender1, libxi6, libxtst6, libxrandr2, fontconfig, libgl1, libgcc-s1
 Description: VPN-клиент OneBox (xray)
- Десктопный клиент OneBox на Go и Flutter с встроенным ядром xray.
+ Десктопный клиент OneBox на Go и Flutter с отдельным бинарём xray.
  Поддерживает TUN/Proxy, профили JSON, подписки и Kill Switch.
 CONTROL
 cat > "$DEB_ROOT/DEBIAN/postinst" <<'POSTINST'

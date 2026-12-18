@@ -1,52 +1,35 @@
-// Package engine embeds xray-core in-process: starts/stops instances, pings servers,
-// downloads geo assets and reports traffic counters.
+// Package engine runs an external xray binary as a child process: starts/stops
+// instances, pings servers, downloads geo assets and reports traffic counters.
 package engine
 
 import (
+	"bytes"
 	"errors"
 	"io"
-	stdlog "log"
 	"os"
+	"os/exec"
 	"path/filepath"
-	"strconv"
+	"runtime"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
-
-	applog "github.com/xtls/xray-core/app/log"
-	xlog "github.com/xtls/xray-core/common/log"
-	"github.com/xtls/xray-core/core"
-	_ "github.com/xtls/xray-core/main/distro/all"
-	_ "github.com/xtls/xray-core/proxy/tun"
 
 	"onebox/core/internal/logx"
 	"onebox/core/internal/model"
 )
 
-type quietHandler struct{}
-
-func (quietHandler) Handle(xlog.Message) {}
-
-var quietOnce sync.Once
-
-func setQuiet() {
-	quietOnce.Do(func() {
-		applog.RegisterHandlerCreator(applog.LogType_Console, func(
-			applog.LogType, applog.HandlerCreatorOptions,
-		) (xlog.Handler, error) {
-			return quietHandler{}, nil
-		})
-		xlog.RegisterHandler(quietHandler{})
-		stdlog.SetOutput(io.Discard)
-	})
-}
-
-// Engine owns the xray-core instance.
+// Engine owns the external xray process.
 type Engine struct {
-	mu      sync.Mutex
-	inst    *core.Instance
+	mu       sync.Mutex
+	cmd      *exec.Cmd
+	done     chan struct{}
+	stopping bool
+	cfgPath  string
+
 	dataDir string
 	geoDir  string
+	xrayBin string
 	log     *logx.Logger
 
 	stateMu sync.RWMutex
@@ -58,23 +41,59 @@ type Engine struct {
 	onStatus func(model.VpnStatus)
 	onPing   func(id string, state model.PingState)
 
+	versionOnce sync.Once
+	version     string
+
 	// session traffic
 	baseRx atomic.Uint64
 	baseTx atomic.Uint64
 }
 
-// New creates an engine.
-func New(dataDir string, log *logx.Logger) *Engine {
+// New creates an engine that launches the xray binary at xrayBin (or an
+// auto-detected location when empty).
+func New(dataDir string, log *logx.Logger, xrayBin string) *Engine {
 	geo := filepath.Join(dataDir, "xray")
 	_ = os.MkdirAll(geo, 0o755)
-	setQuiet()
 	return &Engine{
 		dataDir: dataDir,
 		geoDir:  geo,
+		xrayBin: resolveXrayBin(xrayBin),
 		log:     log,
 		status:  model.VpnStatus{State: model.StatusStopped},
 		pings:   map[string]model.PingState{},
 	}
+}
+
+// ResolveXrayBin finds the xray binary using an explicit path, the
+// ONEBOX_XRAY_BINARY environment variable or the usual locations next to the app.
+func ResolveXrayBin(explicit string) string { return resolveXrayBin(explicit) }
+
+func resolveXrayBin(explicit string) string {
+	if strings.TrimSpace(explicit) != "" {
+		return explicit
+	}
+	if env := strings.TrimSpace(os.Getenv("ONEBOX_XRAY_BINARY")); env != "" {
+		return env
+	}
+	name := "xray"
+	if runtime.GOOS == "windows" {
+		name = "xray.exe"
+	}
+	var dirs []string
+	if exe, err := os.Executable(); err == nil {
+		d := filepath.Dir(exe)
+		dirs = append(dirs, d, filepath.Join(d, "lib"), filepath.Join(d, "data"))
+	}
+	if wd, err := os.Getwd(); err == nil {
+		dirs = append(dirs, wd, filepath.Join(wd, "core"), filepath.Join(wd, "..", "core"))
+	}
+	for _, d := range dirs {
+		p := filepath.Join(d, name)
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
+	return name
 }
 
 func (e *Engine) SetCallbacks(onStatus func(model.VpnStatus), onPing func(string, model.PingState)) {
@@ -82,8 +101,30 @@ func (e *Engine) SetCallbacks(onStatus func(model.VpnStatus), onPing func(string
 	e.onPing = onPing
 }
 
-// Version returns the embedded xray-core version.
-func (e *Engine) Version() string { return core.Version() }
+// Version returns the version reported by the external xray binary.
+func (e *Engine) Version() string {
+	e.versionOnce.Do(func() {
+		out, err := exec.Command(e.xrayBin, "version").Output()
+		if err != nil {
+			e.version = ""
+			return
+		}
+		for _, line := range strings.Split(string(out), "\n") {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			fields := strings.Fields(line)
+			if len(fields) >= 2 && strings.EqualFold(fields[0], "Xray") {
+				e.version = fields[1]
+			} else {
+				e.version = line
+			}
+			return
+		}
+	})
+	return e.version
+}
 
 // Status returns the current VPN status.
 func (e *Engine) Status() model.VpnStatus {
@@ -105,7 +146,7 @@ func (e *Engine) setStatus(st model.VpnStatus) {
 func (e *Engine) IsRunning() bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	return e.inst != nil
+	return e.cmd != nil
 }
 
 // Pings returns a copy of all ping states.
@@ -128,76 +169,194 @@ func (e *Engine) setPing(id string, st model.PingState) {
 	}
 }
 
-func (e *Engine) startInstanceLocked(cfg string, tunFd int) error {
-	if e.inst != nil {
+type lineWriter struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+	log *logx.Logger
+}
+
+func (w *lineWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.buf.Write(p)
+	for {
+		data := w.buf.Bytes()
+		i := bytes.IndexByte(data, '\n')
+		if i < 0 {
+			break
+		}
+		line := strings.TrimSpace(string(data[:i]))
+		w.buf.Next(i + 1)
+		if line != "" && w.log != nil {
+			w.log.I("xray: %s", line)
+		}
+	}
+	return len(p), nil
+}
+
+func (e *Engine) writeConfig(cfg string) (string, error) {
+	f, err := os.CreateTemp(e.dataDir, "xray-*.json")
+	if err != nil {
+		return "", err
+	}
+	name := f.Name()
+	if _, err := io.WriteString(f, cfg); err != nil {
+		f.Close()
+		_ = os.Remove(name)
+		return "", err
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(name)
+		return "", err
+	}
+	return name, nil
+}
+
+func (e *Engine) buildCommand(cfgPath string, tunFd int, logOutput bool) (*exec.Cmd, *os.File, error) {
+	cmd := exec.Command(e.xrayBin, "run", "-c", cfgPath)
+	cmd.Dir = e.dataDir
+	env := append(os.Environ(), "xray.location.asset="+e.geoDir)
+	if tunFd >= 0 {
+		env = append(env, "xray.tun.fd=3")
+	}
+	cmd.Env = env
+	extra, err := tunExtraFile(tunFd)
+	if err != nil {
+		return nil, nil, err
+	}
+	if extra != nil {
+		cmd.ExtraFiles = []*os.File{extra}
+	}
+	if logOutput {
+		w := &lineWriter{log: e.log}
+		cmd.Stdout = w
+		cmd.Stderr = w
+	} else {
+		cmd.Stdout = io.Discard
+		cmd.Stderr = io.Discard
+	}
+	return cmd, extra, nil
+}
+
+func (e *Engine) startProcessLocked(cfg string, tunFd int) error {
+	if e.cmd != nil {
 		return errors.New("xray is already running")
 	}
 	e.EnsureGeo()
-	if tunFd >= 0 {
-		_ = os.Setenv("xray.tun.fd", strconv.Itoa(tunFd))
-	} else {
-		_ = os.Unsetenv("xray.tun.fd")
-	}
-	inst, err := core.StartInstance("json", []byte(cfg))
+	cfgPath, err := e.writeConfig(cfg)
 	if err != nil {
 		return err
 	}
-	e.inst = inst
+	cmd, extra, err := e.buildCommand(cfgPath, tunFd, true)
+	if err != nil {
+		_ = os.Remove(cfgPath)
+		return err
+	}
+	if err := cmd.Start(); err != nil {
+		if extra != nil {
+			extra.Close()
+		}
+		_ = os.Remove(cfgPath)
+		return err
+	}
+	if extra != nil {
+		extra.Close()
+	}
+	e.cmd = cmd
+	e.cfgPath = cfgPath
+	e.stopping = false
+	done := make(chan struct{})
+	e.done = done
 	rx, tx := readNetDev()
 	e.baseRx.Store(rx)
 	e.baseTx.Store(tx)
+	go e.waitProcess(cmd, done)
 	return nil
+}
+
+func (e *Engine) waitProcess(cmd *exec.Cmd, done chan struct{}) {
+	err := cmd.Wait()
+	close(done)
+	e.mu.Lock()
+	if e.cmd != cmd {
+		e.mu.Unlock()
+		return
+	}
+	e.cmd = nil
+	e.done = nil
+	stopping := e.stopping
+	e.stopping = false
+	if e.cfgPath != "" {
+		_ = os.Remove(e.cfgPath)
+		e.cfgPath = ""
+	}
+	e.mu.Unlock()
+	if stopping {
+		return
+	}
+	if err != nil {
+		e.log.W("engine: xray exited: %v", err)
+		e.setStatus(model.VpnStatus{State: model.StatusError, Message: "xray exited: " + err.Error()})
+	} else {
+		e.log.W("engine: xray exited")
+		e.setStatus(model.VpnStatus{State: model.StatusStopped})
+	}
 }
 
 // Start starts the instance with a complete config. tunFd < 0 means no fd is passed
 // (Windows creates the Wintun adapter itself).
 func (e *Engine) Start(cfg string, tunFd int) error {
 	e.mu.Lock()
-	defer e.mu.Unlock()
-	if e.inst != nil {
+	if e.cmd != nil {
+		e.mu.Unlock()
 		return errors.New("xray is already running")
 	}
 	e.setStatus(model.VpnStatus{State: model.StatusStarting})
-	if err := e.startInstanceLocked(cfg, tunFd); err != nil {
+	err := e.startProcessLocked(cfg, tunFd)
+	e.mu.Unlock()
+	if err != nil {
 		e.setStatus(model.VpnStatus{State: model.StatusError, Message: err.Error()})
 		return err
 	}
-	e.log.I("engine: xray-core started (version %s)", core.Version())
+	e.log.I("engine: xray started (%s, version %s)", e.xrayBin, e.Version())
 	e.setStatus(model.VpnStatus{State: model.StatusRunning})
 	return nil
 }
 
 // Stop stops the running instance, waiting at most timeout.
 func (e *Engine) Stop(timeout time.Duration) bool {
-	done := make(chan bool, 1)
-	go func() {
-		e.mu.Lock()
-		defer e.mu.Unlock()
-		if e.inst == nil {
-			done <- true
-			return
-		}
-		err := e.inst.Close()
-		e.inst = nil
-		if err != nil {
-			e.log.W("engine: close error: %v", err)
-		} else {
-			e.log.I("engine: xray-core stopped")
-		}
-		done <- true
-	}()
+	e.mu.Lock()
+	cmd := e.cmd
+	done := e.done
+	if cmd == nil {
+		e.mu.Unlock()
+		e.setStatus(model.VpnStatus{State: model.StatusStopped})
+		return true
+	}
+	e.stopping = true
+	e.mu.Unlock()
+
+	if cmd.Process != nil {
+		_ = terminateProcess(cmd)
+	}
 	stopped := true
 	if timeout > 0 {
 		select {
 		case <-done:
 		case <-time.After(timeout):
 			stopped = false
+			if cmd.Process != nil {
+				_ = cmd.Process.Kill()
+			}
+			<-done
 		}
 	} else {
 		<-done
 	}
 	if !stopped {
-		e.log.W("engine: stop timed out after %v", timeout)
+		e.log.W("engine: stop timed out after %v, process killed", timeout)
+	} else {
+		e.log.I("engine: xray stopped")
 	}
 	e.setStatus(model.VpnStatus{State: model.StatusStopped})
 	return stopped

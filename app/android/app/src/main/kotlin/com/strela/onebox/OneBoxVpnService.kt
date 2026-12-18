@@ -43,12 +43,13 @@ class OneBoxVpnService : VpnService() {
                     ?: File(filesDir, "tun.sock").absolutePath
                 startForegroundCompat(buildNotification(notificationTitle, notificationText))
                 val dataDir = File(filesDir, "data").absolutePath
-                CoreProcess.start(applicationContext, dataDir, socketPath, autoStart = true) { map, code, message ->
-                    if (map == null) {
-                        Log.e(TAG, "boot core start failed: $code $message")
+                Thread {
+                    val err = CoreBridge.start(applicationContext, dataDir, socketPath, autoStart = true)
+                    if (err != null) {
+                        Log.e(TAG, "boot core start failed: $err")
                         stopSelf()
                     }
-                }
+                }.start()
                 startTunnel(mtu, excluded, socketPath)
             }
             ACTION_STOP -> {

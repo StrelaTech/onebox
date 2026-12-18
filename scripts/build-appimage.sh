@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Собирает самодостаточный AppImage для Linux x86_64:
-# Flutter-приложение + Go-ядро onebox-core внутри одного файла.
+# Flutter-приложение + FFI-библиотека ядра + отдельный бинарь xray.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -16,16 +16,20 @@ APPIMAGETOOL_URL="https://github.com/AppImage/appimagetool/releases/download/con
 echo "[1/4] Flutter Linux release"
 (cd "$ROOT/app" && "$FLUTTER" build linux --release)
 
-echo "[2/4] Go-ядро onebox-core (linux/amd64)"
-(cd "$ROOT/core" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build \
+echo "[2/4] Go-ядро (linux/amd64): libonebox_core.so + xray"
+(cd "$ROOT/core" && GOOS=linux GOARCH=amd64 CGO_ENABLED=1 go build \
+    -buildmode=c-shared -trimpath -ldflags='-checklinkname=0 -s -w' \
+    -o "$BUNDLE/libonebox_core.so" ./cmd/onebox-ffi)
+rm -f "$BUNDLE/libonebox_core.h"
+(cd "$ROOT/xray" && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build \
     -trimpath -ldflags='-checklinkname=0 -s -w' \
-    -o "$BUNDLE/onebox-core" ./cmd/onebox-core)
+    -o "$BUNDLE/xray" github.com/xtls/xray-core/main)
 
 echo "[3/4] AppDir"
 rm -rf "$APPDIR"
 mkdir -p "$APPDIR/usr/onebox"
 cp -a "$BUNDLE/." "$APPDIR/usr/onebox/"
-chmod +x "$APPDIR/usr/onebox/onebox" "$APPDIR/usr/onebox/onebox-core"
+chmod 755 "$APPDIR/usr/onebox/onebox" "$APPDIR/usr/onebox/libonebox_core.so" "$APPDIR/usr/onebox/xray"
 
 if [ -f "$ICON_SRC" ]; then
     convert "$ICON_SRC" -resize 512x512 "$APPDIR/onebox.png"

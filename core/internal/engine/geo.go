@@ -43,7 +43,7 @@ func (e *Engine) EnsureGeo() {
 			e.log.W("GeoAssets: %s could not be downloaded", name)
 		}
 	}
-	_ = os.Setenv("xray.location.asset", dir)
+	_ = os.MkdirAll(dir, 0o755)
 }
 
 func downloadFile(rawURL, target string, minBytes int64) bool {
