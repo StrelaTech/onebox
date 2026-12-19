@@ -51,18 +51,18 @@ class ServerRow extends StatelessWidget {
                 if (onEdit != null) ...[
                   Material(
                     color: colors.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(9),
+                    borderRadius: BorderRadius.circular(7),
                     child: InkWell(
                       onTap: onEdit,
-                      borderRadius: BorderRadius.circular(9),
+                      borderRadius: BorderRadius.circular(7),
                       child: SizedBox(
-                        width: 30,
-                        height: 30,
-                        child: SuiIcon(SuiIcons.edit, size: 16, color: colors.primary),
+                        width: 24,
+                        height: 24,
+                        child: SuiIcon(SuiIcons.edit, size: 13, color: colors.primary),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 7),
                 ],
                 if (flag.isNotEmpty)
                   Container(

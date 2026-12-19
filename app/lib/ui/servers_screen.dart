@@ -7,6 +7,7 @@ import '../qr_utils.dart';
 import 'common.dart';
 import 'config_transfer_dialog.dart';
 import 'import_dialog.dart';
+import 'motion.dart';
 import 'subscription_card.dart';
 
 class ServersTab extends StatefulWidget {
@@ -83,14 +84,33 @@ class _ServersTabState extends State<ServersTab> {
   }
 
   void _editServer(Subscription sub, Server server) {
-    showDialog<void>(
-      context: context,
-      builder: (_) => ServerJsonEditorDialog(
-        app: app,
-        subscriptionId: sub.id,
-        server: server,
-        onSaved: () {
-          if (mounted) showToast(context, app.s.serverJsonSaved);
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: Motion.of(const Duration(milliseconds: 240)),
+        reverseTransitionDuration: Motion.of(const Duration(milliseconds: 200)),
+        pageBuilder: (_, __, ___) => ServerJsonEditorScreen(
+          app: app,
+          subscriptionId: sub.id,
+          server: server,
+          onSaved: () {
+            if (mounted) showToast(context, app.s.serverJsonSaved);
+          },
+        ),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.04, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
         },
       ),
     );
