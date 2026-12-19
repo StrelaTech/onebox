@@ -16,9 +16,8 @@ class BubbleNavEntry {
   final String label;
 }
 
-/// Floating bottom navigation: every tab is an independent bubble that gently
-/// drifts up and down. The active bubble expands into a pill with its label and
-/// releases two small satellite bubbles.
+/// Floating bottom navigation: three independent bubbles that gently drift
+/// up and down. The active bubble expands into a pill with its label.
 class BubbleNavigationBar extends StatefulWidget {
   const BubbleNavigationBar({
     super.key,
@@ -56,25 +55,8 @@ class _BubbleNavigationBarState extends State<BubbleNavigationBar>
     final tint = widget.tint ?? colors.primary;
     return SizedBox(
       height: 94,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: RepaintBoundary(
-                child: AnimatedBuilder(
-                  animation: _float,
-                  builder: (context, _) => CustomPaint(
-                    painter: _NavBubblesPainter(
-                      progress: _float.value,
-                      tint: tint,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Row(
+      child: Center(
+        child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -101,7 +83,6 @@ class _BubbleNavigationBarState extends State<BubbleNavigationBar>
               ],
             ],
           ),
-        ],
       ),
     );
   }
@@ -224,7 +205,7 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
                   key: ValueKey(selected),
                   width: 24,
                   height: 24,
-                  child: SuiIcon(iconName, size: 22, color: contentColor),
+                  child: SuiIcon(iconName, size: 22, color: contentColor, filled: true),
                 ),
               ),
               Flexible(
@@ -259,100 +240,7 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
       animation: _tap,
       builder: (context, child) =>
           Transform.scale(scale: _tapScale(), child: child),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.center,
-        children: [
-          bubble,
-          Positioned(
-            right: -3,
-            top: -12,
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 260),
-                opacity: selected ? 1 : 0,
-                child: _SatelliteBubble(size: 13, color: widget.tint),
-              ),
-            ),
-          ),
-          Positioned(
-            left: -7,
-            bottom: -8,
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 260),
-                opacity: selected ? 1 : 0,
-                child: _SatelliteBubble(size: 8, color: colors.secondary),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: bubble,
     );
   }
-}
-
-class _SatelliteBubble extends StatelessWidget {
-  const _SatelliteBubble({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: color.withValues(alpha: 0.35),
-        border: Border.all(color: color.withValues(alpha: 0.7)),
-      ),
-    );
-  }
-}
-
-class _NavBubblesPainter extends CustomPainter {
-  _NavBubblesPainter({required this.progress, required this.tint});
-
-  final double progress;
-  final Color tint;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const specs = <(double, double, double, double)>[
-      (0.08, 0.78, 5, 0.0),
-      (0.2, 0.28, 3, 1.4),
-      (0.47, 0.85, 4, 2.6),
-      (0.7, 0.2, 6, 0.8),
-      (0.86, 0.72, 3.5, 3.4),
-      (0.62, 0.92, 2.5, 4.4),
-    ];
-    for (final (x, y, radius, phase) in specs) {
-      final drift = math.sin(progress * math.pi * 2 + phase) * 7;
-      final center = Offset(
-        x * size.width + drift,
-        (y + math.sin(progress * math.pi * 4 + phase) * 0.08) * size.height,
-      );
-      final r =
-          radius * (0.85 + 0.15 * math.sin(progress * math.pi * 2 + phase));
-      canvas.drawCircle(
-        center,
-        r,
-        Paint()..color = tint.withValues(alpha: 0.16),
-      );
-      canvas.drawCircle(
-        center,
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.8
-          ..color = tint.withValues(alpha: 0.28),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _NavBubblesPainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.tint != tint;
 }
