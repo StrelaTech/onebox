@@ -151,10 +151,6 @@ class _BigConnectButtonState extends State<_BigConnectButton>
     vsync: this,
     duration: const Duration(milliseconds: 1700),
   );
-  late final AnimationController _orbit = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  )..repeat();
   late final AnimationController _burst = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -189,7 +185,6 @@ class _BigConnectButtonState extends State<_BigConnectButton>
   @override
   void dispose() {
     _pulse.dispose();
-    _orbit.dispose();
     _burst.dispose();
     super.dispose();
   }
@@ -226,20 +221,6 @@ class _BigConnectButtonState extends State<_BigConnectButton>
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          if (active)
-            IgnorePointer(
-              child: AnimatedBuilder(
-                animation: _orbit,
-                builder: (context, _) => CustomPaint(
-                  size: const Size.square(280),
-                  painter: _OrbitBubblesPainter(
-                    progress: _orbit.value,
-                    color: fill,
-                    starting: status.starting,
-                  ),
-                ),
-              ),
-            ),
           if (active)
             AnimatedBuilder(
               animation: _pulse,
@@ -372,71 +353,6 @@ class _BigConnectButtonState extends State<_BigConnectButton>
       ),
     );
   }
-}
-
-/// Dotted orbit ring and small bubbles circling the big connect button.
-class _OrbitBubblesPainter extends CustomPainter {
-  _OrbitBubblesPainter({
-    required this.progress,
-    required this.color,
-    required this.starting,
-  });
-
-  final double progress;
-  final Color color;
-  final bool starting;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final ringRadius = size.shortestSide / 2 - 12;
-    final angle = progress * math.pi * 2;
-
-    // Dotted orbit ring.
-    const dots = 40;
-    for (var i = 0; i < dots; i++) {
-      final a = angle + i * math.pi * 2 / dots;
-      final fade = 0.12 + 0.22 * (0.5 + 0.5 * math.sin(a * 2 + angle));
-      final p = center + Offset(math.cos(a), math.sin(a)) * ringRadius;
-      canvas.drawCircle(p, 1.3, Paint()..color = color.withValues(alpha: fade));
-    }
-
-    // Orbiting bubbles at different radii, sizes and directions.
-    const specs = <(double, double, double, double)>[
-      (0.0, 6.0, 10.0, 1.0),
-      (2.1, -6.0, 6.5, -1.0),
-      (4.2, 3.0, 8.0, 1.0),
-      (5.3, -2.0, 4.5, -1.0),
-    ];
-    for (final (phase, radiusDelta, bubbleRadius, direction) in specs) {
-      final a = angle * direction + phase;
-      final r = ringRadius + radiusDelta;
-      final pos = center + Offset(math.cos(a), math.sin(a)) * r;
-      final pulse = 0.86 + 0.14 * math.sin(angle * 2 + phase);
-      final br = bubbleRadius * pulse;
-      final rect = Rect.fromCircle(center: pos, radius: br);
-      final shader = RadialGradient(
-        colors: [
-          Colors.white.withValues(alpha: 0.55),
-          color.withValues(alpha: starting ? 0.5 : 0.65),
-          color.withValues(alpha: 0.15),
-        ],
-        stops: const [0, 0.5, 1],
-      ).createShader(rect);
-      canvas.drawCircle(pos, br, Paint()..shader = shader);
-      canvas.drawCircle(
-        pos + Offset(-br * 0.3, -br * 0.32),
-        br * 0.2,
-        Paint()..color = Colors.white.withValues(alpha: 0.75),
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _OrbitBubblesPainter oldDelegate) =>
-      oldDelegate.progress != progress ||
-      oldDelegate.color != color ||
-      oldDelegate.starting != starting;
 }
 
 class _ConnectionStats extends StatefulWidget {
