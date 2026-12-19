@@ -37,7 +37,7 @@ class SuiButton extends StatelessWidget {
     final colors = theme.colors;
     final enabled = onPressed != null;
 
-    final (background, foreground) = switch (variant) {
+    var (background, foreground) = switch (variant) {
       SuiButtonVariant.primary when enabled => (
         colors.primary,
         colors.onPrimary,
@@ -55,6 +55,9 @@ class SuiButton extends StatelessWidget {
         colors.disabledOnPrimaryButton,
       ),
     };
+    if (!enabled && background.computeLuminance() < 0.15) {
+      foreground = Colors.white;
+    }
 
     final content =
         child ??
