@@ -69,6 +69,78 @@ const Map<String, List<_FaqEntry>> _faq = {
       'Приложение собирает статистику или требует аккаунт?',
       'Нет. Аккаунта, рекламы, аналитики и телеметрии нет; сетевые запросы идут только к выбранным подпискам/серверам и зеркалам geo-файлов.',
     ),
+    _FaqEntry(
+      "Как добавить подписку или сервер?",
+      "Подписка: вкладка «Серверы» → «Добавить» → вставьте https://-ссылку, отсканируйте QR-код, выберите файл или вставьте JSON/base64. Отдельный сервер: вставьте ссылку vless://, vmess://, trojan://, ss://, socks:// или hysteria2:// в то же поле. JSON-конфиг можно вставить целиком или отредактировать сервер через иконку JSON. После импорта выберите сервер и нажмите «Подключиться».",
+    ),
+    _FaqEntry(
+      "Какой режим выбрать: TUN, Proxy или TUN + Proxy?",
+      "TUN направляет весь трафик устройства через интерфейс onebox0 (на Linux нужны права CAP_NET_ADMIN и sudo-доступ к ip/nft/resolvectl). Proxy поднимает локальный SOCKS5 на 127.0.0.1:10808 и не требует root — удобен для AppImage и отдельных приложений. TUN + Proxy включает и туннель, и локальный прокси одновременно. Режим применяется при следующем подключении.",
+    ),
+    _FaqEntry(
+      "VPN подключён, но интернет не работает. Что делать?",
+      "Проверьте срок действия подписки и лимит трафика на сервере, попробуйте другой сервер или режим (например, Proxy вместо TUN), проверьте Kill Switch (он блокирует интернет при обрыве), посмотрите логи в «Настройки → Диагностика → Логи», на Linux проверьте права TUN и наличие nft/resolvectl, а также убедитесь, что системные дата и время верны.",
+    ),
+    _FaqEntry(
+      "Почему не открываются отдельные сайты или приложения?",
+      "Убедитесь, что сервер работает и не ограничен провайдером/регионом. Проверьте настройку «Блокировать рекламу» — иногда она затрагивает нужные домены. Проверьте «Исключённые маршруты»: попавшие туда подсети идут мимо VPN. Попробуйте сменить тип IP (IPv4/IPv6) или сервер.",
+    ),
+    _FaqEntry(
+      "Почему низкая скорость или высокий пинг?",
+      "Скорость зависит от сервера, расстояния и загрузки канала. Нажмите «Ping» и выберите сервер с минимальной задержкой, попробуйте другой протокол или сервер рядом, проверьте MTU туннеля (обычно 1420–1500), включите или отключите MUX, измените число параллельных соединений, проверьте фрагментацию TLS.",
+    ),
+    _FaqEntry(
+      "Почему ping показывает «—»?",
+      "Ping проверяет задержку через временный локальный xray. «—» означает, что сервер не ответил выбранным методом (GET/HEAD/TCP/ICMP) или запрос превысил тайм-аут. Попробуйте другой метод ping, увеличьте тайм-аут или выберите другой сервер; ICMP часто блокируется на сервере.",
+    ),
+    _FaqEntry(
+      "Как работает блокировка рекламы?",
+      "При подключении в маршрутизацию добавляются правила для рекламных и трекинговых доменов, которые блокируются на уровне ядра xray. Настройка применяется при следующем подключении; для отдельных сайтов её может потребоваться отключить.",
+    ),
+    _FaqEntry(
+      "Что означают MTU, MUX, фрагментация TLS и исключённые маршруты?",
+      "MTU — максимальный размер пакета туннеля; MUX — мультиплексирование соединений в один канал (VLESS/VMess/Trojan); фрагментация TLS — дробление TLS-хендшейка для обхода DPI; исключённые маршруты — CIDR-подсети, которые идут напрямую, мимо VPN (локальная сеть, принтеры, банковские сервисы).",
+    ),
+    _FaqEntry(
+      "Почему Android закрывает VPN в фоне?",
+      "Система ограничивает фоновую работу для экономии батареи. Разрешите OneBox работу в фоне, отключите оптимизацию батареи для приложения, включите «Автоподключение» и «Автозапуск при загрузке». Постоянное уведомление VPN помогает системе не выгружать соединение.",
+    ),
+    _FaqEntry(
+      "Почему не обновляется подписка или пишет «Не удалось распознать формат»?",
+      "Ссылка должна начинаться с https://, сервер подписки — быть доступен, срок действия — не истёк. Некоторым панелям нужен свой User-Agent (настраивается в разделе «Подписки»). Для ручного импорта подходят ссылки vless://, vmess://, trojan://, ss://, socks://, hysteria2://, JSON или base64; проверьте, что строка не обрезана, а JSON валиден.",
+    ),
+    _FaqEntry(
+      "Как поделиться конфигами или импортировать их с другого устройства?",
+      "В меню серверов и подписок доступны «Поделиться» (QR-код и текст) и «Импортировать» (QR-код камерой, изображение из галереи, файл или буфер обмена). Можно экспортировать выбранные конфиги в файл и импортировать его на другом устройстве.",
+    ),
+    _FaqEntry(
+      "Безопасен ли OneBox и хранит ли он логи моего трафика?",
+      "OneBox — открытый клиент с исходным кодом на GitHub. Он не пропускает трафик через свои серверы и не отправляет данные третьим лицам. Журнал приложения хранится локально и нужен для диагностики; трафик идёт через выбранный вами VPN-сервер, за который отвечает его владелец.",
+    ),
+    _FaqEntry(
+      "Почему Windows SmartScreen предупреждает о файле?",
+      "Сборки Windows не подписаны платным сертификатом, поэтому SmartScreen показывает «Неизвестный издатель». Нажмите «Подробнее» → «Выполнить в любом случае». Скачивайте файлы только со страницы Releases официального репозитория.",
+    ),
+    _FaqEntry(
+      "Как обновить OneBox?",
+      "Скачайте свежий файл со страницы Releases: APK для Android, .deb/.rpm/пакет Arch/.run/AppImage для Linux, setup.exe или zip для Windows. Настройки и подписки сохраняются. На Linux обновите пакет через пакетный менеджер или переустановите .run.",
+    ),
+    _FaqEntry(
+      "Можно ли использовать один конфиг на нескольких устройствах?",
+      "OneBox не требует аккаунта и не ограничивает число устройств. Ограничения задаёт ваш VPN-сервер или подписка (лимит одновременных подключений/IP). Если сервер разрешает несколько устройств, конфиг можно импортировать на телефон и компьютер.",
+    ),
+    _FaqEntry(
+      "Почему после отключения пропал интернет или остались правила?",
+      "При штатном отключении OneBox удаляет маршруты, ip rule, DNS и nftables-таблицу. Если процесс завершился аварийно, правила могут остаться: на Linux удалите их вручную (sudo ip rule del priority 100 lookup 100, sudo nft delete table inet onebox). Если интернет пропал из-за Kill Switch, отключите его и переподключитесь.",
+    ),
+    _FaqEntry(
+      "Как сменить язык, тему или размер текста?",
+      "«Настройки» → «Внешний вид»: тема (системная, светлая, тёмная, зелёная, AMOLED), размер текста, язык интерфейса и переключатель анимаций.",
+    ),
+    _FaqEntry(
+      "Как собрать логи и сообщить об ошибке?",
+      "«Настройки» → «Диагностика» → «Поделиться логами» — приложение сформирует текстовый файл с журналом. Приложите его к issue на GitHub и опишите шаги, версию приложения и ОС.",
+    ),
   ],
   'en': [
     _FaqEntry(
@@ -126,6 +198,78 @@ const Map<String, List<_FaqEntry>> _faq = {
     _FaqEntry(
       'Does the app collect statistics or require an account?',
       'No. There is no account, ads, analytics or telemetry; network requests go only to selected subscriptions/servers and geo-file mirrors.',
+    ),
+    _FaqEntry(
+      "How do I add a subscription or a server?",
+      "Subscription: Servers tab → Add → paste an https:// link, scan a QR code, pick a file or paste JSON/base64. Single server: paste a vless://, vmess://, trojan://, ss://, socks:// or hysteria2:// link into the same field. You can also paste a full JSON config or edit a server via the JSON icon. After importing, select the server and tap Connect.",
+    ),
+    _FaqEntry(
+      "Which mode should I choose: TUN, Proxy or TUN + Proxy?",
+      "TUN routes all device traffic through the onebox0 interface (on Linux it needs CAP_NET_ADMIN and sudo access to ip/nft/resolvectl). Proxy starts a local SOCKS5 server on 127.0.0.1:10808 and needs no root — handy for AppImage and individual apps. TUN + Proxy enables both the tunnel and the local proxy. The mode applies on the next connection.",
+    ),
+    _FaqEntry(
+      "VPN is connected but there is no internet. What should I do?",
+      "Check the subscription expiry and traffic limit, try another server or mode (for example Proxy instead of TUN), check Kill Switch (it blocks internet when the tunnel drops), inspect Settings → Diagnostics → Logs, on Linux verify TUN permissions and nft/resolvectl availability, and make sure the system date and time are correct.",
+    ),
+    _FaqEntry(
+      "Why do some websites or apps not open?",
+      "Make sure the server works and is not restricted by your ISP or region. Check Block ads — it may affect the domains you need. Check Excluded routes: matching subnets bypass the VPN. Try changing the IP type (IPv4/IPv6) or another server.",
+    ),
+    _FaqEntry(
+      "Why is the speed low or ping high?",
+      "Speed depends on the server, distance and network load. Tap Ping and pick a server with the lowest latency, try another protocol or a nearby server, check the tunnel MTU (usually 1420–1500), toggle MUX, change the number of parallel connections and check TLS fragmentation.",
+    ),
+    _FaqEntry(
+      "Why does ping show a dash?",
+      "Ping measures latency through a temporary local xray. A dash means the server did not answer the selected method (GET/HEAD/TCP/ICMP) or the request timed out. Try another ping method, increase the timeout or pick another server; ICMP is often blocked on servers.",
+    ),
+    _FaqEntry(
+      "How does ad blocking work?",
+      "When connecting, rules for ad and tracking domains are added to the routing and blocked inside the xray core. The setting applies on the next connection; you may need to disable it for some websites.",
+    ),
+    _FaqEntry(
+      "What do MTU, MUX, TLS fragmentation and excluded routes mean?",
+      "MTU is the maximum tunnel packet size; MUX multiplexes connections into one channel (VLESS/VMess/Trojan); TLS fragmentation splits the TLS handshake to bypass DPI; excluded routes are CIDR subnets that go directly, bypassing the VPN (local network, printers, banking services).",
+    ),
+    _FaqEntry(
+      "Why does Android kill the VPN in the background?",
+      "Android limits background work to save battery. Allow OneBox to run in the background, disable battery optimization for the app, and enable Auto-connect and Auto-start on boot. The persistent VPN notification helps keep the connection alive.",
+    ),
+    _FaqEntry(
+      "Why does the subscription fail to update or say the format is not recognized?",
+      "The link must start with https://, the subscription server must be reachable and the subscription must not be expired. Some panels require a specific User-Agent (configured in Subscriptions). Manual import accepts vless://, vmess://, trojan://, ss://, socks://, hysteria2:// links, JSON or base64; make sure the string is not truncated and the JSON is valid.",
+    ),
+    _FaqEntry(
+      "How do I share configs or import them from another device?",
+      "In the servers and subscriptions menus use Share (QR code and text) and Import (camera QR, image from gallery, file or clipboard). You can also export selected configs to a file and import it on another device.",
+    ),
+    _FaqEntry(
+      "Is OneBox safe and does it log my traffic?",
+      "OneBox is an open-source client on GitHub. It does not route traffic through its own servers or send data to third parties. The app log is stored locally for diagnostics; traffic goes through the VPN server you selected, which is controlled by its owner.",
+    ),
+    _FaqEntry(
+      "Why does Windows SmartScreen warn about the file?",
+      "Windows builds are not signed with a paid certificate, so SmartScreen shows Unknown publisher. Click More info → Run anyway. Only download files from the Releases page of the official repository.",
+    ),
+    _FaqEntry(
+      "How do I update OneBox?",
+      "Download the latest file from Releases: APK for Android, .deb/.rpm/Arch package/.run/AppImage for Linux, setup.exe or zip for Windows. Settings and subscriptions are preserved. On Linux update the package with your package manager or reinstall .run.",
+    ),
+    _FaqEntry(
+      "Can I use one config on multiple devices?",
+      "OneBox has no account and does not limit the number of devices. Limits are set by your VPN server or subscription (simultaneous connections/IP limit). If the server allows multiple devices, you can import the config on your phone and computer.",
+    ),
+    _FaqEntry(
+      "Why did internet stop working or rules remain after disconnect?",
+      "On normal disconnect OneBox removes routes, ip rules, DNS settings and the nftables table. If the process crashed, rules may remain: on Linux remove them manually (sudo ip rule del priority 100 lookup 100, sudo nft delete table inet onebox). If Kill Switch caused the outage, turn it off and reconnect.",
+    ),
+    _FaqEntry(
+      "How do I change the language, theme or text size?",
+      "Settings → Appearance: theme (system, light, dark, green, AMOLED), text size, interface language and the animations switch.",
+    ),
+    _FaqEntry(
+      "How do I collect logs and report a bug?",
+      "Settings → Diagnostics → Share logs — the app creates a text file with the journal. Attach it to a GitHub issue and describe the steps, app version and OS.",
     ),
   ],
   'fa': [
@@ -185,6 +329,78 @@ const Map<String, List<_FaqEntry>> _faq = {
       'آیا برنامه آمار جمع‌آوری می‌کند یا حساب کاربری می‌خواهد؟',
       'خیر. حساب، تبلیغات، تحلیل و تله‌متری وجود ندارد؛ درخواست‌های شبکه فقط به اشتراک‌ها/سرورهای انتخاب‌شده و آینه‌های فایل‌های geo ارسال می‌شوند.',
     ),
+    _FaqEntry(
+      "چگونه اشتراک یا سرور اضافه کنم؟",
+      "اشتراک: زبانه «سرورها» ← «افزودن» ← پیوند https:// را جای‌گذاری کنید، کد QR را اسکن کنید، فایل انتخاب کنید یا JSON/base64 را جای‌گذاری کنید. سرور تکی: پیوند vless://، vmess://، trojan://، ss://، socks:// یا hysteria2:// را در همان فیلد جای‌گذاری کنید. پیکربندی JSON کامل نیز پذیرفته می‌شود یا سرور را با آیکون JSON ویرایش کنید. پس از افزودن، سرور را انتخاب و «اتصال» را بزنید.",
+    ),
+    _FaqEntry(
+      "کدام حالت را انتخاب کنم: TUN، Proxy یا TUN + Proxy؟",
+      "TUN همه ترافیک دستگاه را از رابط onebox0 عبور می‌دهد (در لینوکس به CAP_NET_ADMIN و دسترسی sudo به ip/nft/resolvectl نیاز دارد). Proxy یک SOCKS5 محلی روی 127.0.0.1:10808 راه می‌اندازد و به root نیاز ندارد — مناسب AppImage و برنامه‌های خاص. TUN + Proxy هر دو را فعال می‌کند. حالت در اتصال بعدی اعمال می‌شود.",
+    ),
+    _FaqEntry(
+      "VPN وصل است اما اینترنت کار نمی‌کند. چه کنم؟",
+      "تاریخ انقضا و محدودیت ترافیک اشتراک را بررسی کنید، سرور یا حالت دیگری (مثلاً Proxy به‌جای TUN) را امتحان کنید، Kill Switch را بررسی کنید (در قطع تونل اینترنت را مسدود می‌کند)، گزارش‌ها را در «تنظیمات ← عیب‌یابی ← گزارش‌ها» ببینید، در لینوکس مجوزهای TUN و وجود nft/resolvectl را بررسی کنید و از درست بودن تاریخ و ساعت سیستم مطمئن شوید.",
+    ),
+    _FaqEntry(
+      "چرا برخی سایت‌ها یا برنامه‌ها باز نمی‌شوند؟",
+      "مطمئن شوید سرور کار می‌کند و توسط ارائه‌دهنده یا منطقه محدود نشده است. تنظیم «مسدودسازی تبلیغات» را بررسی کنید — ممکن است دامنه‌های لازم را تحت تأثیر قرار دهد. «مسیرهای مستثنا» را بررسی کنید: زیرشبکه‌های آن از VPN عبور نمی‌کنند. نوع IP (IPv4/IPv6) یا سرور را عوض کنید.",
+    ),
+    _FaqEntry(
+      "چرا سرعت کم یا پینگ زیاد است؟",
+      "سرعت به سرور، فاصله و بار شبکه بستگی دارد. «Ping» را بزنید و سرور با کمترین تأخیر را انتخاب کنید، پروتکل یا سرور نزدیک‌تر را امتحان کنید، MTU تونل (معمولاً 1420–1500) را بررسی کنید، MUX را روشن/خاموش کنید، تعداد اتصال‌های موازی را تغییر دهید و قطعه‌سازی TLS را بررسی کنید.",
+    ),
+    _FaqEntry(
+      "چرا ping خط تیره نشان می‌دهد؟",
+      "Ping تأخیر را از طریق یک xray محلی موقت اندازه می‌گیرد. خط تیره یعنی سرور به روش انتخاب‌شده (GET/HEAD/TCP/ICMP) پاسخ نداده یا زمان تمام شده است. روش ping دیگر، افزایش زمان انتظار یا سرور دیگر را امتحان کنید؛ ICMP اغلب روی سرورها مسدود است.",
+    ),
+    _FaqEntry(
+      "مسدودسازی تبلیغات چگونه کار می‌کند؟",
+      "هنگام اتصال، قوانین دامنه‌های تبلیغاتی و ردیابی به مسیریابی اضافه و در هسته xray مسدود می‌شوند. تنظیم در اتصال بعدی اعمال می‌شود؛ ممکن است برای برخی سایت‌ها نیاز به غیرفعال کردن آن باشد.",
+    ),
+    _FaqEntry(
+      "MTU، MUX، قطعه‌سازی TLS و مسیرهای مستثنا یعنی چه؟",
+      "MTU حداکثر اندازه بسته تونل است؛ MUX چند اتصال را در یک کانال چندگانه می‌کند (VLESS/VMess/Trojan)؛ قطعه‌سازی TLS دست‌دادن TLS را برای دور زدن DPI تقسیم می‌کند؛ مسیرهای مستثنا زیرشبکه‌های CIDR هستند که مستقیم و خارج از VPN می‌روند (شبکه محلی، چاپگرها، خدمات بانکی).",
+    ),
+    _FaqEntry(
+      "چرا اندروید VPN را در پس‌زمینه می‌بندد؟",
+      "اندروید برای صرفه‌جویی باتری کار پس‌زمینه را محدود می‌کند. اجازه اجرای پس‌زمینه برای OneBox را بدهید، بهینه‌سازی باتری را غیرفعال کنید و «اتصال خودکار» و «اجرای خودکار هنگام روشن شدن» را فعال کنید. اعلان دائمی VPN به سیستم کمک می‌کند اتصال را حفظ کند.",
+    ),
+    _FaqEntry(
+      "چرا اشتراک به‌روز نمی‌شود یا می‌گوید قالب شناسایی نشد؟",
+      "پیوند باید با https:// شروع شود، سرور اشتراک در دسترس و اشتراک منقضی نشده باشد. برخی پنل‌ها User-Agent خاص می‌خواهند (در بخش «اشتراک‌ها» تنظیم می‌شود). برای افزودن دستی پیوندهای vless://، vmess://، trojan://، ss://، socks://، hysteria2://، JSON یا base64 پذیرفته می‌شوند؛ بررسی کنید رشته بریده نشده و JSON معتبر است.",
+    ),
+    _FaqEntry(
+      "چگونه پیکربندی‌ها را به اشتراک بگذارم یا از دستگاه دیگر وارد کنم؟",
+      "در منوی سرورها و اشتراک‌ها «اشتراک‌گذاری» (کد QR و متن) و «وارد کردن» (اسکن QR با دوربین، تصویر از گالری، فایل یا کلیپ‌بورد) موجود است. می‌توانید پیکربندی‌های انتخابی را در فایل ذخیره و در دستگاه دیگر وارد کنید.",
+    ),
+    _FaqEntry(
+      "آیا OneBox امن است و ترافیک من را ثبت می‌کند؟",
+      "OneBox یک کلاینت متن‌باز در GitHub است. ترافیک را از سرورهای خود عبور نمی‌دهد و داده‌ای به اشخاص ثالث نمی‌فرستد. گزارش برنامه به‌صورت محلی برای عیب‌یابی ذخیره می‌شود؛ ترافیک از سرور VPN انتخاب‌شده شما عبور می‌کند که مالک آن مسئول است.",
+    ),
+    _FaqEntry(
+      "چرا Windows SmartScreen درباره فایل هشدار می‌دهد؟",
+      "نسخه‌های ویندوز با گواهی پولی امضا نشده‌اند، بنابراین SmartScreen «ناشر ناشناس» را نشان می‌دهد. «اطلاعات بیشتر» ← «اجرا در هر صورت» را بزنید. فایل‌ها را فقط از صفحه Releases مخزن رسمی دانلود کنید.",
+    ),
+    _FaqEntry(
+      "چگونه OneBox را به‌روز کنم؟",
+      "فایل جدید را از صفحه Releases دانلود کنید: APK برای اندروید، .deb/.rpm/بسته Arch/.run/AppImage برای لینوکس، setup.exe یا zip برای ویندوز. تنظیمات و اشتراک‌ها حفظ می‌شوند. در لینوکس بسته را با مدیر بسته به‌روز یا .run را دوباره نصب کنید.",
+    ),
+    _FaqEntry(
+      "آیا می‌توانم یک پیکربندی را روی چند دستگاه استفاده کنم؟",
+      "OneBox حساب کاربری ندارد و تعداد دستگاه‌ها را محدود نمی‌کند. محدودیت را سرور VPN یا اشتراک شما تعیین می‌کند (سقف اتصال هم‌زمان/IP). اگر سرور اجازه دهد، می‌توانید پیکربندی را روی گوشی و کامپیوتر وارد کنید.",
+    ),
+    _FaqEntry(
+      "چرا پس از قطع اتصال اینترنت قطع شد یا قوانین باقی ماند؟",
+      "در قطع عادی OneBox مسیرها، ip rule، DNS و جدول nftables را حذف می‌کند. اگر فرآیند به‌طور غیرمنتظره بسته شود، قوانین ممکن است بمانند: در لینوکس دستی حذف کنید (sudo ip rule del priority 100 lookup 100، sudo nft delete table inet onebox). اگر Kill Switch باعث قطع شده، آن را خاموش و دوباره وصل شوید.",
+    ),
+    _FaqEntry(
+      "چگونه زبان، پوسته یا اندازه متن را تغییر دهم؟",
+      "«تنظیمات» ← «ظاهر»: پوسته (سیستم، روشن، تیره، سبز، AMOLED)، اندازه متن، زبان رابط و کلید انیمیشن‌ها.",
+    ),
+    _FaqEntry(
+      "چگونه گزارش جمع کنم و خطا را گزارش دهم؟",
+      "«تنظیمات» ← «عیب‌یابی» ← «اشتراک‌گذاری گزارش‌ها» — برنامه فایل متنی گزارش را می‌سازد. آن را به issue در GitHub پیوست کنید و مراحل، نسخه برنامه و سیستم‌عامل را بنویسید.",
+    ),
   ],
   'zh': [
     _FaqEntry(
@@ -242,6 +458,78 @@ const Map<String, List<_FaqEntry>> _faq = {
     _FaqEntry(
       '应用会收集统计信息或需要账号吗？',
       '不会。没有账号、广告、分析或遥测；网络请求仅发往所选订阅/服务器和 geo 文件镜像。',
+    ),
+    _FaqEntry(
+      "如何添加订阅或服务器？",
+      "订阅：服务器标签页 → 添加 → 粘贴 https:// 链接、扫描二维码、选择文件或粘贴 JSON/base64。单个服务器：在同一输入框粘贴 vless://、vmess://、trojan://、ss://、socks:// 或 hysteria2:// 链接。也可以粘贴完整 JSON 配置或通过 JSON 图标编辑服务器。导入后选择服务器并点击连接。",
+    ),
+    _FaqEntry(
+      "应该选择哪种模式：TUN、Proxy 还是 TUN + Proxy？",
+      "TUN 将设备全部流量通过 onebox0 接口转发（Linux 上需要 CAP_NET_ADMIN 以及对 ip/nft/resolvectl 的 sudo 权限）。Proxy 启动本地 SOCKS5 服务 127.0.0.1:10808，不需要 root，适合 AppImage 和单个应用。TUN + Proxy 同时启用隧道和本地代理。模式在下次连接时生效。",
+    ),
+    _FaqEntry(
+      "VPN 已连接但没有网络怎么办？",
+      "检查订阅是否过期及流量限制，尝试其他服务器或模式（例如用 Proxy 代替 TUN），检查 Kill Switch（隧道断开时会阻断网络），查看 设置 → 诊断 → 日志，Linux 上检查 TUN 权限和 nft/resolvectl 是否可用，并确认系统日期时间正确。",
+    ),
+    _FaqEntry(
+      "为什么部分网站或应用打不开？",
+      "确认服务器可用且未被运营商或地区限制。检查“屏蔽广告”设置，它可能影响需要的域名。检查“排除路由”：匹配的子网会绕过 VPN。尝试更改 IP 类型（IPv4/IPv6）或切换服务器。",
+    ),
+    _FaqEntry(
+      "为什么速度慢或延迟高？",
+      "速度取决于服务器、距离和网络负载。点击 Ping 选择延迟最低的服务器，尝试其他协议或较近的服务器，检查隧道 MTU（通常 1420–1500），开关 MUX，调整并行连接数并检查 TLS 分片。",
+    ),
+    _FaqEntry(
+      "为什么 ping 显示“—”？",
+      "Ping 通过临时本地 xray 测量延迟。显示“—”表示服务器未响应所选方法（GET/HEAD/TCP/ICMP）或请求超时。请尝试其他 ping 方法、增加超时或更换服务器；服务器通常会屏蔽 ICMP。",
+    ),
+    _FaqEntry(
+      "屏蔽广告如何工作？",
+      "连接时会在路由中添加广告和追踪域名的规则，并在 xray 核心层屏蔽。该设置在下一次连接时生效；某些网站可能需要关闭此功能。",
+    ),
+    _FaqEntry(
+      "MTU、MUX、TLS 分片和排除路由是什么意思？",
+      "MTU 是隧道数据包最大大小；MUX 将多个连接复用到同一通道（VLESS/VMess/Trojan）；TLS 分片拆分 TLS 握手以绕过 DPI；排除路由是不经过 VPN、直接连接的 CIDR 子网（局域网、打印机、银行服务）。",
+    ),
+    _FaqEntry(
+      "为什么 Android 会在后台关闭 VPN？",
+      "Android 为省电会限制后台运行。请允许 OneBox 后台运行，关闭该应用的电池优化，并开启“自动连接”和“开机自启”。常驻 VPN 通知有助于系统保持连接。",
+    ),
+    _FaqEntry(
+      "为什么订阅无法更新或提示无法识别格式？",
+      "链接必须以 https:// 开头，订阅服务器必须可访问且订阅未过期。部分面板需要特定的 User-Agent（在“订阅”设置中配置）。手动导入支持 vless://、vmess://、trojan://、ss://、socks://、hysteria2:// 链接、JSON 或 base64；请确认字符串未被截断且 JSON 有效。",
+    ),
+    _FaqEntry(
+      "如何分享配置或从其他设备导入？",
+      "在服务器和订阅菜单中可使用“分享”（二维码和文本）和“导入”（相机扫码、相册图片、文件或剪贴板）。也可以将所选配置导出为文件，再在另一台设备导入。",
+    ),
+    _FaqEntry(
+      "OneBox 安全吗？会记录我的流量吗？",
+      "OneBox 是 GitHub 上的开源客户端。它不会通过自己的服务器转发流量，也不会向第三方发送数据。应用日志仅保存在本地用于诊断；流量通过你选择的 VPN 服务器，该服务器由其所有者负责。",
+    ),
+    _FaqEntry(
+      "为什么 Windows SmartScreen 会警告该文件？",
+      "Windows 版本没有使用付费证书签名，因此 SmartScreen 会显示“未知发布者”。点击“更多信息”→“仍要运行”。请只从官方仓库的 Releases 页面下载文件。",
+    ),
+    _FaqEntry(
+      "如何更新 OneBox？",
+      "从 Releases 页面下载最新文件：Android 用 APK，Linux 用 .deb/.rpm/Arch 包/.run/AppImage，Windows 用 setup.exe 或 zip。设置和订阅会保留。Linux 上可用包管理器更新或重新安装 .run。",
+    ),
+    _FaqEntry(
+      "一个配置可以在多台设备上使用吗？",
+      "OneBox 不需要账号，也不限制设备数量。限制由你的 VPN 服务器或订阅决定（同时连接数/IP 限制）。如果服务器允许多设备，可将配置导入手机和电脑。",
+    ),
+    _FaqEntry(
+      "断开后为什么断网或残留规则？",
+      "正常断开时 OneBox 会删除路由、ip rule、DNS 和 nftables 表。若进程异常退出，规则可能残留：Linux 上可手动删除（sudo ip rule del priority 100 lookup 100，sudo nft delete table inet onebox）。若是 Kill Switch 导致断网，请关闭后重新连接。",
+    ),
+    _FaqEntry(
+      "如何更改语言、主题或文字大小？",
+      "设置 → 外观：主题（系统、浅色、深色、绿色、AMOLED）、文字大小、界面语言和动画开关。",
+    ),
+    _FaqEntry(
+      "如何收集日志并报告问题？",
+      "设置 → 诊断 → 分享日志，应用会生成包含日志的文本文件。请将其附加到 GitHub issue，并描述操作步骤、应用版本和操作系统。",
     ),
   ],
 };
