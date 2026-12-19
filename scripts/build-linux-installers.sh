@@ -3,6 +3,7 @@
 #   - универсальный self-extracting .run (без root, ставит в ~/.local)
 #   - пакет Arch Linux (.pkg.tar.zst)
 #   - пакет Debian/Ubuntu (.deb)
+#   - пакет RPM для Fedora/RHEL/openSUSE (.rpm)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -11,7 +12,7 @@ APPIMAGE_APPDIR="$ROOT/build/appimage/OneBox.AppDir"
 APP="$APPIMAGE_APPDIR/usr/onebox"
 ICON="$APPIMAGE_APPDIR/onebox.png"
 
-echo "[1/4] подготовка приложения"
+echo "[1/5] подготовка приложения"
 "$ROOT/scripts/build-appimage.sh" >/dev/null
 test -x "$APP/onebox"
 test -f "$APP/libonebox_core.so"
@@ -73,7 +74,7 @@ DESKTOP
 }
 
 # ── Универсальный .run ─────────────────────────────────────────────────────
-echo "[2/4] self-extracting .run"
+echo "[2/5] self-extracting .run"
 STAGE="$ROOT/build/linux-installer"
 rm -rf "$STAGE"
 mkdir -p "$STAGE/onebox"
@@ -89,7 +90,7 @@ RUN_OUT="$ROOT/dist/OneBox-${VERSION}-linux-installer.run"
 chmod +x "$RUN_OUT"
 
 # ── Arch Linux ─────────────────────────────────────────────────────────────
-echo "[3/4] пакет Arch Linux"
+echo "[3/5] пакет Arch Linux"
 ARCH_ROOT="$ROOT/build/arch/onebox"
 rm -rf "$ARCH_ROOT"
 mkdir -p "$ARCH_ROOT/opt/onebox" \
@@ -153,7 +154,7 @@ rm -f "$ARCH_OUT"
     --owner=0 --group=0 .PKGINFO .INSTALL opt usr etc)
 
 # ── Debian / Ubuntu ────────────────────────────────────────────────────────
-echo "[4/4] пакет Debian"
+echo "[4/5] пакет Debian"
 DEB_ROOT="$ROOT/build/deb/onebox"
 rm -rf "$DEB_ROOT"
 mkdir -p "$DEB_ROOT/DEBIAN" \
@@ -215,6 +216,77 @@ DEB_OUT="$ROOT/dist/OneBox-${VERSION}-amd64.deb"
 rm -f "$DEB_OUT"
 (cd "$DEB_STAGE" && ar rc "$DEB_OUT" debian-binary control.tar.gz data.tar.gz)
 
+# ── RPM (Fedora / RHEL / openSUSE) ─────────────────────────────────────────
+echo "[5/5] пакет RPM"
+RPM_TOP="$ROOT/build/rpm"
+rm -rf "$RPM_TOP"
+RPM_STAGE="$RPM_TOP/stage"
+RPM_ROOT="$RPM_STAGE/root"
+mkdir -p "$RPM_ROOT/opt/onebox" \
+         "$RPM_ROOT/usr/bin" \
+         "$RPM_ROOT/usr/share/applications" \
+         "$RPM_ROOT/usr/share/icons/hicolor/512x512/apps"
+cp -a "$APP/." "$RPM_ROOT/opt/onebox/"
+write_privbin "$RPM_ROOT/opt/onebox"
+patchelf --set-rpath /opt/onebox/lib "$RPM_ROOT/opt/onebox/onebox"
+write_wrapper "$RPM_ROOT/usr/bin/onebox" "/opt/onebox"
+mkdir -p "$RPM_ROOT/etc/sudoers.d"
+chmod 0750 "$RPM_ROOT/etc/sudoers.d"
+write_sudoers "$RPM_ROOT/etc/sudoers.d/onebox"
+cp "$ICON" "$RPM_ROOT/usr/share/icons/hicolor/512x512/apps/onebox.png"
+write_desktop "$RPM_ROOT/usr/share/applications/onebox.desktop" "/usr/bin/onebox"
+
+mkdir -p "$RPM_TOP"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+cat > "$RPM_TOP/onebox.spec" <<SPEC
+Name: onebox
+Version: ${VERSION}
+Release: 1
+Summary: VPN client OneBox (xray)
+License: MIT
+URL: https://github.com/StrelaTech/onebox
+BuildArch: x86_64
+Requires: sudo
+Requires: (iproute or iproute2)
+Requires: nftables
+Requires: systemd
+Requires: (libcap or libcap2)
+
+%description
+Desktop VPN client OneBox built with Go and Flutter, FFI core and bundled xray.
+Supports TUN/Proxy modes, JSON profiles, subscriptions and Kill Switch.
+
+%install
+mkdir -p %{buildroot}
+cp -a %{stage}/. %{buildroot}/
+
+%files
+/opt/onebox
+/usr/bin/onebox
+/usr/share/applications/onebox.desktop
+/usr/share/icons/hicolor/512x512/apps/onebox.png
+%config(noreplace) /etc/sudoers.d/onebox
+
+%post
+chmod 0440 /etc/sudoers.d/onebox 2>/dev/null || true
+setcap cap_net_admin+ep /opt/onebox/onebox 2>/dev/null || true
+update-desktop-database -q /usr/share/applications 2>/dev/null || true
+gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
+
+%preun
+if [ \$1 -eq 0 ]; then
+    rm -f /etc/sudoers.d/onebox
+fi
+SPEC
+
+rpmbuild -bb \
+    --define "_topdir $RPM_TOP" \
+    --define "stage $RPM_ROOT" \
+    --target x86_64 \
+    "$RPM_TOP/onebox.spec" >/dev/null
+RPM_OUT="$ROOT/dist/OneBox-${VERSION}-1.x86_64.rpm"
+rm -f "$RPM_OUT"
+cp "$RPM_TOP/RPMS/x86_64/onebox-${VERSION}-1.x86_64.rpm" "$RPM_OUT"
+
 echo
 echo "Готово:"
-ls -lh "$RUN_OUT" "$ARCH_OUT" "$DEB_OUT"
+ls -lh "$RUN_OUT" "$ARCH_OUT" "$DEB_OUT" "$RPM_OUT"
