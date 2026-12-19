@@ -36,6 +36,7 @@ remove_app() {
     rm -f "$BIN_DIR/onebox" "$BIN_DIR/onebox-uninstall"
     rm -f "$APPS_DIR/onebox.desktop"
     rm -f "$ICON_DIR/onebox.png"
+    rm -f /etc/sudoers.d/onebox
     refresh_caches
     echo "OneBox удалён."
 }
@@ -58,11 +59,44 @@ tail -n +"$OFFSET" "$0" | tar xzf - -C "$PREFIX"
 
 mkdir -p "$BIN_DIR" "$APPS_DIR" "$ICON_DIR"
 
+mkdir -p "$PREFIX/privbin"
+cat > "$PREFIX/privbin/ip" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/ip "$@"
+EOF
+cat > "$PREFIX/privbin/nft" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/nft "$@"
+EOF
+cat > "$PREFIX/privbin/resolvectl" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/resolvectl "$@"
+EOF
+chmod 0755 "$PREFIX/privbin/ip" "$PREFIX/privbin/nft" "$PREFIX/privbin/resolvectl"
+
 cat > "$BIN_DIR/onebox" <<WRAPPER
 #!/bin/sh
+PATH="$PREFIX/privbin:\$PATH"
+export PATH
 exec "$PREFIX/onebox" "\$@"
 WRAPPER
 chmod +x "$BIN_DIR/onebox"
+
+if [ "$(id -u)" -eq 0 ]; then
+    # Для TUN нужен CAP_NET_ADMIN. File capability включает secure-execution mode,
+    # поэтому RUNPATH делаем абсолютным, а ip/nft/resolvectl вызываем через sudo.
+    if command -v patchelf >/dev/null 2>&1; then
+        patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox" 2>/dev/null || true
+    fi
+    if command -v setcap >/dev/null 2>&1; then
+        setcap cap_net_admin+ep "$PREFIX/onebox" 2>/dev/null || true
+    fi
+    cat > /etc/sudoers.d/onebox <<'EOF'
+# OneBox: сетевые утилиты для TUN без ввода пароля (только эти команды).
+ALL ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl
+EOF
+    chmod 0440 /etc/sudoers.d/onebox
+fi
 
 cp "$PREFIX/onebox.png" "$ICON_DIR/onebox.png"
 
@@ -83,6 +117,7 @@ cat > "$PREFIX/uninstall.sh" <<UNINSTALL
 rm -rf "$PREFIX"
 rm -f "$BIN_DIR/onebox" "$BIN_DIR/onebox-uninstall"
 rm -f "$APPS_DIR/onebox.desktop" "$ICON_DIR/onebox.png"
+rm -f /etc/sudoers.d/onebox 2>/dev/null || true
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS_DIR" >/dev/null 2>&1 || true
 command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -f -t "$ICON_ROOT" >/dev/null 2>&1 || true
 echo "OneBox удалён."
@@ -99,5 +134,6 @@ if [ "$(id -u)" -ne 0 ]; then
         *":$BIN_DIR:"*) ;;
         *) echo "Подсказка: добавьте $BIN_DIR в PATH." ;;
     esac
+    echo "Для режима TUN установите пакет с root-правами (Arch/Debian) или настройте CAP_NET_ADMIN."
 fi
 exit 0

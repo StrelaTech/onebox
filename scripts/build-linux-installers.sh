@@ -23,9 +23,38 @@ write_wrapper() {
     local prefix="$2"
     cat > "$dest" <<WRAPPER
 #!/bin/sh
+PATH="$prefix/privbin:\$PATH"
+export PATH
 exec "$prefix/onebox" "\$@"
 WRAPPER
     chmod +x "$dest"
+}
+
+write_privbin() {
+    local root="$1"
+    mkdir -p "$root/privbin"
+    cat > "$root/privbin/ip" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/ip "$@"
+EOF
+    cat > "$root/privbin/nft" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/nft "$@"
+EOF
+    cat > "$root/privbin/resolvectl" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/resolvectl "$@"
+EOF
+    chmod 0755 "$root/privbin/ip" "$root/privbin/nft" "$root/privbin/resolvectl"
+}
+
+write_sudoers() {
+    local dest="$1"
+    cat > "$dest" <<'EOF'
+# OneBox: сетевые утилиты для TUN без ввода пароля (только эти команды).
+ALL ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl
+EOF
+    chmod 0440 "$dest"
 }
 
 write_desktop() {
@@ -68,7 +97,12 @@ mkdir -p "$ARCH_ROOT/opt/onebox" \
          "$ARCH_ROOT/usr/share/applications" \
          "$ARCH_ROOT/usr/share/icons/hicolor/512x512/apps"
 cp -a "$APP/." "$ARCH_ROOT/opt/onebox/"
+write_privbin "$ARCH_ROOT/opt/onebox"
+patchelf --set-rpath /opt/onebox/lib "$ARCH_ROOT/opt/onebox/onebox"
 write_wrapper "$ARCH_ROOT/usr/bin/onebox" "/opt/onebox"
+mkdir -p "$ARCH_ROOT/etc/sudoers.d"
+chmod 0750 "$ARCH_ROOT/etc/sudoers.d"
+write_sudoers "$ARCH_ROOT/etc/sudoers.d/onebox"
 cp "$ICON" "$ARCH_ROOT/usr/share/icons/hicolor/512x512/apps/onebox.png"
 write_desktop "$ARCH_ROOT/usr/share/applications/onebox.desktop" "/usr/bin/onebox"
 
@@ -96,9 +130,12 @@ depend = libxi
 depend = libxtst
 depend = libxrandr
 depend = mesa
+depend = libcap
 PKGINFO
 cat > "$ARCH_ROOT/.INSTALL" <<'INSTALL'
 post_install() {
+    chmod 0440 /etc/sudoers.d/onebox 2>/dev/null || true
+    setcap cap_net_admin+ep /opt/onebox/onebox 2>/dev/null || true
     update-desktop-database -q /usr/share/applications 2>/dev/null || true
     gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
 }
@@ -106,14 +143,14 @@ post_upgrade() {
     post_install
 }
 pre_remove() {
-    :
+    rm -f /etc/sudoers.d/onebox
 }
 INSTALL
 
 ARCH_OUT="$ROOT/dist/onebox-${VERSION}-1-x86_64.pkg.tar.zst"
 rm -f "$ARCH_OUT"
 (cd "$ARCH_ROOT" && tar --zstd -cf "$ARCH_OUT" \
-    --owner=0 --group=0 .PKGINFO .INSTALL opt usr)
+    --owner=0 --group=0 .PKGINFO .INSTALL opt usr etc)
 
 # ── Debian / Ubuntu ────────────────────────────────────────────────────────
 echo "[4/4] пакет Debian"
@@ -125,7 +162,12 @@ mkdir -p "$DEB_ROOT/DEBIAN" \
          "$DEB_ROOT/usr/share/applications" \
          "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps"
 cp -a "$APP/." "$DEB_ROOT/opt/onebox/"
+write_privbin "$DEB_ROOT/opt/onebox"
+patchelf --set-rpath /opt/onebox/lib "$DEB_ROOT/opt/onebox/onebox"
 write_wrapper "$DEB_ROOT/usr/bin/onebox" "/opt/onebox"
+mkdir -p "$DEB_ROOT/etc/sudoers.d"
+chmod 0750 "$DEB_ROOT/etc/sudoers.d"
+write_sudoers "$DEB_ROOT/etc/sudoers.d/onebox"
 cp "$ICON" "$DEB_ROOT/usr/share/icons/hicolor/512x512/apps/onebox.png"
 write_desktop "$DEB_ROOT/usr/share/applications/onebox.desktop" "/usr/bin/onebox"
 
@@ -138,7 +180,7 @@ Maintainer: Strela <onebox@strela.local>
 Installed-Size: ${INSTALLED_KB}
 Section: net
 Priority: optional
-Depends: libc6, libstdc++6, zlib1g, libgtk-3-0, libx11-6, libxext6, libxrender1, libxi6, libxtst6, libxrandr2, fontconfig, libgl1, libgcc-s1
+Depends: libc6, libstdc++6, zlib1g, libgtk-3-0, libx11-6, libxext6, libxrender1, libxi6, libxtst6, libxrandr2, fontconfig, libgl1, libgcc-s1, libcap2-bin
 Description: VPN-клиент OneBox (xray)
  Десктопный клиент OneBox на Go и Flutter с отдельным бинарём xray.
  Поддерживает TUN/Proxy, профили JSON, подписки и Kill Switch.
@@ -146,6 +188,8 @@ CONTROL
 cat > "$DEB_ROOT/DEBIAN/postinst" <<'POSTINST'
 #!/bin/sh
 set -e
+chmod 0440 /etc/sudoers.d/onebox 2>/dev/null || true
+setcap cap_net_admin+ep /opt/onebox/onebox 2>/dev/null || true
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
 exit 0
@@ -155,7 +199,13 @@ cat > "$DEB_ROOT/DEBIAN/prerm" <<'PRERM'
 set -e
 exit 0
 PRERM
-chmod 0755 "$DEB_ROOT/DEBIAN/postinst" "$DEB_ROOT/DEBIAN/prerm"
+cat > "$DEB_ROOT/DEBIAN/postrm" <<'POSTRM'
+#!/bin/sh
+set -e
+rm -f /etc/sudoers.d/onebox
+exit 0
+POSTRM
+chmod 0755 "$DEB_ROOT/DEBIAN/postinst" "$DEB_ROOT/DEBIAN/prerm" "$DEB_ROOT/DEBIAN/postrm"
 
 DEB_STAGE="$ROOT/build/deb"
 (cd "$DEB_ROOT" && tar --owner=0 --group=0 -czf "$DEB_STAGE/control.tar.gz" -C DEBIAN .)
