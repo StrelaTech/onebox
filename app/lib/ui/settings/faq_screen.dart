@@ -111,7 +111,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "Как поделиться конфигами или импортировать их с другого устройства?",
-      "В меню серверов и подписок доступны «Поделиться» (QR-код и текст) и «Импортировать» (QR-код камерой, изображение из галереи, файл или буфер обмена). Можно экспортировать выбранные конфиги в файл и импортировать его на другом устройстве.",
+      "В меню серверов и подписок доступны «Поделиться» (QR-код и текст) и «Импортировать» (QR-код камерой или изображение из галереи, файл или буфер обмена). На Linux и Windows вместо камеры выбирается изображение с QR-кодом. Можно экспортировать выбранные конфиги в файл и импортировать его на другом устройстве.",
     ),
     _FaqEntry(
       "Безопасен ли OneBox и хранит ли он логи моего трафика?",
@@ -139,7 +139,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "Как собрать логи и сообщить об ошибке?",
-      "«Настройки» → «Диагностика» → «Поделиться логами» — приложение сформирует текстовый файл с журналом. Приложите его к issue на GitHub и опишите шаги, версию приложения и ОС.",
+      "«Настройки» → «Диагностика» → «Поделиться логами» — приложение сформирует текстовый файл с журналом. На Linux и Windows откроется диалог сохранения файла, на Android — меню «Поделиться». Приложите файл к issue на GitHub и опишите шаги, версию приложения и ОС.",
     ),
   ],
   'en': [
@@ -241,7 +241,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "How do I share configs or import them from another device?",
-      "In the servers and subscriptions menus use Share (QR code and text) and Import (camera QR, image from gallery, file or clipboard). You can also export selected configs to a file and import it on another device.",
+      "In the servers and subscriptions menus use Share (QR code and text) and Import (camera QR or image from gallery, file or clipboard). On Linux and Windows you pick a QR image instead of using the camera. You can also export selected configs to a file and import it on another device.",
     ),
     _FaqEntry(
       "Is OneBox safe and does it log my traffic?",
@@ -269,7 +269,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "How do I collect logs and report a bug?",
-      "Settings → Diagnostics → Share logs — the app creates a text file with the journal. Attach it to a GitHub issue and describe the steps, app version and OS.",
+      "Settings → Diagnostics → Share logs — the app creates a text file with the journal. On Linux and Windows a save dialog opens, on Android the system share sheet opens. Attach the file to a GitHub issue and describe the reproduction steps, app version and OS.",
     ),
   ],
   'fa': [
@@ -371,7 +371,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "چگونه پیکربندی‌ها را به اشتراک بگذارم یا از دستگاه دیگر وارد کنم؟",
-      "در منوی سرورها و اشتراک‌ها «اشتراک‌گذاری» (کد QR و متن) و «وارد کردن» (اسکن QR با دوربین، تصویر از گالری، فایل یا کلیپ‌بورد) موجود است. می‌توانید پیکربندی‌های انتخابی را در فایل ذخیره و در دستگاه دیگر وارد کنید.",
+      "در منوی سرورها و اشتراک‌ها «اشتراک‌گذاری» (کد QR و متن) و «وارد کردن» (اسکن QR با دوربین یا تصویر از گالری، فایل یا کلیپ‌بورد) موجود است. در لینوکس و ویندوز به‌جای دوربین تصویر حاوی کد QR انتخاب می‌شود. می‌توانید پیکربندی‌های انتخابی را در فایل ذخیره و در دستگاه دیگر وارد کنید.",
     ),
     _FaqEntry(
       "آیا OneBox امن است و ترافیک من را ثبت می‌کند؟",
@@ -399,7 +399,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "چگونه گزارش جمع کنم و خطا را گزارش دهم؟",
-      "«تنظیمات» ← «عیب‌یابی» ← «اشتراک‌گذاری گزارش‌ها» — برنامه فایل متنی گزارش را می‌سازد. آن را به issue در GitHub پیوست کنید و مراحل، نسخه برنامه و سیستم‌عامل را بنویسید.",
+      "«تنظیمات» ← «عیب‌یابی» ← «اشتراک‌گذاری گزارش‌ها» — برنامه فایل متنی گزارش را می‌سازد. در لینوکس و ویندوز پنجره ذخیره فایل باز می‌شود و در اندروید منوی اشتراک‌گذاری. آن را به issue در GitHub پیوست کنید و مراحل، نسخه برنامه و سیستم‌عامل را بنویسید.",
     ),
   ],
   'zh': [
@@ -501,7 +501,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "如何分享配置或从其他设备导入？",
-      "在服务器和订阅菜单中可使用“分享”（二维码和文本）和“导入”（相机扫码、相册图片、文件或剪贴板）。也可以将所选配置导出为文件，再在另一台设备导入。",
+      "在服务器和订阅菜单中可使用“分享”（二维码和文本）和“导入”（相机扫码或相册图片、文件或剪贴板）。在 Linux 和 Windows 上通过选择二维码图片代替相机。也可以将所选配置导出为文件，再在另一台设备导入。",
     ),
     _FaqEntry(
       "OneBox 安全吗？会记录我的流量吗？",
@@ -529,7 +529,7 @@ const Map<String, List<_FaqEntry>> _faq = {
     ),
     _FaqEntry(
       "如何收集日志并报告问题？",
-      "设置 → 诊断 → 分享日志，应用会生成包含日志的文本文件。请将其附加到 GitHub issue，并描述操作步骤、应用版本和操作系统。",
+      "设置 → 诊断 → 分享日志，应用会生成包含日志的文本文件。Linux 和 Windows 会打开保存文件对话框，Android 会打开系统分享菜单。请将其附加到 GitHub issue，并描述操作步骤、应用版本和操作系统。",
     ),
   ],
 };

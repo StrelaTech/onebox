@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onebox/ui/bubbles.dart';
+import 'package:onebox/ui/motion.dart';
 import 'package:sui/sui.dart';
 
 void main() {
@@ -39,18 +40,24 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('bubble field paints and keeps its child', (tester) async {
+  testWidgets('bubble navigation renders without animations', (tester) async {
+    final previous = Motion.enabled;
+    Motion.enabled = false;
+    addTearDown(() => Motion.enabled = previous);
     await tester.pumpWidget(
       wrap(
-        BubbleField(
-          tint: Colors.green,
-          active: true,
-          child: const Center(child: Text('content')),
+        BubbleNavigationBar(
+          selectedIndex: 1,
+          onSelected: (_) {},
+          items: const [
+            BubbleNavEntry(icon: SuiIcons.home, label: 'Main'),
+            BubbleNavEntry(icon: SuiIcons.globe, label: 'Servers'),
+          ],
         ),
       ),
     );
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.text('content'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Servers'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

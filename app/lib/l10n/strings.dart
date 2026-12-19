@@ -152,6 +152,8 @@ const Map<String, String> _strings_ru = {
   'clearLogs': 'Очистить логи',
   'clearLogsHint': 'Удалить сохранённые записи',
   'logsCleared': 'Логи очищены',
+  'logsSaved': 'Логи сохранены в файл',
+  'logsSaveFailed': 'Не удалось сохранить логи',
   'about': 'О приложении',
   'aboutDescription': 'Открытый VPN-клиент на ядре xray: VLESS, VMess, Trojan, Shadowsocks, SOCKS и Hysteria2.',
   'githubProject': 'GitHub',
@@ -432,6 +434,8 @@ const Map<String, String> _strings_en = {
   'clearLogs': 'Clear logs',
   'clearLogsHint': 'Delete saved entries',
   'logsCleared': 'Logs cleared',
+  'logsSaved': 'Logs saved to file',
+  'logsSaveFailed': 'Could not save logs',
   'about': 'About',
   'aboutDescription': 'Open-source VPN client on the xray core: VLESS, VMess, Trojan, Shadowsocks, SOCKS, and Hysteria2.',
   'githubProject': 'GitHub',
@@ -712,6 +716,8 @@ const Map<String, String> _strings_fa = {
   'clearLogs': 'پاک کردن گزارش‌ها',
   'clearLogsHint': 'حذف موارد ذخیره‌شده',
   'logsCleared': 'گزارش‌ها پاک شدند',
+  'logsSaved': 'گزارش‌ها در فایل ذخیره شدند',
+  'logsSaveFailed': 'ذخیره گزارش‌ها ممکن نشد',
   'about': 'درباره',
   'aboutDescription': 'کلاینت VPN متن‌باز بر پایه هسته xray: VLESS، VMess، Trojan، Shadowsocks، SOCKS و Hysteria2.',
   'githubProject': 'GitHub',
@@ -992,6 +998,8 @@ const Map<String, String> _strings_zh = {
   'clearLogs': '清除日志',
   'clearLogsHint': '删除已保存的记录',
   'logsCleared': '日志已清除',
+  'logsSaved': '日志已保存到文件',
+  'logsSaveFailed': '无法保存日志',
   'about': '关于',
   'aboutDescription': '基于 xray 核心的开源 VPN 客户端：VLESS、VMess、Trojan、Shadowsocks、SOCKS 和 Hysteria2。',
   'githubProject': 'GitHub',
@@ -1298,6 +1306,8 @@ class OneBoxStrings {
   String get clearLogs => _s['clearLogs']!;
   String get clearLogsHint => _s['clearLogsHint']!;
   String get logsCleared => _s['logsCleared']!;
+  String get logsSaved => _s['logsSaved']!;
+  String get logsSaveFailed => _s['logsSaveFailed']!;
   String get about => _s['about']!;
   String get aboutDescription => _s['aboutDescription']!;
   String get githubProject => _s['githubProject']!;

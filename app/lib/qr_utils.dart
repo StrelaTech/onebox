@@ -29,17 +29,79 @@ Future<String?> decodeQrFromImageBytes(Uint8List bytes) async {
   }
 }
 
+/// Maximum size of a text file (config, subscription, JSON) imported by the UI.
+const int maxImportTextBytes = 32 * 1024 * 1024;
+
+/// Maximum size of a QR image picked from disk.
+const int maxQrImageBytes = 64 * 1024 * 1024;
+
+Future<Uint8List?> _readFileBytes(String path, {required int maxBytes}) async {
+  try {
+    final file = File(path);
+    if (!await file.exists()) return null;
+    if (await file.length() > maxBytes) return null;
+    return await file.readAsBytes();
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Asks the user to pick an existing path on Linux when the XDG portal fails.
+Future<String?> _pickPathFallbackLinux(String title) async {
+  if (!Platform.isLinux) return null;
+  final commands = <List<String>>[
+    ['zenity', '--file-selection', '--title=$title'],
+    ['kdialog', '--getopenfilename', Platform.environment['HOME'] ?? '.', '*'],
+  ];
+  for (final cmd in commands) {
+    try {
+      final res = await Process.run(cmd.first, cmd.sublist(1));
+      final path = (res.stdout as String?)?.trim() ?? '';
+      if (res.exitCode == 0 && path.isNotEmpty) return path;
+      return null; // cancelled
+    } catch (_) {}
+  }
+  return null;
+}
+
+/// Opens the save dialog on Linux when the XDG portal fails.
+Future<String?> _savePathFallbackLinux(String title, String fileName) async {
+  if (!Platform.isLinux) return null;
+  final commands = <List<String>>[
+    ['zenity', '--file-selection', '--save', '--confirm-overwrite', '--title=$title', '--filename=$fileName'],
+    ['kdialog', '--getsavefilename', fileName, '*'],
+  ];
+  for (final cmd in commands) {
+    try {
+      final res = await Process.run(cmd.first, cmd.sublist(1));
+      final path = (res.stdout as String?)?.trim() ?? '';
+      if (res.exitCode == 0 && path.isNotEmpty) return path;
+      return null; // cancelled
+    } catch (_) {}
+  }
+  return null;
+}
+
 /// Lets the user pick an image file and decodes a QR code from it.
 Future<String?> pickQrImage() async {
-  final result = await FilePicker.platform.pickFiles(
-    type: FileType.image,
-    withData: true,
-  );
-  if (result == null || result.files.isEmpty) return null;
-  final file = result.files.first;
-  var bytes = file.bytes;
-  if (bytes == null && file.path != null) {
-    bytes = await File(file.path!).readAsBytes();
+  Uint8List? bytes;
+  try {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: Platform.isAndroid,
+    );
+    if (result == null || result.files.isEmpty) return null;
+    final file = result.files.first;
+    if (file.size > maxQrImageBytes) return null;
+    bytes = file.bytes;
+    if (bytes == null && file.path != null) {
+      bytes = await _readFileBytes(file.path!, maxBytes: maxQrImageBytes);
+    }
+  } catch (_) {
+    final path = await _pickPathFallbackLinux('QR');
+    if (path != null) {
+      bytes = await _readFileBytes(path, maxBytes: maxQrImageBytes);
+    }
   }
   if (bytes == null) return null;
   return decodeQrFromImageBytes(bytes);
@@ -124,19 +186,43 @@ class _QrScannerPageState extends State<QrScannerPage> {
 /// Saves text to a user-chosen file. Returns true when saved.
 Future<bool> saveTextFile(String fileName, String text) async {
   try {
-    final path = await FilePicker.platform.saveFile(
-      dialogTitle: fileName,
-      fileName: fileName,
-      type: FileType.custom,
-      allowedExtensions: const ['json'],
-      bytes: Uint8List.fromList(utf8.encode(text)),
-    );
-    if (path == null) return false;
-    // Some platforms return a path without writing bytes.
-    final f = File(path);
-    if (!await f.exists() || await f.length() == 0) {
-      await f.writeAsString(text);
+    String? path;
+    if (Platform.isAndroid) {
+      // On Android the picker returns a content URI and writes the bytes itself.
+      final dot = fileName.lastIndexOf('.');
+      final ext = dot > 0 && dot < fileName.length - 1
+          ? fileName.substring(dot + 1).toLowerCase()
+          : 'txt';
+      path = await FilePicker.platform.saveFile(
+        dialogTitle: fileName,
+        fileName: fileName,
+        type: FileType.custom,
+        allowedExtensions: [ext],
+        bytes: Uint8List.fromList(utf8.encode(text)),
+      );
+      if (path == null) return false;
+      try {
+        final f = File(path);
+        if (!await f.exists() || await f.length() == 0) {
+          await f.writeAsString(text, flush: true);
+        }
+      } catch (_) {}
+      return true;
     }
+    // Desktop: pick a destination without bytes, then write it as UTF-8.
+    // FileType.any lets the user keep any extension (json, txt, conf, ...).
+    try {
+      path = await FilePicker.platform.saveFile(
+        dialogTitle: fileName,
+        fileName: fileName,
+        type: FileType.any,
+      );
+    } catch (_) {
+      path = await _savePathFallbackLinux(fileName, fileName);
+    }
+    if (path == null || path.trim().isEmpty) return false;
+    final f = File(path);
+    await f.writeAsString(text, flush: true);
     return true;
   } catch (_) {
     return false;
@@ -145,24 +231,28 @@ Future<bool> saveTextFile(String fileName, String text) async {
 
 /// Picks a file and returns its UTF-8 text, or null when cancelled/unreadable.
 Future<String?> pickTextFile() async {
+  Uint8List? bytes;
   try {
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['json', 'txt', 'conf'],
-      withData: true,
+      type: FileType.any,
+      withData: Platform.isAndroid,
     );
     if (result == null || result.files.isEmpty) return null;
     final file = result.files.first;
-    var bytes = file.bytes;
+    if (file.size > maxImportTextBytes) return null;
+    bytes = file.bytes;
     if (bytes == null && file.path != null) {
-      bytes = await File(file.path!).readAsBytes();
+      bytes = await _readFileBytes(file.path!, maxBytes: maxImportTextBytes);
     }
-    if (bytes == null) return null;
-    final text = utf8.decode(bytes, allowMalformed: true);
-    return text.trim().isEmpty ? null : text;
   } catch (_) {
-    return null;
+    final path = await _pickPathFallbackLinux('OneBox');
+    if (path != null) {
+      bytes = await _readFileBytes(path, maxBytes: maxImportTextBytes);
+    }
   }
+  if (bytes == null || bytes.length > maxImportTextBytes) return null;
+  final text = utf8.decode(bytes, allowMalformed: true);
+  return text.trim().isEmpty ? null : text;
 }
 
 /// Copies text to the clipboard.

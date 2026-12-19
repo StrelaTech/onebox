@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'core_client.dart';
 import 'l10n/strings.dart';
 import 'models.dart';
+import 'platform_autostart.dart';
 
 class AppState extends ChangeNotifier {
   AppState(this.client);
@@ -75,7 +76,8 @@ class AppState extends ChangeNotifier {
 
   Future<void> _startupConnect() async {
     if (status.running || status.starting) return;
-    final autoConnect = settings.autoConnect && _hasProfile;
+    final autoConnect =
+        (settings.autoConnect || settings.autoConnectOnBoot) && _hasProfile;
     final killSwitch = settings.killSwitch;
     if (!autoConnect && !killSwitch) return;
     if (Platform.isAndroid && !await client.hasVpnPermission()) return;
@@ -118,8 +120,16 @@ class AppState extends ChangeNotifier {
     killSwitchActive = j['killSwitchActive'] == true;
     if (status.running && connectedSince == null) connectedSince = DateTime.now();
     if (status.stopped) connectedSince = null;
+    _syncAutoStart();
     notifyListeners();
     _pushNotification();
+  }
+
+  void _syncAutoStart() {
+    // Android's BootReceiver handles boot start; desktop needs an OS entry.
+    unawaited(syncAutoStart(
+      settings.autoConnectOnBoot || settings.killSwitch,
+    ));
   }
 
   void _onEvent(Map<String, dynamic> msg) {
@@ -190,8 +200,13 @@ class AppState extends ChangeNotifier {
   // ── Settings ────────────────────────────────────────────────────────────
 
   void updateSettings(Settings Function(Settings) transform) {
+    final previous = settings;
     final next = transform(settings);
     settings = next;
+    if (previous.autoConnectOnBoot != next.autoConnectOnBoot ||
+        previous.killSwitch != next.killSwitch) {
+      _syncAutoStart();
+    }
     notifyListeners();
     _pushNotification();
     _settingsQueue = _settingsQueue.then((_) async {
@@ -212,6 +227,7 @@ class AppState extends ChangeNotifier {
     final saved = await client.call('settings.reset');
     if (saved is Map) {
       settings = Settings.fromJson(Map<String, dynamic>.from(saved));
+      _syncAutoStart();
       notifyListeners();
     }
   }

@@ -171,6 +171,7 @@ func DefaultSettings() Settings {
 		PingTestURL:    DefaultPingTestURL,
 		Network:        DefaultNetworkOptions(),
 		LogRetention:   "7d",
+		HappMode:       true,
 		ServerSort:     "subscription",
 		UpdateInterval: "never",
 	}

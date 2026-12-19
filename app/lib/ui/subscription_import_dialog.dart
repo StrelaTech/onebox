@@ -99,6 +99,21 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
     await _submit(contents);
   }
 
+  Future<void> _pickFile() async {
+    final text = await pickTextFile();
+    if (!mounted) return;
+    if (text == null) {
+      setState(() {
+        _message = s.configsFileReadFailed;
+        _messageError = true;
+      });
+      return;
+    }
+    _controller.text = text;
+    setState(() => _message = null);
+    await _submit(text);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.suiColors;
@@ -145,6 +160,15 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
                     label: s.pasteAction,
                     enabled: !_loading,
                     onTap: _paste,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _DialogAction(
+                    icon: SuiIcons.folder,
+                    label: s.fileAction,
+                    enabled: !_loading,
+                    onTap: _pickFile,
                   ),
                 ),
               ],

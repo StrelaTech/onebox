@@ -17,6 +17,13 @@ func TestSubscriptionHeaders(t *testing.T) {
 	}
 	svc := &Service{Store: st}
 
+	if !st.Settings().HappMode {
+		t.Fatal("HappMode must be enabled by default")
+	}
+	settings := st.Settings()
+	settings.HappMode = false
+	st.UpdateSettings(settings)
+
 	h := svc.subscriptionHeaders()
 	if h["User-Agent"] != "OneBox/"+AppVersion {
 		t.Fatalf("default UA = %q", h["User-Agent"])
@@ -40,7 +47,7 @@ func TestSubscriptionHeaders(t *testing.T) {
 		t.Fatalf("hwid is not stable: %q vs %q", hwid, h2["X-HWID"])
 	}
 
-	settings := st.Settings()
+	settings = st.Settings()
 	settings.SubscriptionUserAgent = "Custom/1.0"
 	st.UpdateSettings(settings)
 	if got := svc.subscriptionHeaders()["User-Agent"]; got != "Custom/1.0" {

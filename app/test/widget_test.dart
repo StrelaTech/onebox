@@ -11,6 +11,21 @@ void main() {
     }
   });
 
+  test('happ mode is enabled by default and explicit false is kept', () {
+    expect(Settings().happMode, isTrue);
+    expect(Settings.fromJson({}).happMode, isTrue);
+    expect(Settings.fromJson({'happMode': false}).happMode, isFalse);
+    expect(Settings.fromJson({'happMode': true}).happMode, isTrue);
+  });
+
+  test('desktop log save strings exist in all languages', () {
+    for (final lang in [AppLanguage.ru, AppLanguage.en, AppLanguage.fa, AppLanguage.zh]) {
+      final s = OneBoxStrings.forLanguage(lang);
+      expect(s.logsSaved, isNotEmpty);
+      expect(s.logsSaveFailed, isNotEmpty);
+    }
+  });
+
   test('server display name strips flag', () {
     final srv = Server.fromJson({
       'id': 's1',

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sui/sui.dart';
 
 import '../app_state.dart';
+import '../qr_utils.dart';
 import '../theme.dart';
 import 'bubbles.dart';
 import 'common.dart';
@@ -71,22 +72,31 @@ class _OneBoxAppState extends State<OneBoxApp> {
       final content = entries.isNotEmpty
           ? entries.map((e) => e.text).join('\n')
           : text;
-      final dir = await getTemporaryDirectory();
       final now = DateTime.now();
       String two(int v) => v.toString().padLeft(2, '0');
       final name =
           'onebox-logs-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.txt';
-      final file = File('${dir.path}${Platform.pathSeparator}$name');
-      await file.writeAsString(content.isEmpty ? '\n' : content, flush: true);
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path, mimeType: 'text/plain')],
-          subject: app.s.logsChooser,
-          title: app.s.logsChooser,
-        ),
-      );
+      if (Platform.isAndroid) {
+        final dir = await getTemporaryDirectory();
+        final file = File('${dir.path}${Platform.pathSeparator}$name');
+        await file.writeAsString(content.isEmpty ? '\n' : content, flush: true);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path, mimeType: 'text/plain')],
+            subject: app.s.logsChooser,
+            title: app.s.logsChooser,
+          ),
+        );
+        return;
+      }
+      // Desktop: share_plus cannot attach files on Linux and is unreliable on
+      // older Windows versions, so save the log through a file dialog.
+      final ok = await saveTextFile(name, content.isEmpty ? '\n' : content);
+      if (mounted) showToast(context, ok ? app.s.logsSaved : app.s.logsSaveFailed);
     } catch (_) {
-      if (mounted) showToast(context, app.s.errorNetwork);
+      if (mounted) {
+        showToast(context, Platform.isAndroid ? app.s.errorNetwork : app.s.logsSaveFailed);
+      }
     }
   }
 
