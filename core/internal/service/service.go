@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"time"
 
 	"onebox/core/internal/engine"
 	"onebox/core/internal/logx"
@@ -55,6 +54,9 @@ type Service struct {
 	httpClient *http.Client
 	connected  bool
 	ksActive   bool
+
+	hwidOnce  sync.Once
+	hwidValue string
 }
 
 // New creates the service rooted at dataDir.
@@ -65,13 +67,11 @@ func New(dataDir string, log *logx.Logger, tunSocket, xrayBin string) (*Service,
 	}
 	eng := engine.New(dataDir, log, xrayBin)
 	s := &Service{
-		Store:  st,
-		Engine: eng,
-		VPN:    vpn.New(log, tunSocket),
-		Log:    log,
-		httpClient: &http.Client{
-			Timeout: 45 * time.Second,
-		},
+		Store:      st,
+		Engine:     eng,
+		VPN:        vpn.New(log, tunSocket),
+		Log:        log,
+		httpClient: newSubscriptionHTTPClient(),
 	}
 	eng.SetCallbacks(func(st model.VpnStatus) {
 		s.Emit("status", st)
@@ -100,13 +100,9 @@ func (s *Service) Emit(event string, data any) {
 	}
 }
 
-// UserAgent returns the configured subscription User-Agent.
+// UserAgent returns the User-Agent sent with subscription requests.
 func (s *Service) UserAgent() string {
-	ua := strings.TrimSpace(s.Store.Settings().SubscriptionUserAgent)
-	if ua == "" {
-		ua = "OneBox/1.0"
-	}
-	return ua
+	return s.subscriptionHeaders()["User-Agent"]
 }
 
 // State returns the complete UI state.

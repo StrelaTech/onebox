@@ -93,7 +93,9 @@ func (s *Service) fetchSubscription(rawURL string) (*fetchResponse, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", s.UserAgent())
+	for k, v := range s.subscriptionHeaders() {
+		req.Header.Set(k, v)
+	}
 	resp, err := s.httpClient.Do(req)
 	if err != nil {
 		return nil, err
@@ -102,9 +104,12 @@ func (s *Service) fetchSubscription(rawURL string) (*fetchResponse, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 32*1024*1024))
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxSubscriptionBytes+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(body) > maxSubscriptionBytes {
+		return nil, fmt.Errorf("response body exceeds %d bytes", maxSubscriptionBytes)
 	}
 	if strings.TrimSpace(string(body)) == "" {
 		return nil, errors.New("empty response body")

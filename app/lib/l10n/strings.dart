@@ -185,6 +185,8 @@ const Map<String, String> _strings_ru = {
   'subscriptionSettingsHint': 'Обновление, сортировка серверов и User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': 'Заголовок запросов к серверам подписок',
+  'pretendHapp': 'Притворяться под Happ',
+  'pretendHappHint': 'UA Happ/3.26.1 и X-App-Version 3.26.1 для запросов подписок',
   'serverSort': 'Сортировка серверов',
   'serverSortHint': 'Порядок серверов в списке подписки',
   'sortSubscription': 'Как в подписке',
@@ -463,6 +465,8 @@ const Map<String, String> _strings_en = {
   'subscriptionSettingsHint': 'Updates, server sorting and User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': 'Header for subscription server requests',
+  'pretendHapp': 'Pretend to be Happ',
+  'pretendHappHint': 'Use Happ/3.26.1 as User-Agent and 3.26.1 as X-App-Version',
   'serverSort': 'Server sorting',
   'serverSortHint': 'Order of servers inside a subscription',
   'sortSubscription': 'As in subscription',
@@ -741,6 +745,8 @@ const Map<String, String> _strings_fa = {
   'subscriptionSettingsHint': 'به‌روزرسانی، ترتیب سرورها و User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': 'سرآیند درخواست‌ها به سرورهای اشتراک',
+  'pretendHapp': 'تظاهر به Happ',
+  'pretendHappHint': 'استفاده از Happ/3.26.1 به‌عنوان User-Agent و 3.26.1 به‌عنوان X-App-Version',
   'serverSort': 'ترتیب سرورها',
   'serverSortHint': 'ترتیب سرورها در فهرست اشتراک',
   'sortSubscription': 'مانند اشتراک',
@@ -1019,6 +1025,8 @@ const Map<String, String> _strings_zh = {
   'subscriptionSettingsHint': '更新、服务器排序与 User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': '向订阅服务器发送请求时的标头',
+  'pretendHapp': '伪装为 Happ',
+  'pretendHappHint': '订阅请求使用 Happ/3.26.1 作为 User-Agent，3.26.1 作为 X-App-Version',
   'serverSort': '服务器排序',
   'serverSortHint': '订阅内服务器的排列顺序',
   'sortSubscription': '按订阅顺序',
@@ -1323,6 +1331,8 @@ class OneBoxStrings {
   String get subscriptionSettingsHint => _s['subscriptionSettingsHint']!;
   String get userAgent => _s['userAgent']!;
   String get userAgentHint => _s['userAgentHint']!;
+  String get pretendHapp => _s['pretendHapp']!;
+  String get pretendHappHint => _s['pretendHappHint']!;
   String get serverSort => _s['serverSort']!;
   String get serverSortHint => _s['serverSortHint']!;
   String get sortSubscription => _s['sortSubscription']!;

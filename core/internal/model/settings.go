@@ -151,6 +151,7 @@ type Settings struct {
 	Network               NetworkOptions `json:"network"`
 	LogRetention          string         `json:"logRetention"`
 	SubscriptionUserAgent string         `json:"subscriptionUserAgent"`
+	HappMode              bool           `json:"happMode"`
 	ServerSort            string         `json:"serverSort"`
 	UpdateInterval        string         `json:"updateInterval"`
 	UserConfig            string         `json:"userConfig,omitempty"`

@@ -106,6 +106,7 @@ class Settings {
     NetworkOptions? network,
     this.logRetention = '7d',
     this.subscriptionUserAgent = '',
+    this.happMode = false,
     this.serverSort = 'subscription',
     this.updateInterval = 'never',
     this.userConfig = '',
@@ -126,6 +127,7 @@ class Settings {
   final NetworkOptions network;
   final String logRetention;
   final String subscriptionUserAgent;
+  final bool happMode;
   final String serverSort;
   final String updateInterval;
   final String userConfig;
@@ -147,6 +149,7 @@ class Settings {
             j['network'] is Map ? Map<String, dynamic>.from(j['network'] as Map) : null),
         logRetention: asString(j['logRetention'], '7d'),
         subscriptionUserAgent: asString(j['subscriptionUserAgent']),
+        happMode: asBool(j['happMode']),
         serverSort: asString(j['serverSort'], 'subscription'),
         updateInterval: asString(j['updateInterval'], 'never'),
         userConfig: asString(j['userConfig']),
@@ -168,6 +171,7 @@ class Settings {
         'network': network.toJson(),
         'logRetention': logRetention,
         'subscriptionUserAgent': subscriptionUserAgent,
+        'happMode': happMode,
         'serverSort': serverSort,
         'updateInterval': updateInterval,
         if (userConfig.isNotEmpty) 'userConfig': userConfig,
@@ -189,6 +193,7 @@ class Settings {
     NetworkOptions? network,
     String? logRetention,
     String? subscriptionUserAgent,
+    bool? happMode,
     String? serverSort,
     String? updateInterval,
   }) =>
@@ -208,6 +213,7 @@ class Settings {
         network: network ?? this.network,
         logRetention: logRetention ?? this.logRetention,
         subscriptionUserAgent: subscriptionUserAgent ?? this.subscriptionUserAgent,
+        happMode: happMode ?? this.happMode,
         serverSort: serverSort ?? this.serverSort,
         updateInterval: updateInterval ?? this.updateInterval,
         userConfig: userConfig,

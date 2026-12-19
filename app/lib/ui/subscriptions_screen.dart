@@ -181,6 +181,19 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                   ),
                 ),
                 SettingsSection(
+                  title: s.pretendHapp,
+                  icon: const SuiIcon(SuiIcons.shield, size: 15),
+                  child: ToggleRow(
+                    icon: const SuiIcon(SuiIcons.shield, size: 19),
+                    title: s.pretendHapp,
+                    subtitle: s.pretendHappHint,
+                    checked: st.happMode,
+                    onChanged: (v) => app.updateSettings(
+                      (x) => x.copyWith(happMode: v),
+                    ),
+                  ),
+                ),
+                SettingsSection(
                   title: s.importConfigs,
                   icon: const SuiIcon(SuiIcons.file, size: 15),
                   child: ActionRow(
