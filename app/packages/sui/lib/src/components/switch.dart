@@ -14,7 +14,9 @@ class SuiSwitch extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.suiColors;
     final enabled = onChanged != null;
-    const duration = Duration(milliseconds: 150);
+    final duration = (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
+        ? Duration.zero
+        : const Duration(milliseconds: 150);
 
     return Semantics(
       toggled: value,

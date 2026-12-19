@@ -25,7 +25,9 @@ class SuiCheckbox extends StatelessWidget {
     final radius = BorderRadius.circular(SuiTokens.radius.sm);
 
     final box = AnimatedContainer(
-      duration: const Duration(milliseconds: 150),
+      duration: (MediaQuery.maybeOf(context)?.disableAnimations ?? false)
+          ? Duration.zero
+          : const Duration(milliseconds: 150),
       width: 22,
       height: 22,
       decoration: BoxDecoration(
