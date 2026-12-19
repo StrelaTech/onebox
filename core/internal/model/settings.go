@@ -139,6 +139,7 @@ type Settings struct {
 	Language              string         `json:"language"`
 	Theme                 string         `json:"theme"`
 	FontScale             float64        `json:"fontScale"`
+	Animations            bool           `json:"animations"`
 	BlockAds              bool           `json:"blockAds"`
 	AutoConnect           bool           `json:"autoConnect"`
 	AutoConnectOnBoot     bool           `json:"autoConnectOnBoot"`
@@ -161,6 +162,7 @@ func DefaultSettings() Settings {
 		Language:       "auto",
 		Theme:          "system",
 		FontScale:      1,
+		Animations:     true,
 		BlockAds:       true,
 		ConnectionMode: ModeTUN,
 		PingMethod:     PingProxyGet,

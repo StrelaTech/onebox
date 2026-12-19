@@ -7,6 +7,7 @@ import 'package:sui/sui.dart';
 import '../app_state.dart';
 import '../theme.dart';
 import 'status.dart';
+import 'motion.dart';
 
 class ConnectHero extends StatelessWidget {
   const ConnectHero({super.key, required this.app});
@@ -25,7 +26,7 @@ class ConnectHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: Motion.of(const Duration(milliseconds: 260)),
             transitionBuilder: (child, animation) => FadeTransition(
               opacity: animation,
               child: ScaleTransition(
@@ -38,7 +39,7 @@ class ConnectHero extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 AnimatedContainer(
-                  duration: const Duration(milliseconds: 320),
+                  duration: Motion.of(const Duration(milliseconds: 320)),
                   width: 9,
                   height: 9,
                   decoration: BoxDecoration(
@@ -60,7 +61,7 @@ class ConnectHero extends StatelessWidget {
           _BigConnectButton(app: app),
           const SizedBox(height: 12),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: Motion.of(const Duration(milliseconds: 260)),
             transitionBuilder: (child, animation) => FadeTransition(
               opacity: animation,
               child: SlideTransition(
@@ -87,7 +88,7 @@ class ConnectHero extends StatelessWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 300),
+            duration: Motion.of(const Duration(milliseconds: 300)),
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: status.running
@@ -167,14 +168,14 @@ class _BigConnectButtonState extends State<_BigConnectButton>
     super.didUpdateWidget(oldWidget);
     final wasRunning = oldWidget.app.status.running;
     _syncPulse();
-    if (!wasRunning && widget.app.status.running) {
+    if (Motion.enabled && !wasRunning && widget.app.status.running) {
       _burst.forward(from: 0);
     }
   }
 
   void _syncPulse() {
     final status = widget.app.status;
-    if (status.running || status.starting) {
+    if (Motion.enabled && (status.running || status.starting)) {
       if (!_pulse.isAnimating) _pulse.repeat();
     } else {
       _pulse.stop();
@@ -273,7 +274,7 @@ class _BigConnectButtonState extends State<_BigConnectButton>
                 return Transform.scale(scale: scale, child: child);
               },
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 280),
+                duration: Motion.of(const Duration(milliseconds: 280)),
                 width: 216,
                 height: 216,
                 decoration: BoxDecoration(
@@ -306,7 +307,7 @@ class _BigConnectButtonState extends State<_BigConnectButton>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 220),
+                          duration: Motion.of(const Duration(milliseconds: 220)),
                           transitionBuilder: (child, animation) =>
                               ScaleTransition(
                                 scale: CurvedAnimation(

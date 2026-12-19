@@ -72,6 +72,8 @@ const Map<String, String> _strings_ru = {
   'textSizeNormal': 'Обычный',
   'textSizeLarge': 'Крупный',
   'textSizeHuge': 'Очень крупный',
+  'animations': 'Анимации',
+  'animationsHint': 'Плавные переходы и анимации интерфейса',
   'language': 'Язык',
   'languageAuto': 'Авто (системный)',
   'languageRussian': 'Русский',
@@ -346,6 +348,8 @@ const Map<String, String> _strings_en = {
   'textSizeNormal': 'Normal',
   'textSizeLarge': 'Large',
   'textSizeHuge': 'Extra large',
+  'animations': 'Animations',
+  'animationsHint': 'Smooth transitions and interface animations',
   'language': 'Language',
   'languageAuto': 'Auto (system)',
   'languageRussian': 'Русский',
@@ -620,6 +624,8 @@ const Map<String, String> _strings_fa = {
   'textSizeNormal': 'عادی',
   'textSizeLarge': 'بزرگ',
   'textSizeHuge': 'خیلی بزرگ',
+  'animations': 'انیمیشن‌ها',
+  'animationsHint': 'انتقال‌ها و انیمیشن‌های نرم رابط کاربری',
   'language': 'زبان',
   'languageAuto': 'خودکار (سیستم)',
   'languageRussian': 'Русский',
@@ -894,6 +900,8 @@ const Map<String, String> _strings_zh = {
   'textSizeNormal': '正常',
   'textSizeLarge': '大',
   'textSizeHuge': '超大',
+  'animations': '动画',
+  'animationsHint': '平滑过渡和界面动画',
   'language': '语言',
   'languageAuto': '自动（系统）',
   'languageRussian': 'Русский',
@@ -1192,6 +1200,8 @@ class OneBoxStrings {
   String get textSizeNormal => _s['textSizeNormal']!;
   String get textSizeLarge => _s['textSizeLarge']!;
   String get textSizeHuge => _s['textSizeHuge']!;
+  String get animations => _s['animations']!;
+  String get animationsHint => _s['animationsHint']!;
   String get language => _s['language']!;
   String get languageAuto => _s['languageAuto']!;
   String get languageRussian => _s['languageRussian']!;

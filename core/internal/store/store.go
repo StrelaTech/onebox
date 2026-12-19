@@ -46,7 +46,7 @@ func (s *Store) userConfigPath() string { return filepath.Join(s.dir, "user_conf
 
 func (s *Store) load() error {
 	if b, err := os.ReadFile(s.settingsPath()); err == nil && len(b) > 0 {
-		var st model.Settings
+		st := model.DefaultSettings()
 		if json.Unmarshal(b, &st) == nil {
 			s.settings = st.Normalize()
 		}

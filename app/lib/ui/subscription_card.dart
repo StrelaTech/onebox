@@ -4,6 +4,7 @@ import 'package:sui/sui.dart';
 import '../l10n/strings.dart';
 import '../models.dart';
 import 'server_row.dart';
+import 'motion.dart';
 
 class SubscriptionCard extends StatefulWidget {
   const SubscriptionCard({
@@ -58,7 +59,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
         : null;
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 240),
+      duration: Motion.of(const Duration(milliseconds: 240)),
       decoration: BoxDecoration(
         color: widget.selected ? colors.secondaryContainer : colors.surfaceContainer,
         borderRadius: BorderRadius.circular(20),
@@ -95,7 +96,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
                         const SizedBox(width: 7),
                         AnimatedRotation(
                           turns: _expanded ? 0.5 : 0,
-                          duration: const Duration(milliseconds: 260),
+                          duration: Motion.of(const Duration(milliseconds: 260)),
                           curve: Curves.easeOutBack,
                           child: SuiIcon(SuiIcons.arrowDown,
                             size: 16,
@@ -171,7 +172,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
                         const SizedBox(height: 6),
                         TweenAnimationBuilder<double>(
                           tween: Tween(begin: 0, end: (used / limit).clamp(0.0, 1.0)),
-                          duration: const Duration(milliseconds: 600),
+                          duration: Motion.of(const Duration(milliseconds: 600)),
                           builder: (context, value, _) => SuiLinearProgressIndicator(value: value),
                         ),
                       ],
@@ -181,7 +182,7 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
               ),
             ),
             AnimatedSize(
-              duration: const Duration(milliseconds: 220),
+              duration: Motion.of(const Duration(milliseconds: 220)),
               curve: Curves.easeOut,
               child: !_expanded
                   ? const SizedBox(width: double.infinity)

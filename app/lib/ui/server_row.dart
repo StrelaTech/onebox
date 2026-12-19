@@ -3,6 +3,7 @@ import 'package:sui/sui.dart';
 
 import '../l10n/strings.dart';
 import '../models.dart';
+import 'motion.dart';
 
 class ServerRow extends StatelessWidget {
   const ServerRow({
@@ -31,7 +32,7 @@ class ServerRow extends StatelessWidget {
     final colors = context.suiColors;
     final flag = server.flagEmoji;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: Motion.of(const Duration(milliseconds: 220)),
       decoration: BoxDecoration(
         color: selected ? colors.secondaryContainer : colors.surfaceContainer,
         borderRadius: BorderRadius.circular(18),
@@ -194,9 +195,9 @@ class PingControl extends StatelessWidget {
       child: InkWell(
         onTap: inProgress ? null : onPing,
         child: AnimatedSize(
-          duration: const Duration(milliseconds: 160),
+          duration: Motion.of(const Duration(milliseconds: 160)),
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: Motion.of(const Duration(milliseconds: 180)),
             child: KeyedSubtree(
               key: ValueKey('${p?.state ?? "none"}-${p?.millis ?? 0}'),
               child: content,

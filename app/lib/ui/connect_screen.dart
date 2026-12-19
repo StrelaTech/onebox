@@ -4,6 +4,7 @@ import 'package:sui/sui.dart';
 import '../app_state.dart';
 import 'connect_hero.dart';
 import 'subscription_card.dart';
+import 'motion.dart';
 
 class ConnectScreen extends StatelessWidget {
   const ConnectScreen({super.key, required this.app});
@@ -20,7 +21,7 @@ class ConnectScreen extends StatelessWidget {
           const SizedBox(height: 8),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 560),
+            duration: Motion.of(const Duration(milliseconds: 560)),
             curve: Curves.easeOutCubic,
             builder: (context, value, child) => Opacity(
               opacity: value,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sui/sui.dart';
+import 'motion.dart';
 
 void showToast(BuildContext context, String text) {
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -377,7 +378,7 @@ class NoticeBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.suiColors;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
+      duration: Motion.of(const Duration(milliseconds: 220)),
       child: notice == null
           ? const SizedBox(width: double.infinity)
           : Padding(

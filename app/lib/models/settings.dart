@@ -94,6 +94,7 @@ class Settings {
     this.language = 'auto',
     this.theme = 'system',
     this.fontScale = 1.0,
+    this.animations = true,
     this.blockAds = true,
     this.autoConnect = false,
     this.autoConnectOnBoot = false,
@@ -113,6 +114,7 @@ class Settings {
   final String language;
   final String theme;
   final double fontScale;
+  final bool animations;
   final bool blockAds;
   final bool autoConnect;
   final bool autoConnectOnBoot;
@@ -132,6 +134,7 @@ class Settings {
         language: asString(j['language'], 'auto'),
         theme: asString(j['theme'], 'system'),
         fontScale: asDouble(j['fontScale'], 1.0),
+        animations: asBool(j['animations'], true),
         blockAds: asBool(j['blockAds'], true),
         autoConnect: asBool(j['autoConnect']),
         autoConnectOnBoot: asBool(j['autoConnectOnBoot']),
@@ -153,6 +156,7 @@ class Settings {
         'language': language,
         'theme': theme,
         'fontScale': fontScale,
+        'animations': animations,
         'blockAds': blockAds,
         'autoConnect': autoConnect,
         'autoConnectOnBoot': autoConnectOnBoot,
@@ -173,6 +177,7 @@ class Settings {
     String? language,
     String? theme,
     double? fontScale,
+    bool? animations,
     bool? blockAds,
     bool? autoConnect,
     bool? autoConnectOnBoot,
@@ -191,6 +196,7 @@ class Settings {
         language: language ?? this.language,
         theme: theme ?? this.theme,
         fontScale: fontScale ?? this.fontScale,
+        animations: animations ?? this.animations,
         blockAds: blockAds ?? this.blockAds,
         autoConnect: autoConnect ?? this.autoConnect,
         autoConnectOnBoot: autoConnectOnBoot ?? this.autoConnectOnBoot,

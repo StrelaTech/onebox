@@ -101,6 +101,16 @@ class AppearanceSettingsScreen extends StatelessWidget {
                         ),
                     ],
                   ),
+                  const SettingsDivider(startIndent: 18),
+                  ToggleRow(
+                    icon: const SuiIcon(SuiIcons.activity, size: 19),
+                    title: s.animations,
+                    subtitle: s.animationsHint,
+                    checked: app.settings.animations,
+                    onChanged: (v) => app.updateSettings(
+                      (st) => st.copyWith(animations: v),
+                    ),
+                  ),
                 ],
               ),
             ),

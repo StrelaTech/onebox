@@ -4,6 +4,7 @@ import 'package:sui/sui.dart';
 import '../l10n/strings.dart';
 import '../models.dart';
 import '../theme.dart';
+import 'motion.dart';
 
 String statusShort(VpnStatus status, OneBoxStrings s) {
   if (status.running) return s.statusRunningShort;
@@ -40,7 +41,7 @@ class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateM
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 850),
-  )..repeat(reverse: true);
+  );
 
   @override
   void dispose() {
@@ -53,8 +54,14 @@ class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateM
     final color = statusColor(widget.status.state);
     final label = statusShort(widget.status, widget.s);
     final active = widget.status.running || widget.status.starting;
+    if (active && Motion.enabled) {
+      if (!_pulse.isAnimating) _pulse.repeat(reverse: true);
+    } else {
+      _pulse.stop();
+      _pulse.value = 0;
+    }
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 320),
+      duration: Motion.of(const Duration(milliseconds: 320)),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
@@ -75,7 +82,7 @@ class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateM
           ),
           const SizedBox(width: 5),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 180),
+            duration: Motion.of(const Duration(milliseconds: 180)),
             child: Text(
               label,
               key: ValueKey(label),

@@ -16,6 +16,7 @@ import 'servers_screen.dart';
 import 'settings_screens.dart';
 import 'status.dart';
 import 'subscriptions_screen.dart';
+import 'motion.dart';
 
 enum MainTab { main, servers, settings }
 
@@ -115,7 +116,7 @@ class _OneBoxAppState extends State<OneBoxApp> {
                         SuiSmallTopAppBar(
                           title: '',
                           titleWidget: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 240),
+                            duration: Motion.of(const Duration(milliseconds: 240)),
                             transitionBuilder: (child, animation) {
                               final curved = CurvedAnimation(
                                 parent: animation,
@@ -257,11 +258,11 @@ class _AnimatedTabStack extends StatelessWidget {
               excluding: i != index,
               child: AnimatedOpacity(
                 opacity: i == index ? 1 : 0,
-                duration: const Duration(milliseconds: 240),
+                duration: Motion.of(const Duration(milliseconds: 240)),
                 curve: Curves.easeOut,
                 child: AnimatedSlide(
                   offset: i == index ? Offset.zero : const Offset(0, 0.02),
-                  duration: const Duration(milliseconds: 280),
+                  duration: Motion.of(const Duration(milliseconds: 280)),
                   curve: Curves.easeOutCubic,
                   child: children[i],
                 ),

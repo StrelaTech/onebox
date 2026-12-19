@@ -10,6 +10,7 @@ import '../core_client.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import 'onebox_app.dart';
+import 'motion.dart';
 
 /// Root widget: starts the Go core, then shows the shell.
 class OneBoxRoot extends StatefulWidget {
@@ -50,6 +51,7 @@ class _OneBoxRootState extends State<OneBoxRoot> {
       animation: _app,
       builder: (context, _) {
         final settings = _app.settings;
+        Motion.enabled = settings.animations;
         final systemDark =
             WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
         final theme = settings.theme;
@@ -73,12 +75,17 @@ class _OneBoxRootState extends State<OneBoxRoot> {
             brightness: dark ? Brightness.dark : Brightness.light,
             scaffoldBackgroundColor: resolveColors(theme, systemDark).background,
           ),
-          builder: (context, child) => OneBoxTheme(
-            theme: theme,
-            language: language,
-            fontScale: settings.fontScale,
-            systemDark: systemDark,
-            child: child ?? const SizedBox.shrink(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              disableAnimations: !settings.animations,
+            ),
+            child: OneBoxTheme(
+              theme: theme,
+              language: language,
+              fontScale: settings.fontScale,
+              systemDark: systemDark,
+              child: child ?? const SizedBox.shrink(),
+            ),
           ),
           home: _buildHome(),
         );

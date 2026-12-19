@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:sui/sui.dart';
+import 'motion.dart';
 
 /// One tab in the floating [BubbleNavigationBar].
 class BubbleNavEntry {
@@ -41,7 +42,28 @@ class _BubbleNavigationBarState extends State<BubbleNavigationBar>
   late final AnimationController _float = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 3600),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFloat();
+  }
+
+  @override
+  void didUpdateWidget(covariant BubbleNavigationBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncFloat();
+  }
+
+  void _syncFloat() {
+    if (Motion.enabled) {
+      if (!_float.isAnimating) _float.repeat(reverse: true);
+    } else {
+      _float.stop();
+      _float.value = 0;
+    }
+  }
 
   @override
   void dispose() {
@@ -66,8 +88,9 @@ class _BubbleNavigationBarState extends State<BubbleNavigationBar>
                   animation: _float,
                   builder: (context, child) {
                     final phase = i * 1.9;
-                    final dy =
-                        math.sin(_float.value * math.pi * 2 + phase) * 4.2;
+                    final dy = Motion.enabled
+                        ? math.sin(_float.value * math.pi * 2 + phase) * 4.2
+                        : 0.0;
                     return Transform.translate(
                       offset: Offset(0, dy),
                       child: child,
@@ -124,6 +147,7 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
   }
 
   double _tapScale() {
+    if (!Motion.enabled) return 1;
     final t = _tap.value;
     if (t <= 0) return 1;
     if (t < 0.3) {
@@ -147,7 +171,7 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
         : widget.entry.icon;
 
     final bubble = AnimatedContainer(
-      duration: const Duration(milliseconds: 380),
+      duration: Motion.of(const Duration(milliseconds: 380)),
       curve: Curves.easeOutCubic,
       width: selected ? 138 : 56,
       height: 56,
@@ -193,7 +217,7 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
+                duration: Motion.of(const Duration(milliseconds: 260)),
                 transitionBuilder: (child, animation) => ScaleTransition(
                   scale: CurvedAnimation(
                     parent: animation,
@@ -205,12 +229,17 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
                   key: ValueKey(selected),
                   width: 24,
                   height: 24,
-                  child: SuiIcon(iconName, size: 22, color: contentColor, filled: true),
+                  child: SuiIcon(
+                    iconName,
+                    size: 22,
+                    color: contentColor,
+                    filled: selected,
+                  ),
                 ),
               ),
               Flexible(
                 child: AnimatedSize(
-                  duration: const Duration(milliseconds: 300),
+                  duration: Motion.of(const Duration(milliseconds: 300)),
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.centerLeft,
                   child: selected
