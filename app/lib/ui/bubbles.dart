@@ -163,11 +163,9 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
   Widget build(BuildContext context) {
     final colors = context.suiColors;
     final selected = widget.selected;
-    final bubbleBackground = colors.surfaceContainerHigh;
-    final darkBubble = bubbleBackground.computeLuminance() < 0.15;
     final contentColor = selected
         ? colors.onPrimary
-        : (darkBubble ? Colors.white : colors.onBackgroundVariant);
+        : colors.onBackgroundVariant;
     final iconName = selected
         ? (widget.entry.selectedIcon ?? widget.entry.icon)
         : widget.entry.icon;
@@ -198,6 +196,16 @@ class _BubbleNavButtonState extends State<_BubbleNavButton>
               ? Colors.white.withValues(alpha: 0.22)
               : colors.dividerLine.withValues(alpha: 0.85),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: (selected ? widget.tint : Colors.black).withValues(
+              alpha: selected ? 0.38 : 0.2,
+            ),
+            blurRadius: selected ? 26 : 14,
+            spreadRadius: selected ? 1 : 0,
+            offset: Offset(0, selected ? 10 : 6),
+          ),
+        ],
       ),
       child: Material(
         color: Colors.transparent,

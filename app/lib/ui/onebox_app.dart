@@ -111,8 +111,10 @@ class _OneBoxAppState extends State<OneBoxApp> {
               children: [
                 Scaffold(
                   backgroundColor: context.suiColors.background,
-                  body: Column(
+                  body: Stack(
                     children: [
+                      Column(
+                        children: [
                         SuiSmallTopAppBar(
                           title: '',
                           titleWidget: AnimatedSwitcher(
@@ -189,7 +191,13 @@ class _OneBoxAppState extends State<OneBoxApp> {
                             ),
                           ),
                         ),
-                        SafeArea(
+                        ],
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: SafeArea(
                           top: false,
                           child: BubbleNavigationBar(
                             selectedIndex: _tab.index,
@@ -215,8 +223,9 @@ class _OneBoxAppState extends State<OneBoxApp> {
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
                 ),
                 if (overlay != null)
                   Positioned.fill(
