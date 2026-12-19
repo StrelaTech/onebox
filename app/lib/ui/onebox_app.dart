@@ -29,6 +29,7 @@ enum _Overlay {
   network,
   subscriptions,
   diagnostics,
+  faq,
   about,
   licenses,
 }
@@ -184,6 +185,7 @@ class _OneBoxAppState extends State<OneBoxApp> {
                                         _open(_Overlay.subscriptions),
                                     onOpenDiagnostics: () =>
                                         _open(_Overlay.diagnostics),
+                                    onOpenFaq: () => _open(_Overlay.faq),
                                     onOpenAbout: () => _open(_Overlay.about),
                                   ),
                                 ),
@@ -326,6 +328,7 @@ class _OverlayScreen extends StatelessWidget {
         onOpenLogs: () => onOpen(_Overlay.logs),
         onShareLogs: onShareLogs,
       ),
+      _Overlay.faq => FaqScreen(app: app, onClose: onClose),
       _Overlay.about => AboutSettingsScreen(
         app: app,
         onClose: onClose,

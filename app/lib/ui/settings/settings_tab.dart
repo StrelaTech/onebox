@@ -12,6 +12,7 @@ class SettingsTab extends StatelessWidget {
     required this.onOpenAdvanced,
     required this.onOpenSubscriptions,
     required this.onOpenDiagnostics,
+    required this.onOpenFaq,
     required this.onOpenAbout,
   });
 
@@ -21,6 +22,7 @@ class SettingsTab extends StatelessWidget {
   final VoidCallback onOpenAdvanced;
   final VoidCallback onOpenSubscriptions;
   final VoidCallback onOpenDiagnostics;
+  final VoidCallback onOpenFaq;
   final VoidCallback onOpenAbout;
 
   @override
@@ -58,6 +60,12 @@ class SettingsTab extends StatelessWidget {
             subtitle: s.diagnosticsHint,
             icon: SuiIcons.terminal,
             onTap: onOpenDiagnostics,
+          ),
+          _SectionCard(
+            title: s.faq,
+            subtitle: s.faqHint,
+            icon: SuiIcons.chat,
+            onTap: onOpenFaq,
           ),
           _SectionCard(
             title: s.about,

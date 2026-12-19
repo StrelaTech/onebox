@@ -220,6 +220,8 @@ PATH="$PREFIX/privbin:$PATH" "$PREFIX/onebox"
 
 ## ❓ FAQ
 
+> Полная версия FAQ доступна также в отдельном файле [`faq.md`](faq.md).
+
 **Нужны ли root-права для работы OneBox на Linux?**  
 Нет для Proxy-режима и интерфейса. Для TUN/Kill Switch нужен `CAP_NET_ADMIN` и root-доступ к `ip`/`nft`/`resolvectl`. В пакетах Arch/Debian/RPM и `.run` от root это настраивается автоматически; для `.run` от пользователя и AppImage — вручную (см. выше).
 

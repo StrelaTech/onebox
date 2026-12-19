@@ -52,6 +52,8 @@ const Map<String, String> _strings_ru = {
   'connectionHint': 'Режим трафика, реклама, автозапуск',
   'diagnosticsHint': 'Пинг и журнал приложения',
   'aboutHint': 'Версия, исходный код и связи',
+  'faq': 'FAQ',
+  'faqHint': 'Ответы на частые вопросы о работе OneBox',
   'connectionMode': 'Режим подключения',
   'connectionModeHint': 'Применяется при следующем подключении',
   'modeTun': 'TUN',
@@ -328,6 +330,8 @@ const Map<String, String> _strings_en = {
   'connectionHint': 'Traffic mode, ads, auto-start',
   'diagnosticsHint': 'Ping and app log',
   'aboutHint': 'Version, source code, and links',
+  'faq': 'FAQ',
+  'faqHint': 'Answers to frequently asked questions about OneBox',
   'connectionMode': 'Connection mode',
   'connectionModeHint': 'Applied on the next connection',
   'modeTun': 'TUN',
@@ -604,6 +608,8 @@ const Map<String, String> _strings_fa = {
   'connectionHint': 'حالت ترافیک، تبلیغات، اجرای خودکار',
   'diagnosticsHint': 'پینگ و گزارش برنامه',
   'aboutHint': 'نسخه، کد منبع و پیوندها',
+  'faq': 'پرسش‌های متداول',
+  'faqHint': 'پاسخ پرسش‌های رایج درباره OneBox',
   'connectionMode': 'حالت اتصال',
   'connectionModeHint': 'در اتصال بعدی اعمال می‌شود',
   'modeTun': 'TUN',
@@ -880,6 +886,8 @@ const Map<String, String> _strings_zh = {
   'connectionHint': '流量模式、广告、自动启动',
   'diagnosticsHint': 'Ping 和应用日志',
   'aboutHint': '版本、源代码和链接',
+  'faq': '常见问题',
+  'faqHint': '关于 OneBox 的常见问题解答',
   'connectionMode': '连接模式',
   'connectionModeHint': '下次连接时生效',
   'modeTun': 'TUN',
@@ -1133,6 +1141,8 @@ class OneBoxStrings {
   final String _lang;
   final Map<String, String> _s;
 
+  String get languageCode => _lang;
+
   static OneBoxStrings forLanguage(AppLanguage language, {String? systemLang}) {
     final resolved = AppLanguage.resolve(language, systemLang);
     return OneBoxStrings._(resolved.code, _allStrings[resolved.code] ?? _strings_en);
@@ -1180,6 +1190,8 @@ class OneBoxStrings {
   String get connectionHint => _s['connectionHint']!;
   String get diagnosticsHint => _s['diagnosticsHint']!;
   String get aboutHint => _s['aboutHint']!;
+  String get faq => _s['faq']!;
+  String get faqHint => _s['faqHint']!;
   String get connectionMode => _s['connectionMode']!;
   String get connectionModeHint => _s['connectionModeHint']!;
   String get modeTun => _s['modeTun']!;
