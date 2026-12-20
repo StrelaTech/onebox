@@ -39,6 +39,19 @@ fi
 rm -f "$ROOT/build/windows-core/onebox_core.h"
 
 echo "[2/3] сборка OneBox/"
+PYTHON="${PYTHON:-}"
+if [ -z "$PYTHON" ]; then
+    for candidate in python3 python; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys' >/dev/null 2>&1; then
+            PYTHON="$candidate"
+            break
+        fi
+    done
+fi
+if [ -z "$PYTHON" ]; then
+    echo "Не найден Python 3 для упаковки архива" >&2
+    exit 1
+fi
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -a "$BUNDLE/." "$STAGE/"
@@ -57,7 +70,22 @@ cp "$STAGE/OneBox.exe" "$ROOT/dist/OneBox.exe"
 echo "[3/3] упаковка"
 mkdir -p "$ROOT/dist"
 rm -f "$ROOT/dist/OneBox-windows-x64.zip"
-(cd "$ROOT/dist/windows" && zip -qr "$ROOT/dist/OneBox-windows-x64.zip" OneBox)
+"$PYTHON" - "$ROOT/dist/windows" "OneBox" "$ROOT/dist/OneBox-windows-x64.zip" <<'PY'
+import os
+import sys
+import zipfile
+
+base, top, out_path = sys.argv[1:4]
+top_dir = os.path.join(base, top)
+with zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(top_dir):
+        dirs.sort()
+        files.sort()
+        for name in files:
+            full_path = os.path.join(root, name)
+            arcname = os.path.relpath(full_path, base).replace(os.sep, "/")
+            zf.write(full_path, arcname)
+PY
 
 echo "Готово:"
 ls -lh "$ROOT/dist/OneBox.exe" "$ROOT/dist/OneBox-windows-x64.zip"

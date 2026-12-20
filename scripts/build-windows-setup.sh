@@ -21,7 +21,20 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
     -o "$STUB" "$ROOT/scripts/windows-setup/main.go"
 
 echo "[3/3] добавление полезной нагрузки"
-python3 - "$STUB" "$ZIP" "$OUT" <<'PY'
+PYTHON="${PYTHON:-}"
+if [ -z "$PYTHON" ]; then
+    for candidate in python3 python; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys' >/dev/null 2>&1; then
+            PYTHON="$candidate"
+            break
+        fi
+    done
+fi
+if [ -z "$PYTHON" ]; then
+    echo "Не найден Python 3 для сборки установщика" >&2
+    exit 1
+fi
+"$PYTHON" - "$STUB" "$ZIP" "$OUT" <<'PY'
 import struct, sys
 stub_path, zip_path, out_path = sys.argv[1:4]
 stub = open(stub_path, "rb").read()
