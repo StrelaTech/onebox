@@ -154,27 +154,67 @@ type Settings struct {
 	HappMode              bool           `json:"happMode"`
 	ServerSort            string         `json:"serverSort"`
 	UpdateInterval        string         `json:"updateInterval"`
+	AutoSelectServer      bool           `json:"autoSelectServer"`
+	OnlySubscriptionID    string         `json:"onlySubscriptionId"`
+	ExcludedSubscriptions []string       `json:"excludedSubscriptions"`
+	ExcludedServers       []string       `json:"excludedServers"`
+	SendHwid              bool           `json:"sendHwid"`
+	IgnoredMetadata       []string       `json:"ignoredMetadata"`
 	UserConfig            string         `json:"userConfig,omitempty"`
 }
+
+// Metadata keys that can be ignored when applying subscription headers.
+const (
+	MetadataTitle          = "title"
+	MetadataDescription    = "description"
+	MetadataTraffic        = "traffic"
+	MetadataExpiry         = "expiry"
+	MetadataUpdateInterval = "updateInterval"
+	MetadataSupportURL     = "supportUrl"
+	MetadataWebPageURL     = "webPageUrl"
+)
+
+var defaultUpdateInterval = "6h"
 
 // DefaultSettings returns settings matching the old SettingsStore defaults.
 func DefaultSettings() Settings {
 	return Settings{
-		Language:       "auto",
-		Theme:          "system",
-		FontScale:      1,
-		Animations:     true,
-		BlockAds:       true,
-		ConnectionMode: ModeTUN,
-		PingMethod:     PingProxyGet,
-		PingTimeoutMs:  DefaultPingTimeoutMS,
-		PingTestURL:    DefaultPingTestURL,
-		Network:        DefaultNetworkOptions(),
-		LogRetention:   "7d",
-		HappMode:       true,
-		ServerSort:     "subscription",
-		UpdateInterval: "never",
+		Language:         "auto",
+		Theme:            "system",
+		FontScale:        1,
+		Animations:       true,
+		BlockAds:         true,
+		ConnectionMode:   ModeTUN,
+		PingMethod:       PingProxyGet,
+		PingTimeoutMs:    DefaultPingTimeoutMS,
+		PingTestURL:      DefaultPingTestURL,
+		Network:          DefaultNetworkOptions(),
+		LogRetention:     "7d",
+		HappMode:         true,
+		ServerSort:       "subscription",
+		UpdateInterval:   defaultUpdateInterval,
+		AutoSelectServer: true,
+		SendHwid:         true,
 	}
+}
+
+func validMetadataKey(key string) bool {
+	switch key {
+	case MetadataTitle, MetadataDescription, MetadataTraffic, MetadataExpiry,
+		MetadataUpdateInterval, MetadataSupportURL, MetadataWebPageURL:
+		return true
+	}
+	return false
+}
+
+// IgnoresMetadata reports whether a subscription metadata key is disabled.
+func (s Settings) IgnoresMetadata(key string) bool {
+	for _, k := range s.IgnoredMetadata {
+		if k == key {
+			return true
+		}
+	}
+	return false
 }
 
 // Normalize repairs out-of-range values loaded from disk.
@@ -215,9 +255,44 @@ func (s Settings) Normalize() Settings {
 	switch s.UpdateInterval {
 	case "never", "30m", "60m", "2h", "6h", "12h", "24h":
 	default:
-		s.UpdateInterval = "never"
+		s.UpdateInterval = defaultUpdateInterval
 	}
+	s.OnlySubscriptionID = strings.TrimSpace(s.OnlySubscriptionID)
+	s.ExcludedSubscriptions = trimUnique(s.ExcludedSubscriptions)
+	s.ExcludedServers = trimUnique(s.ExcludedServers)
+	if s.HappMode {
+		// HWID must always be sent when masquerading as Happ.
+		s.SendHwid = true
+	}
+	ignored := make([]string, 0, len(s.IgnoredMetadata))
+	seen := map[string]bool{}
+	for _, k := range s.IgnoredMetadata {
+		k = strings.TrimSpace(k)
+		if !validMetadataKey(k) || seen[k] {
+			continue
+		}
+		seen[k] = true
+		ignored = append(ignored, k)
+	}
+	s.IgnoredMetadata = ignored
 	return s
+}
+
+func trimUnique(in []string) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(in))
+	seen := map[string]bool{}
+	for _, v := range in {
+		v = strings.TrimSpace(v)
+		if v == "" || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
 }
 
 // RetentionDays maps a log retention key to days (0 = forever).

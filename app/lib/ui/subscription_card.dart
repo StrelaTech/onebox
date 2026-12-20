@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sui/sui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/strings.dart';
 import '../models.dart';
@@ -22,6 +23,9 @@ class SubscriptionCard extends StatefulWidget {
     this.onDeleteSubscription,
     this.onDeleteServer,
     this.onEditServer,
+    this.dragHandle,
+    this.providerPing,
+    this.initiallyExpanded = false,
   });
 
   final Subscription subscription;
@@ -37,13 +41,16 @@ class SubscriptionCard extends StatefulWidget {
   final VoidCallback? onDeleteSubscription;
   final ValueChanged<Server>? onDeleteServer;
   final ValueChanged<Server>? onEditServer;
+  final Widget? dragHandle;
+  final PingState? providerPing;
+  final bool initiallyExpanded;
 
   @override
   State<SubscriptionCard> createState() => _SubscriptionCardState();
 }
 
 class _SubscriptionCardState extends State<SubscriptionCard> {
-  late bool _expanded = widget.selected;
+  late bool _expanded = widget.selected || widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +100,13 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
                           const SizedBox(width: 7),
                           SuiBadge(text: s.active),
                         ],
-                        const SizedBox(width: 7),
+                        if (widget.providerPing != null) ...[
+                          const SizedBox(width: 7),
+                          _ProviderPingBadge(ping: widget.providerPing!, tooltip: s.providerPingTooltip),
+                        ],
+                        const Spacer(),
+                        if (widget.dragHandle != null) widget.dragHandle!,
+                        const SizedBox(width: 4),
                         AnimatedRotation(
                           turns: _expanded ? 0.5 : 0,
                           duration: Motion.of(const Duration(milliseconds: 260)),
@@ -114,6 +127,28 @@ class _SubscriptionCardState extends State<SubscriptionCard> {
                         style: context.suiTheme.textStyles.footnote2.copyWith(
                           color: colors.onSurfaceContainerVariant,
                         ),
+                      ),
+                    ],
+                    if (sub.supportUrl.trim().isNotEmpty ||
+                        sub.webPageUrl.trim().isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (sub.supportUrl.trim().isNotEmpty)
+                            _LinkButton(
+                              icon: SuiIcons.chat,
+                              label: s.support,
+                              onTap: () => _openExternal(sub.supportUrl),
+                            ),
+                          if (sub.webPageUrl.trim().isNotEmpty)
+                            _LinkButton(
+                              icon: SuiIcons.globe,
+                              label: s.website,
+                              onTap: () => _openExternal(sub.webPageUrl),
+                            ),
+                        ],
                       ),
                     ],
                     const SizedBox(height: 6),
@@ -265,6 +300,91 @@ class _PingAllButton extends StatelessWidget {
                 : SuiIcon(SuiIcons.activity, size: 16, color: colors.primary),
           ),
         ),
+      ),
+    );
+  }
+}
+
+
+extension on _SubscriptionCardState {
+  Future<void> _openExternal(String raw) async {
+    var url = raw.trim();
+    if (url.isEmpty) return;
+    if (!RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://').hasMatch(url)) {
+      url = 'https://$url';
+    }
+    try {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+}
+
+class _LinkButton extends StatelessWidget {
+  const _LinkButton({required this.icon, required this.label, required this.onTap});
+  final String icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.suiColors;
+    return Material(
+      color: colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SuiIcon(icon, size: 14, color: colors.primary),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.primary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ProviderPingBadge extends StatelessWidget {
+  const _ProviderPingBadge({required this.ping, required this.tooltip});
+  final PingState ping;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.suiColors;
+    final Widget content;
+    if (ping.inProgress) {
+      content = SuiCircularProgressIndicator(
+        size: 10,
+        strokeWidth: 1.5,
+        fillColor: colors.onSurfaceContainerVariant,
+      );
+    } else if (ping.ok) {
+      content = Text(
+        '${ping.millis} ms',
+        style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.primary),
+      );
+    } else {
+      content = SuiIcon(SuiIcons.alert, size: 12, color: colors.error);
+    }
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: content,
       ),
     );
   }

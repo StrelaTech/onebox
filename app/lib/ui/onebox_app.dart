@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sui/sui.dart';
@@ -182,22 +182,15 @@ class _OneBoxAppState extends State<OneBoxApp> {
                               children: [
                                 ConnectScreen(app: app),
                                 ServersTab(app: app),
-                                SingleChildScrollView(
-                                  child: SettingsTab(
-                                    app: app,
-                                    onOpenAppearance: () =>
-                                        _open(_Overlay.appearance),
-                                    onOpenConnection: () =>
-                                        _open(_Overlay.connection),
-                                    onOpenAdvanced: () =>
-                                        _open(_Overlay.advanced),
-                                    onOpenSubscriptions: () =>
-                                        _open(_Overlay.subscriptions),
-                                    onOpenDiagnostics: () =>
-                                        _open(_Overlay.diagnostics),
-                                    onOpenFaq: () => _open(_Overlay.faq),
-                                    onOpenAbout: () => _open(_Overlay.about),
-                                  ),
+                                SettingsTab(
+                                  app: app,
+                                  onOpenAppearance: () => _open(_Overlay.appearance),
+                                  onOpenConnection: () => _open(_Overlay.connection),
+                                  onOpenAdvanced: () => _open(_Overlay.advanced),
+                                  onOpenSubscriptions: () => _open(_Overlay.subscriptions),
+                                  onOpenDiagnostics: () => _open(_Overlay.diagnostics),
+                                  onOpenFaq: () => _open(_Overlay.faq),
+                                  onOpenAbout: () => _open(_Overlay.about),
                                 ),
                               ],
                             ),

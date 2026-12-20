@@ -96,6 +96,15 @@ func (d *Dispatcher) Call(method string, raw json.RawMessage) (any, error) {
 		}
 		return map[string]any{"ok": svc.SelectSubscription(p.ID)}, nil
 
+	case "subscriptions.reorder":
+		var p struct {
+			IDs []string `json:"ids"`
+		}
+		if err := decodeParams(raw, &p); err != nil {
+			return nil, err
+		}
+		return map[string]any{"ok": svc.ReorderSubscriptions(p.IDs)}, nil
+
 	case "servers.select":
 		var p struct {
 			SubscriptionID string `json:"subscriptionId"`
@@ -169,6 +178,18 @@ func (d *Dispatcher) Call(method string, raw json.RawMessage) (any, error) {
 			return nil, err
 		}
 		return map[string]any{"count": svc.PingAll(p.SubscriptionID)}, nil
+
+	case "ping.providers":
+		var p struct {
+			SubscriptionID string `json:"subscriptionId"`
+		}
+		if err := decodeParams(raw, &p); err != nil {
+			return nil, err
+		}
+		return map[string]any{"count": svc.PingProviders(p.SubscriptionID)}, nil
+
+	case "servers.autoSelect":
+		return map[string]any{"ok": svc.AutoSelectBest()}, nil
 
 	case "userConfig.update":
 		var p struct {

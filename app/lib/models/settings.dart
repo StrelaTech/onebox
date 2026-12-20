@@ -89,6 +89,11 @@ class NetworkOptions {
       };
 }
 
+List<String> _stringList(dynamic v) {
+  if (v is! List) return const [];
+  return v.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
+}
+
 class Settings {
   Settings({
     this.language = 'auto',
@@ -108,7 +113,13 @@ class Settings {
     this.subscriptionUserAgent = '',
     this.happMode = true,
     this.serverSort = 'subscription',
-    this.updateInterval = 'never',
+    this.updateInterval = '6h',
+    this.autoSelectServer = true,
+    this.onlySubscriptionId = '',
+    this.excludedSubscriptions = const [],
+    this.excludedServers = const [],
+    this.sendHwid = true,
+    this.ignoredMetadata = const [],
     this.userConfig = '',
   }) : network = network ?? NetworkOptions();
 
@@ -130,7 +141,15 @@ class Settings {
   final bool happMode;
   final String serverSort;
   final String updateInterval;
+  final bool autoSelectServer;
+  final String onlySubscriptionId;
+  final List<String> excludedSubscriptions;
+  final List<String> excludedServers;
+  final bool sendHwid;
+  final List<String> ignoredMetadata;
   final String userConfig;
+
+  bool ignoresMetadata(String key) => ignoredMetadata.contains(key);
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
         language: asString(j['language'], 'auto'),
@@ -151,7 +170,13 @@ class Settings {
         subscriptionUserAgent: asString(j['subscriptionUserAgent']),
         happMode: asBool(j['happMode'], true),
         serverSort: asString(j['serverSort'], 'subscription'),
-        updateInterval: asString(j['updateInterval'], 'never'),
+        updateInterval: asString(j['updateInterval'], '6h'),
+        autoSelectServer: asBool(j['autoSelectServer'], true),
+        onlySubscriptionId: asString(j['onlySubscriptionId']),
+        excludedSubscriptions: _stringList(j['excludedSubscriptions']),
+        excludedServers: _stringList(j['excludedServers']),
+        sendHwid: asBool(j['sendHwid'], true) || asBool(j['happMode'], true),
+        ignoredMetadata: _stringList(j['ignoredMetadata']),
         userConfig: asString(j['userConfig']),
       );
 
@@ -174,6 +199,12 @@ class Settings {
         'happMode': happMode,
         'serverSort': serverSort,
         'updateInterval': updateInterval,
+        'autoSelectServer': autoSelectServer,
+        'onlySubscriptionId': onlySubscriptionId,
+        'excludedSubscriptions': excludedSubscriptions,
+        'excludedServers': excludedServers,
+        'sendHwid': sendHwid || happMode,
+        'ignoredMetadata': ignoredMetadata,
         if (userConfig.isNotEmpty) 'userConfig': userConfig,
       };
 
@@ -196,6 +227,12 @@ class Settings {
     bool? happMode,
     String? serverSort,
     String? updateInterval,
+    bool? autoSelectServer,
+    String? onlySubscriptionId,
+    List<String>? excludedSubscriptions,
+    List<String>? excludedServers,
+    bool? sendHwid,
+    List<String>? ignoredMetadata,
   }) =>
       Settings(
         language: language ?? this.language,
@@ -216,6 +253,12 @@ class Settings {
         happMode: happMode ?? this.happMode,
         serverSort: serverSort ?? this.serverSort,
         updateInterval: updateInterval ?? this.updateInterval,
+        autoSelectServer: autoSelectServer ?? this.autoSelectServer,
+        onlySubscriptionId: onlySubscriptionId ?? this.onlySubscriptionId,
+        excludedSubscriptions: excludedSubscriptions ?? this.excludedSubscriptions,
+        excludedServers: excludedServers ?? this.excludedServers,
+        sendHwid: sendHwid ?? this.sendHwid,
+        ignoredMetadata: ignoredMetadata ?? this.ignoredMetadata,
         userConfig: userConfig,
       );
 }

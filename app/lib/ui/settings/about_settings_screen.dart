@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sui/sui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -102,6 +102,13 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
                     title: s.githubProject,
                     subtitle: s.githubProjectHint,
                     onTap: () => _openUrl('https://github.com/StrelaTech/onebox'),
+                  ),
+                  const SettingsDivider(),
+                  ActionRow(
+                    icon: const SuiIcon(SuiIcons.globe, size: 19),
+                    title: s.website,
+                    subtitle: 'strelatech.github.io/onebox',
+                    onTap: () => _openUrl('https://strelatech.github.io/onebox/'),
                   ),
                   const SettingsDivider(),
                   ActionRow(

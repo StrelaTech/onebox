@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sui/sui.dart';
 
 import '../app_state.dart';
+import '../l10n/strings.dart';
 import '../models.dart';
 import '../qr_utils.dart';
 import 'common.dart';
@@ -20,8 +21,16 @@ class ServersTab extends StatefulWidget {
 
 class _ServersTabState extends State<ServersTab> {
   final Set<String> _refreshing = {};
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
 
   AppState get app => widget.app;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   List<Server> _sortServers(List<Server> servers) {
     final list = List<Server>.from(servers);
@@ -40,6 +49,23 @@ class _ServersTabState extends State<ServersTab> {
         break;
     }
     return list;
+  }
+
+  bool _subMatches(Subscription sub, String q) {
+    return sub.title.toLowerCase().contains(q) ||
+        sub.description.toLowerCase().contains(q) ||
+        sub.url.toLowerCase().contains(q);
+  }
+
+  bool _serverMatches(Server srv, String q) {
+    return srv.name.toLowerCase().contains(q) ||
+        srv.nameWithoutFlag.toLowerCase().contains(q) ||
+        srv.address.toLowerCase().contains(q) ||
+        srv.protocol.toLowerCase().contains(q) ||
+        srv.displayName.toLowerCase().contains(q) ||
+        srv.sni.toLowerCase().contains(q) ||
+        srv.host.toLowerCase().contains(q) ||
+        srv.rawUrl.toLowerCase().contains(q);
   }
 
   Future<void> _refresh(Subscription sub) async {
@@ -88,7 +114,7 @@ class _ServersTabState extends State<ServersTab> {
       PageRouteBuilder<void>(
         transitionDuration: Motion.of(const Duration(milliseconds: 240)),
         reverseTransitionDuration: Motion.of(const Duration(milliseconds: 200)),
-        pageBuilder: (_, __, ___) => ServerJsonEditorScreen(
+        pageBuilder: (_, _, _) => ServerJsonEditorScreen(
           app: app,
           subscriptionId: sub.id,
           server: server,
@@ -116,18 +142,161 @@ class _ServersTabState extends State<ServersTab> {
     );
   }
 
+  void _onReorder(int oldIndex, int newIndex) {
+    final subs = List<Subscription>.from(app.subscriptions);
+    if (oldIndex < 0 || oldIndex >= subs.length) return;
+    final moved = subs.removeAt(oldIndex);
+    final target = newIndex.clamp(0, subs.length);
+    subs.insert(target, moved);
+    app.reorderSubscriptions(subs.map((sub) => sub.id).toList());
+  }
+
+  Widget _buildCard(
+    BuildContext context,
+    Subscription sub,
+    List<Server> servers, {
+    Widget? dragHandle,
+    bool expand = false,
+  }) {
+    final s = app.s;
+    return SubscriptionCard(
+      subscription: sub,
+      servers: servers,
+      selected: sub.id == app.selectedSubscriptionId,
+      pings: app.pings,
+      providerPing: app.providerPings[sub.id],
+      s: s,
+      refreshing: _refreshing.contains(sub.id),
+      dragHandle: dragHandle,
+      initiallyExpanded: expand,
+      onSelectServer: (srv) => app.selectServer(sub.id, srv.id),
+      onPing: (srv) => app.pingServer(srv.id),
+      onPingAll: () => app.pingAll(sub.id),
+      onRefresh: () => _refresh(sub),
+      onDeleteSubscription: () => app.removeSubscription(sub.id),
+      onDeleteServer: (srv) => app.removeServer(sub.id, srv.id),
+      onEditServer: (srv) => _editServer(sub, srv),
+    );
+  }
+
+  Widget _buildHeader(
+    BuildContext context,
+    OneBoxStrings s,
+    int subCount,
+    int totalServers, {
+    bool showReorderHint = true,
+  }) {
+    final colors = context.suiColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SuiSectionTitle(
+                text: s.allSubscriptions,
+                icon: const SuiIcon(SuiIcons.folder, size: 14),
+              ),
+              SuiBadge(
+                text: s.subscriptionsServersBadge(subCount, totalServers),
+                color: colors.onSurfaceContainerVariant,
+                background: colors.surfaceContainerHigh,
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: _SecondaryAction(
+                  icon: SuiIcons.activity,
+                  label: s.pingAllServers,
+                  onTap: () => app.pingAll(null),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _SecondaryAction(
+                  icon: SuiIcons.globe,
+                  label: s.pingProviders,
+                  onTap: () => app.pingProviders(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (showReorderHint)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12, left: 2, right: 2),
+            child: Row(
+              children: [
+                SuiIcon(SuiIcons.filter, size: 13, color: colors.onSurfaceContainerVariant),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    s.reorderHint,
+                    style: context.suiTheme.textStyles.footnote2
+                        .copyWith(color: colors.onSurfaceContainerVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildFooter(BuildContext context, OneBoxStrings s) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 2),
+        SuiButton(
+          onPressed: () => showSubscriptionImportDialog(context, app),
+          leading: const SuiIcon(SuiIcons.plus, size: 19),
+          child: Text(s.addSubscriptionAction, style: context.suiTheme.textStyles.button),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _SecondaryAction(
+                icon: SuiIcons.file,
+                label: s.fileAction,
+                onTap: _importFile,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _SecondaryAction(
+                icon: SuiIcons.camera,
+                label: s.galleryQrAction,
+                onTap: _pickQrGallery,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.suiColors;
     final s = app.s;
-    final subs = app.subscriptions;
-    final totalServers = subs.fold<int>(0, (sum, sub) => sum + sub.servers.length);
+    final allSubs = app.subscriptions;
+    final totalServers = allSubs.fold<int>(0, (sum, sub) => sum + sub.servers.length);
 
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (subs.isEmpty)
+    if (allSubs.isEmpty) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 8, bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             SuiCard(
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: Column(
@@ -155,73 +324,128 @@ class _ServersTabState extends State<ServersTab> {
                   ),
                 ],
               ),
-            )
-          else ...[
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  SuiSectionTitle(
-                    text: s.allSubscriptions,
-                    icon: const SuiIcon(SuiIcons.folder, size: 14),
-                  ),
-                  SuiBadge(
-                    text: s.subscriptionsServersBadge(subs.length, totalServers),
-                    color: colors.onSurfaceContainerVariant,
-                    background: colors.surfaceContainerHigh,
-                  ),
-                ],
-              ),
             ),
-            for (var i = 0; i < subs.length; i++) ...[
-              if (i > 0) const SizedBox(height: 14),
-              SubscriptionCard(
-                key: ValueKey('sub-${subs[i].id}'),
-                subscription: subs[i],
-                servers: _sortServers(subs[i].servers),
-                selected: subs[i].id == app.selectedSubscriptionId,
-                pings: app.pings,
-                s: s,
-                refreshing: _refreshing.contains(subs[i].id),
-                onSelectServer: (srv) => app.selectServer(subs[i].id, srv.id),
-                onPing: (srv) => app.pingServer(srv.id),
-                onPingAll: () => app.pingAll(subs[i].id),
-                onRefresh: () => _refresh(subs[i]),
-                onDeleteSubscription: () => app.removeSubscription(subs[i].id),
-                onDeleteServer: (srv) => app.removeServer(subs[i].id, srv.id),
-                onEditServer: (srv) => _editServer(subs[i], srv),
-              ),
-            ],
+            const SizedBox(height: 16),
+            _buildFooter(context, s),
           ],
-          const SizedBox(height: 16),
-          SuiButton(
-            onPressed: () => showSubscriptionImportDialog(context, app),
-            leading: const SuiIcon(SuiIcons.plus, size: 19),
-            child: Text(s.addSubscriptionAction, style: context.suiTheme.textStyles.button),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _SecondaryAction(
-                  icon: SuiIcons.file,
-                  label: s.fileAction,
-                  onTap: _importFile,
+        ),
+      );
+    }
+
+    final searching = _query.trim().isNotEmpty;
+    final q = _query.trim().toLowerCase();
+    final filtered = searching
+        ? [
+            for (final sub in allSubs)
+              if (_subMatches(sub, q))
+                (sub, _sortServers(sub.servers))
+              else if (sub.servers.any((srv) => _serverMatches(srv, q)))
+                (
+                  sub,
+                  _sortServers(sub.servers.where((srv) => _serverMatches(srv, q)).toList()),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _SecondaryAction(
-                  icon: SuiIcons.camera,
-                  label: s.galleryQrAction,
-                  onTap: _pickQrGallery,
-                ),
-              ),
-            ],
+          ]
+        : const <(Subscription, List<Server>)>[];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 12),
+          child: SuiTextField(
+            controller: _search,
+            placeholder: s.serversSearch,
+            onChanged: (v) => setState(() => _query = v),
+            leading: Padding(
+              padding: const EdgeInsets.only(left: 12),
+              child: SuiIcon(SuiIcons.search, size: 20, color: colors.onSurfaceContainerVariant),
+            ),
+            trailing: _query.isEmpty
+                ? null
+                : IconButton(
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                    icon: SuiIcon(SuiIcons.close, size: 20, color: colors.onSurfaceContainerVariant),
+                  ),
           ),
-          const SizedBox(height: 16),
-        ],
+        ),
+        Expanded(
+          child: searching
+              ? ListView(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  children: [
+                    _buildHeader(context, s, allSubs.length, totalServers, showReorderHint: false),
+                    if (filtered.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 32),
+                        child: Center(
+                          child: Text(
+                            s.serversNoResults,
+                            textAlign: TextAlign.center,
+                            style: context.suiTheme.textStyles.body2
+                                .copyWith(color: colors.onSurfaceContainerVariant),
+                          ),
+                        ),
+                      )
+                    else
+                      for (final item in filtered)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 14),
+                          child: _buildCard(context, item.$1, item.$2, expand: true),
+                        ),
+                    const SizedBox(height: 14),
+                    _buildFooter(context, s),
+                  ],
+                )
+              : ReorderableListView.builder(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  buildDefaultDragHandles: false,
+                  onReorderItem: _onReorder,
+                  itemCount: allSubs.length,
+                  header: _buildHeader(context, s, allSubs.length, totalServers),
+                  footer: _buildFooter(context, s),
+                  itemBuilder: (context, index) {
+                    final sub = allSubs[index];
+                    return Padding(
+                      key: ValueKey('sub-${sub.id}'),
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _buildCard(
+                        context,
+                        sub,
+                        _sortServers(sub.servers),
+                        dragHandle: _DragHandle(index: index, tooltip: s.reorderHint),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _DragHandle extends StatelessWidget {
+  const _DragHandle({required this.index, required this.tooltip});
+  final int index;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.suiColors;
+    return ReorderableDragStartListener(
+      index: index,
+      child: Tooltip(
+        message: tooltip,
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Icon(
+            Icons.drag_indicator,
+            size: 20,
+            color: colors.onSurfaceContainerVariant,
+          ),
+        ),
       ),
     );
   }

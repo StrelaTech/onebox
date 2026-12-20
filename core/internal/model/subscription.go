@@ -6,17 +6,20 @@ import (
 
 // Subscription is a group of servers (URL subscription or manual collection).
 type Subscription struct {
-	ID               string   `json:"id"`
-	Title            string   `json:"title"`
-	Description      string   `json:"description"`
-	UsedBytes        *int64   `json:"usedBytes"`
-	TrafficLimit     *int64   `json:"trafficLimitBytes"`
-	ExpireAtMillis   *int64   `json:"expireAtMillis"`
-	Servers          []Server `json:"servers"`
-	SelectedServerID string   `json:"selectedServerId"`
-	JSON             string   `json:"json,omitempty"`
-	URL              string   `json:"url,omitempty"`
-	LastUpdateMillis int64    `json:"lastUpdateMillis"`
+	ID                string   `json:"id"`
+	Title             string   `json:"title"`
+	Description       string   `json:"description"`
+	UsedBytes         *int64   `json:"usedBytes"`
+	TrafficLimit      *int64   `json:"trafficLimitBytes"`
+	ExpireAtMillis    *int64   `json:"expireAtMillis"`
+	Servers           []Server `json:"servers"`
+	SelectedServerID  string   `json:"selectedServerId"`
+	JSON              string   `json:"json,omitempty"`
+	URL               string   `json:"url,omitempty"`
+	SupportURL        string   `json:"supportUrl,omitempty"`
+	WebPageURL        string   `json:"webPageUrl,omitempty"`
+	UpdateIntervalHrs *int     `json:"updateIntervalHrs,omitempty"`
+	LastUpdateMillis  int64    `json:"lastUpdateMillis"`
 }
 
 const ServersID = "local"
@@ -45,6 +48,8 @@ type SubscriptionMeta struct {
 	TotalBytes        *int64
 	ExpireAtMillis    *int64
 	UpdateIntervalHrs *int
+	SupportURL        *string
+	WebPageURL        *string
 }
 
 func (m SubscriptionMeta) UsedBytes() *int64 {

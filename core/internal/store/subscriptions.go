@@ -184,6 +184,32 @@ func (s *Store) SelectSubscription(id string) bool {
 	return false
 }
 
+// ReorderSubscriptions applies a new subscription order by id.
+func (s *Store) ReorderSubscriptions(ids []string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if len(ids) != len(s.subs) {
+		return false
+	}
+	byID := make(map[string]model.Subscription, len(s.subs))
+	for _, sub := range s.subs {
+		byID[sub.ID] = sub
+	}
+	reordered := make([]model.Subscription, 0, len(ids))
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		sub, ok := byID[id]
+		if !ok || seen[id] {
+			return false
+		}
+		seen[id] = true
+		reordered = append(reordered, sub)
+	}
+	s.subs = reordered
+	s.persistProfilesLocked()
+	return true
+}
+
 // ClearSelection switches to JSON config mode.
 func (s *Store) ClearSelection() {
 	s.mu.Lock()

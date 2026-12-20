@@ -58,5 +58,11 @@ func ParseSubscriptionHeaders(headers map[string]string) model.SubscriptionMeta 
 			meta.UpdateIntervalHrs = &n
 		}
 	}
+	if v, ok := lower["support-url"]; ok && v != "" {
+		meta.SupportURL = &v
+	}
+	if v, ok := lower["profile-web-page-url"]; ok && v != "" {
+		meta.WebPageURL = &v
+	}
 	return meta
 }

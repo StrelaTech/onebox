@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:sui/sui.dart';
 import 'motion.dart';
@@ -120,6 +120,7 @@ class ToggleRow extends StatelessWidget {
     required this.subtitle,
     required this.checked,
     required this.onChanged,
+    this.enabled = true,
   });
 
   final Widget icon;
@@ -127,13 +128,16 @@ class ToggleRow extends StatelessWidget {
   final String subtitle;
   final bool checked;
   final ValueChanged<bool> onChanged;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.suiColors;
     return InkWell(
-      onTap: () => onChanged(!checked),
-      child: Padding(
+      onTap: enabled ? () => onChanged(!checked) : null,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.6,
+        child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         child: Row(
           children: [
@@ -158,8 +162,9 @@ class ToggleRow extends StatelessWidget {
                 ),
               ),
             ),
-            SuiSwitch(value: checked, onChanged: onChanged),
+            SuiSwitch(value: checked, onChanged: enabled ? onChanged : null),
           ],
+        ),
         ),
       ),
     );

@@ -14,10 +14,33 @@ import java.io.File
 
 class MainActivity : FlutterActivity() {
     private var pendingVpnResult: MethodChannel.Result? = null
+    private var linkChannel: MethodChannel? = null
+    private var pendingLink: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Capture the launch link before super.onCreate attaches Flutter so
+        // Dart can pull it via getInitialLink without racing the channel.
+        handleDeepLinkIntent(intent)
         super.onCreate(savedInstanceState)
         requestNotificationPermission()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleDeepLinkIntent(intent)
+    }
+
+    private fun handleDeepLinkIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (!data.scheme.equals("onebox", ignoreCase = true)) return
+        val link = data.toString()
+        val channel = linkChannel
+        if (channel != null) {
+            channel.invokeMethod("link", link)
+        } else {
+            pendingLink = link
+        }
     }
 
     private fun requestNotificationPermission() {
@@ -64,6 +87,20 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "onebox/links").also { channel ->
+            linkChannel = channel
+            channel.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getInitialLink" -> {
+                        val link = pendingLink
+                        pendingLink = null
+                        result.success(link)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "onebox/core")
             .setMethodCallHandler { call, result ->

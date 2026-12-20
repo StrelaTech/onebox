@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import 'core_client.dart';
 import 'l10n/strings.dart';
@@ -20,6 +22,7 @@ class AppState extends ChangeNotifier {
   String userConfig = '';
   VpnStatus status = VpnStatus();
   Map<String, PingState> pings = {};
+  Map<String, PingState> providerPings = {};
   Traffic traffic = Traffic();
   bool killSwitchActive = false;
   DateTime? connectedSince;
@@ -28,6 +31,11 @@ class AppState extends ChangeNotifier {
   Future<void> _settingsQueue = Future.value();
 
   StreamSubscription? _eventSub;
+  Timer? _updateTimer;
+  final Set<String> _autoRefreshing = {};
+  bool _autoUpdateBusy = false;
+  static const MethodChannel _linksChannel = MethodChannel('onebox/links');
+  String? _deferredLink;
 
   OneBoxStrings get s => OneBoxStrings.forLanguage(
         AppLanguage.fromCode(settings.language),
@@ -44,6 +52,7 @@ class AppState extends ChangeNotifier {
   Server? get selectedServer => selectedSubscription?.selectedServer;
 
   Future<void> init() async {
+    _setupDeepLinks();
     await client.start();
     _eventSub = client.events.listen(_onEvent);
     await reload();
@@ -51,6 +60,137 @@ class AppState extends ChangeNotifier {
     notifyListeners();
     unawaited(_startupRefresh());
     unawaited(_startupConnect());
+    _startAutoUpdate();
+    final deferred = _deferredLink;
+    _deferredLink = null;
+    if (deferred != null) unawaited(_executeDeepLink(deferred));
+  }
+
+  // ── Deep links (onebox://) ───────────────────────────────────────────────
+
+  void _setupDeepLinks() {
+    _linksChannel.setMethodCallHandler((call) async {
+      if (call.method == 'link' && call.arguments is String) {
+        _handleIncomingLink(call.arguments as String);
+      }
+      return null;
+    });
+    unawaited(() async {
+      try {
+        final initial = await _linksChannel.invokeMethod<String>('getInitialLink');
+        if (initial != null && initial.trim().isNotEmpty) {
+          _handleIncomingLink(initial);
+        }
+      } catch (_) {}
+    }());
+  }
+
+  void _handleIncomingLink(String link) {
+    if (!ready) {
+      _deferredLink = link;
+      return;
+    }
+    unawaited(_executeDeepLink(link));
+  }
+
+  Future<void> _executeDeepLink(String raw) async {
+    final text = raw.trim();
+    final match = RegExp(r'^onebox://', caseSensitive: false).firstMatch(text);
+    if (match == null) return;
+    final rest = text.substring(match.end);
+    final slash = rest.indexOf('/');
+    final action = (slash < 0 ? rest : rest.substring(0, slash)).toLowerCase();
+    final arg = slash < 0 ? '' : rest.substring(slash + 1);
+    try {
+      switch (action) {
+        case 'connect':
+          await connect();
+          break;
+        case 'disconnect':
+          await disconnect();
+          break;
+        case 'import':
+          if (arg.isEmpty) return;
+          var payload = arg;
+          try {
+            payload = Uri.decodeComponent(payload);
+          } catch (_) {}
+          final normalized = payload.replaceAll('-', '+').replaceAll('_', '/').replaceAll('\n', '').replaceAll('\r', '').replaceAll(' ', '');
+          final padded = normalized.padRight((normalized.length + 3) ~/ 4 * 4, '=');
+          try {
+            final decoded = utf8.decode(base64.decode(padded), allowMalformed: true);
+            await addText(decoded);
+          } catch (_) {}
+          break;
+        case 'add':
+          if (arg.isEmpty) return;
+          var target = arg;
+          try {
+            target = Uri.decodeComponent(target);
+          } catch (_) {}
+          await addText(target);
+          break;
+      }
+    } catch (_) {}
+  }
+
+  // ── Scheduled subscription updates ───────────────────────────────────────
+
+  void _startAutoUpdate() {
+    _updateTimer?.cancel();
+    _updateTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      unawaited(_autoUpdateTick());
+    });
+  }
+
+  int _defaultUpdateMinutes() {
+    switch (settings.updateInterval) {
+      case '30m':
+        return 30;
+      case '60m':
+        return 60;
+      case '2h':
+        return 120;
+      case '6h':
+        return 360;
+      case '12h':
+        return 720;
+      case '24h':
+        return 1440;
+      case 'never':
+        return 0;
+      default:
+        return 360;
+    }
+  }
+
+  Future<void> _autoUpdateTick() async {
+    if (_autoUpdateBusy || !ready) return;
+    _autoUpdateBusy = true;
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final fallback = _defaultUpdateMinutes();
+      for (final sub in List<Subscription>.from(subscriptions)) {
+        if (sub.url.trim().isEmpty) continue;
+        if (_autoRefreshing.contains(sub.id)) continue;
+        final providerMinutes = (sub.updateIntervalHrs != null && sub.updateIntervalHrs! > 0)
+            ? sub.updateIntervalHrs! * 60
+            : 0;
+        final interval = providerMinutes > 0 ? providerMinutes : fallback;
+        if (interval <= 0) continue;
+        final last = sub.lastUpdateMillis;
+        if (last > 0 && now - last < interval * 60000) continue;
+        _autoRefreshing.add(sub.id);
+        try {
+          await refreshSubscription(sub.id);
+        } catch (_) {
+        } finally {
+          _autoRefreshing.remove(sub.id);
+        }
+      }
+    } finally {
+      _autoUpdateBusy = false;
+    }
   }
 
   bool get _hasProfile {
@@ -115,6 +255,15 @@ class AppState extends ChangeNotifier {
         }
       }
     }
+    providerPings = {};
+    if (j['providerPings'] is Map) {
+      for (final e in (j['providerPings'] as Map).entries) {
+        if (e.value is Map) {
+          providerPings['${e.key}'] =
+              PingState.fromJson(Map<String, dynamic>.from(e.value as Map));
+        }
+      }
+    }
     traffic = Traffic.fromJson(
         j['traffic'] is Map ? Map<String, dynamic>.from(j['traffic'] as Map) : null);
     killSwitchActive = j['killSwitchActive'] == true;
@@ -160,6 +309,18 @@ class AppState extends ChangeNotifier {
             };
             notifyListeners();
             _pushNotification();
+          }
+        }
+        break;
+      case 'providerPing':
+        if (data is Map) {
+          final id = data['subscriptionId'] as String?;
+          if (id != null && data['state'] is Map) {
+            providerPings = {
+              ...providerPings,
+              id: PingState.fromJson(Map<String, dynamic>.from(data['state'] as Map)),
+            };
+            notifyListeners();
           }
         }
         break;
@@ -279,6 +440,21 @@ class AppState extends ChangeNotifier {
     await client.call('subscriptions.remove', {'id': id});
   }
 
+  Future<void> reorderSubscriptions(List<String> ids) async {
+    final byId = {for (final sub in subscriptions) sub.id: sub};
+    final reordered = <Subscription>[];
+    for (final id in ids) {
+      final sub = byId.remove(id);
+      if (sub != null) reordered.add(sub);
+    }
+    reordered.addAll(byId.values);
+    subscriptions = reordered;
+    notifyListeners();
+    try {
+      await client.call('subscriptions.reorder', {'ids': ids});
+    } catch (_) {}
+  }
+
   Future<void> selectSubscription(String? id) async {
     await client.call('subscriptions.select', {'id': id ?? ''});
   }
@@ -317,6 +493,18 @@ class AppState extends ChangeNotifier {
   Future<void> pingAll(String? subscriptionId) async {
     try {
       await client.call('ping.all', {'subscriptionId': subscriptionId ?? ''});
+    } catch (_) {}
+  }
+
+  Future<void> pingProviders([String? subscriptionId]) async {
+    try {
+      await client.call('ping.providers', {'subscriptionId': subscriptionId ?? ''});
+    } catch (_) {}
+  }
+
+  Future<void> autoSelectServer() async {
+    try {
+      await client.call('servers.autoSelect');
     } catch (_) {}
   }
 
@@ -500,7 +688,11 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    _updateTimer?.cancel();
     _eventSub?.cancel();
+    try {
+      _linksChannel.setMethodCallHandler(null);
+    } catch (_) {}
     super.dispose();
   }
 }

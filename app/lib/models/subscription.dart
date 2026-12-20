@@ -13,6 +13,9 @@ class Subscription {
     this.selectedServerId = '',
     this.json = '',
     this.url = '',
+    this.supportUrl = '',
+    this.webPageUrl = '',
+    this.updateIntervalHrs,
     this.lastUpdateMillis = 0,
   });
 
@@ -26,6 +29,9 @@ class Subscription {
   final String selectedServerId;
   final String json;
   final String url;
+  final String supportUrl;
+  final String webPageUrl;
+  final int? updateIntervalHrs;
   final int lastUpdateMillis;
 
   bool get isJson => json.trim().isNotEmpty;
@@ -45,6 +51,9 @@ class Subscription {
         selectedServerId: asString(j['selectedServerId']),
         json: asString(j['json']),
         url: asString(j['url']),
+        supportUrl: asString(j['supportUrl']),
+        webPageUrl: asString(j['webPageUrl']),
+        updateIntervalHrs: asIntOrNull(j['updateIntervalHrs']),
         lastUpdateMillis: asInt(j['lastUpdateMillis']),
       );
 

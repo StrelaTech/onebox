@@ -1,8 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:sui/sui.dart';
 
 import '../app_state.dart';
@@ -66,11 +65,7 @@ class _OneBoxRootState extends State<OneBoxRoot> {
           title: 'OneBox',
           locale: Locale(resolvedLang.code),
           supportedLocales: const [Locale('ru'), Locale('en'), Locale('fa'), Locale('zh')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: ThemeData(
             brightness: dark ? Brightness.dark : Brightness.light,
             scaffoldBackgroundColor: resolveColors(theme, systemDark).background,

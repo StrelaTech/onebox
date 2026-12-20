@@ -31,6 +31,15 @@ func (s *Service) RemoveSubscription(id string) bool {
 	return ok
 }
 
+// ReorderSubscriptions applies a new subscription order.
+func (s *Service) ReorderSubscriptions(ids []string) bool {
+	ok := s.Store.ReorderSubscriptions(ids)
+	if ok {
+		s.emitSubscriptions()
+	}
+	return ok
+}
+
 // SelectServer selects a server and makes its subscription active.
 func (s *Service) SelectServer(subID, serverID string) bool {
 	ok := s.Store.SelectServer(subID, serverID)

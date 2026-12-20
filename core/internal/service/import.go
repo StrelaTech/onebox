@@ -127,19 +127,21 @@ func (s *Service) importURL(url string) model.ImportResult {
 		s.Log.E("import: failed to fetch subscription: %v", err)
 		return failure(model.ReasonNetwork)
 	}
+	settings := s.Store.Settings()
 	meta := parse.ParseSubscriptionHeaders(resp.headers)
 	content := parse.DetectImport(resp.body)
 	if content == nil {
 		return failure(model.ReasonEmptyContent)
 	}
 	title := url
-	if meta.Title != nil && strings.TrimSpace(*meta.Title) != "" {
+	ignored := func(key string) bool { return settings.IgnoresMetadata(key) }
+	if !ignored(model.MetadataTitle) && meta.Title != nil && strings.TrimSpace(*meta.Title) != "" {
 		title = strings.TrimSpace(*meta.Title)
 	} else if host := parse.SubscriptionHost(url); host != "" {
 		title = host
 	}
 	desc := ""
-	if meta.Announce != nil {
+	if !ignored(model.MetadataDescription) && meta.Announce != nil {
 		desc = *meta.Announce
 	}
 	existing := s.Store.FindByURL(url)
@@ -162,20 +164,56 @@ func (s *Service) importURL(url string) model.ImportResult {
 		ID:               model.NewID(),
 		Title:            title,
 		Description:      desc,
-		UsedBytes:        meta.UsedBytes(),
-		TrafficLimit:     meta.TotalBytes,
-		ExpireAtMillis:   meta.ExpireAtMillis,
 		Servers:          servers,
 		URL:              url,
 		LastUpdateMillis: time.Now().UnixMilli(),
+	}
+	if !ignored(model.MetadataTraffic) {
+		sub.UsedBytes = meta.UsedBytes()
+		sub.TrafficLimit = meta.TotalBytes
+	}
+	if !ignored(model.MetadataExpiry) {
+		sub.ExpireAtMillis = meta.ExpireAtMillis
+	}
+	if !ignored(model.MetadataUpdateInterval) {
+		sub.UpdateIntervalHrs = meta.UpdateIntervalHrs
+	}
+	if !ignored(model.MetadataSupportURL) {
+		if meta.SupportURL != nil {
+			sub.SupportURL = strings.TrimSpace(*meta.SupportURL)
+		}
+	}
+	if !ignored(model.MetadataWebPageURL) {
+		if meta.WebPageURL != nil {
+			sub.WebPageURL = strings.TrimSpace(*meta.WebPageURL)
+		}
 	}
 	created := existing == nil
 	if existing != nil {
 		sub.ID = existing.ID
 		sub.SelectedServerID = existing.SelectedServerID
-		if existing.Title != "" {
-			// Keep latest metadata title (provider may update it).
-			sub.Title = title
+		if existing.Title != "" && ignored(model.MetadataTitle) {
+			// Keep the existing title when provider title updates are ignored.
+			sub.Title = existing.Title
+		}
+		if ignored(model.MetadataDescription) {
+			sub.Description = existing.Description
+		}
+		if ignored(model.MetadataTraffic) {
+			sub.UsedBytes = existing.UsedBytes
+			sub.TrafficLimit = existing.TrafficLimit
+		}
+		if ignored(model.MetadataExpiry) {
+			sub.ExpireAtMillis = existing.ExpireAtMillis
+		}
+		if ignored(model.MetadataUpdateInterval) {
+			sub.UpdateIntervalHrs = existing.UpdateIntervalHrs
+		}
+		if ignored(model.MetadataSupportURL) {
+			sub.SupportURL = existing.SupportURL
+		}
+		if ignored(model.MetadataWebPageURL) {
+			sub.WebPageURL = existing.WebPageURL
 		}
 	}
 	saved := s.Store.UpsertSubscription(sub)

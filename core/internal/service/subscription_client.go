@@ -69,16 +69,20 @@ func (s *Service) subscriptionHeaders() map[string]string {
 		ua = "OneBox/" + AppVersion
 	}
 
-	return map[string]string{
+	headers := map[string]string{
 		"User-Agent":          ua,
 		"Accept":              "*/*",
-		"X-HWID":              s.hwid(),
 		"X-Device-Model":      deviceModel(),
 		"X-Device-OS":         deviceOS(),
 		"X-Device-OS-Version": deviceOSVersion(),
 		"X-App-Version":       appVersion,
 		"X-Platform":          runtime.GOOS,
 	}
+	// HWID can be disabled, but is mandatory while masquerading as Happ.
+	if st.HappMode || st.SendHwid {
+		headers["X-HWID"] = s.hwid()
+	}
+	return headers
 }
 
 // hwid returns a stable per-installation identifier stored next to app data.

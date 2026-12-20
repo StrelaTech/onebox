@@ -24,6 +24,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_svg: ^2.6.0
+  material_ui: ^1.14.0
 
 dev_dependencies:
   flutter_test:

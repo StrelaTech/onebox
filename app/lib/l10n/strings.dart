@@ -17,7 +17,7 @@ enum AppLanguage {
   }
 }
 
-const Map<String, String> _strings_ru = {
+const Map<String, String> _stringsRu = {
   'tabMain': 'Главная',
   'tabServer': 'Серверы',
   'tabSettings': 'Настройки',
@@ -155,14 +155,14 @@ const Map<String, String> _strings_ru = {
   'logsSaved': 'Логи сохранены в файл',
   'logsSaveFailed': 'Не удалось сохранить логи',
   'about': 'О приложении',
-  'aboutDescription': 'Открытый VPN-клиент на ядре xray: VLESS, VMess, Trojan, Shadowsocks, SOCKS и Hysteria2.',
+  'aboutDescription': 'Открытый VPN-клиент на ядре xray для Android, Android TV, Linux и Windows: VLESS, VMess, Trojan, Shadowsocks, SOCKS и Hysteria2.',
   'githubProject': 'GitHub',
   'githubProjectHint': 'github.com/StrelaTech/onebox',
   'telegramChannel': 'Telegram',
   'telegramChannelHint': 't.me/StrelaTech',
   'licensesTitle': 'Лицензии open-source',
   'licensesHint': 'Код и библиотеки проекта',
-  'licensesDescription': 'OneBox — открытый исходный код (лицензия проекта в репозитории).\n\nxray-core (github.com/xtls/xray-core) — лицензия MIT: ядро VPN-подключений.\nquic-go (github.com/quic-go/quic-go) — лицензия MIT: транспорт HTTP/3 в Hysteria2.\ngomobile (github.com/golang/go / golang.org/x/mobile) — лицензия BSD-3: Go на Android.\nJetpack Compose, AndroidX, Kotlin (Google, JetBrains) — лицензия Apache 2.0.',
+  'licensesDescription': 'OneBox распространяется по лицензии GPL-3.0.\n\nxray-core (github.com/xtls/xray-core) — MPL-2.0: ядро VPN-подключений.\nquic-go (github.com/quic-go/quic-go) — MIT: транспорт HTTP/3 в Hysteria2.\nGo и golang.org/x/mobile — BSD-3-Clause: Go на Android.\nAndroidX, Jetpack Compose, Kotlin, Flutter (Google, JetBrains) — Apache-2.0.\nИконки — MIT.',
   'appVersion': 'Версия приложения',
   'coreVersion': 'Ядро xray',
   'activeSubscription': 'Активная подписка',
@@ -187,15 +187,15 @@ const Map<String, String> _strings_ru = {
   'subscriptionSettingsHint': 'Обновление, сортировка серверов и User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': 'Заголовок запросов к серверам подписок',
-  'pretendHapp': 'Притворяться под Happ',
-  'pretendHappHint': 'UA Happ/3.26.1 и X-App-Version 3.26.1 для запросов подписок',
+  'pretendHapp': 'Маскироваться под Happ',
+  'pretendHappHint': 'UA Happ/3.26.1, X-App-Version 3.26.1 и обязательный X-HWID в запросах подписок',
   'serverSort': 'Сортировка серверов',
   'serverSortHint': 'Порядок серверов в списке подписки',
   'sortSubscription': 'Как в подписке',
   'sortPing': 'По пингу',
   'sortName': 'По имени',
   'updateInterval': 'Интервал обновления',
-  'updateIntervalHint': 'Автоматически обновлять URL-подписки в фоне',
+  'updateIntervalHint': 'Интервал по умолчанию (6 ч); интервал провайдера имеет приоритет',
   'intervalNever': 'Никогда',
   'interval30m': '30 минут',
   'interval60m': '60 минут',
@@ -297,9 +297,44 @@ const Map<String, String> _strings_ru = {
   'notificationModeTunProxy': 'TUN + Proxy',
   'notificationKillSwitch': 'Kill Switch: интернет заблокирован',
   'vpnChannelName': 'OneBox VPN',
+  'settingsSearch': 'Поиск настроек',
+  'settingsNoResults': 'Настройки не найдены',
+  'autoSelectServer': 'Автовыбор сервера',
+  'autoSelectServerHint': 'Пинговать все серверы и подключать самый быстрый',
+  'onlyProvider': 'Только один провайдер',
+  'onlyProviderHint': 'Учитывать серверы только выбранной подписки',
+  'allProviders': 'Все провайдеры',
+  'excludedProviders': 'Исключённые провайдеры',
+  'excludedServers': 'Исключённые серверы',
+  'excludedProvidersHint': 'Не участвуют в автовыборе',
+  'excludedServersHint': 'Не участвуют в автовыборе',
+  'noExcludedProviders': 'Провайдеры не исключены',
+  'noExcludedServers': 'Серверы не исключены',
+  'done': 'Готово',
+  'sendHwid': 'Отправлять HWID',
+  'sendHwidHint': 'Заголовок X-HWID в запросах подписок',
+  'sendHwidForced': 'Обязательно при маскировке под Happ',
+  'metadataSection': 'Метаданные подписки',
+  'metadataHint': 'Какие данные из заголовков провайдера использовать',
+  'metadataTitle': 'Название',
+  'metadataDescription': 'Описание',
+  'metadataTraffic': 'Трафик и лимит',
+  'metadataExpiry': 'Срок действия',
+  'metadataUpdateInterval': 'Интервал обновления',
+  'metadataSupportUrl': 'Ссылка поддержки',
+  'metadataWebPageUrl': 'Сайт',
+  'serversSearch': 'Поиск по серверам',
+  'serversNoResults': 'Серверы не найдены',
+  'pingAllServers': 'Пинг всех серверов',
+  'pingProviders': 'Пинг провайдеров',
+  'support': 'Поддержка',
+  'website': 'Сайт',
+  'providerPingTooltip': 'Задержка сервера подписки',
+  'reorderHint': 'Зажмите и перетащите подписку, чтобы изменить порядок',
+  'licensesFull': 'Полные тексты лицензий',
 };
 
-const Map<String, String> _strings_en = {
+const Map<String, String> _stringsEn = {
   'tabMain': 'Main',
   'tabServer': 'Servers',
   'tabSettings': 'Settings',
@@ -437,14 +472,14 @@ const Map<String, String> _strings_en = {
   'logsSaved': 'Logs saved to file',
   'logsSaveFailed': 'Could not save logs',
   'about': 'About',
-  'aboutDescription': 'Open-source VPN client on the xray core: VLESS, VMess, Trojan, Shadowsocks, SOCKS, and Hysteria2.',
+  'aboutDescription': 'Open-source VPN client on the xray core for Android, Android TV, Linux and Windows: VLESS, VMess, Trojan, Shadowsocks, SOCKS, and Hysteria2.',
   'githubProject': 'GitHub',
   'githubProjectHint': 'github.com/StrelaTech/onebox',
   'telegramChannel': 'Telegram',
   'telegramChannelHint': 't.me/StrelaTech',
   'licensesTitle': 'Open-source licenses',
   'licensesHint': 'Project code and libraries',
-  'licensesDescription': 'OneBox is open source (the project license lives in the repository).\n\nxray-core (github.com/xtls/xray-core) — MIT: the VPN core.\nquic-go (github.com/quic-go/quic-go) — MIT: HTTP/3 transport in Hysteria2.\ngomobile (github.com/golang/go / golang.org/x/mobile) — BSD-3: Go on Android.\nJetpack Compose, AndroidX, Kotlin (Google, JetBrains) — Apache 2.0.',
+  'licensesDescription': 'OneBox is licensed under GPL-3.0.\n\nxray-core (github.com/xtls/xray-core) — MPL-2.0: the VPN core.\nquic-go (github.com/quic-go/quic-go) — MIT: HTTP/3 transport in Hysteria2.\nGo and golang.org/x/mobile — BSD-3-Clause: Go on Android.\nAndroidX, Jetpack Compose, Kotlin, Flutter (Google, JetBrains) — Apache-2.0.\nIcons — MIT.',
   'appVersion': 'App version',
   'coreVersion': 'xray core',
   'activeSubscription': 'Active subscription',
@@ -469,15 +504,15 @@ const Map<String, String> _strings_en = {
   'subscriptionSettingsHint': 'Updates, server sorting and User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': 'Header for subscription server requests',
-  'pretendHapp': 'Pretend to be Happ',
-  'pretendHappHint': 'Use Happ/3.26.1 as User-Agent and 3.26.1 as X-App-Version',
+  'pretendHapp': 'Masquerade as Happ',
+  'pretendHappHint': 'Use Happ/3.26.1 as User-Agent, 3.26.1 as X-App-Version and always send X-HWID',
   'serverSort': 'Server sorting',
   'serverSortHint': 'Order of servers inside a subscription',
   'sortSubscription': 'As in subscription',
   'sortPing': 'By ping',
   'sortName': 'By name',
   'updateInterval': 'Update interval',
-  'updateIntervalHint': 'Refresh URL subscriptions in the background',
+  'updateIntervalHint': 'Default interval (6h); provider interval takes priority',
   'intervalNever': 'Never',
   'interval30m': '30 minutes',
   'interval60m': '60 minutes',
@@ -579,9 +614,44 @@ const Map<String, String> _strings_en = {
   'notificationModeTunProxy': 'TUN + Proxy',
   'notificationKillSwitch': 'Kill Switch: internet blocked',
   'vpnChannelName': 'OneBox VPN',
+  'settingsSearch': 'Search settings',
+  'settingsNoResults': 'No settings found',
+  'autoSelectServer': 'Auto-select server',
+  'autoSelectServerHint': 'Ping all servers and pick the fastest',
+  'onlyProvider': 'Only one provider',
+  'onlyProviderHint': 'Only consider servers from the selected subscription',
+  'allProviders': 'All providers',
+  'excludedProviders': 'Excluded providers',
+  'excludedServers': 'Excluded servers',
+  'excludedProvidersHint': 'Ignored by auto-selection',
+  'excludedServersHint': 'Ignored by auto-selection',
+  'noExcludedProviders': 'No excluded providers',
+  'noExcludedServers': 'No excluded servers',
+  'done': 'Done',
+  'sendHwid': 'Send HWID',
+  'sendHwidHint': 'Include the X-HWID header in subscription requests',
+  'sendHwidForced': 'Always enabled while masquerading as Happ',
+  'metadataSection': 'Subscription metadata',
+  'metadataHint': 'Which provider header values to apply',
+  'metadataTitle': 'Title',
+  'metadataDescription': 'Description',
+  'metadataTraffic': 'Traffic and limit',
+  'metadataExpiry': 'Expiration',
+  'metadataUpdateInterval': 'Update interval',
+  'metadataSupportUrl': 'Support link',
+  'metadataWebPageUrl': 'Website',
+  'serversSearch': 'Search servers',
+  'serversNoResults': 'No servers found',
+  'pingAllServers': 'Ping all servers',
+  'pingProviders': 'Ping providers',
+  'support': 'Support',
+  'website': 'Website',
+  'providerPingTooltip': 'Subscription host latency',
+  'reorderHint': 'Press and drag a subscription to reorder',
+  'licensesFull': 'Full license texts',
 };
 
-const Map<String, String> _strings_fa = {
+const Map<String, String> _stringsFa = {
   'tabMain': 'اصلی',
   'tabServer': 'سرورها',
   'tabSettings': 'تنظیمات',
@@ -719,14 +789,14 @@ const Map<String, String> _strings_fa = {
   'logsSaved': 'گزارش‌ها در فایل ذخیره شدند',
   'logsSaveFailed': 'ذخیره گزارش‌ها ممکن نشد',
   'about': 'درباره',
-  'aboutDescription': 'کلاینت VPN متن‌باز بر پایه هسته xray: VLESS، VMess، Trojan، Shadowsocks، SOCKS و Hysteria2.',
+  'aboutDescription': 'کلاینت VPN متن‌باز بر پایه هسته xray برای Android، Android TV، Linux و Windows: VLESS، VMess، Trojan، Shadowsocks، SOCKS و Hysteria2.',
   'githubProject': 'GitHub',
   'githubProjectHint': 'github.com/StrelaTech/onebox',
   'telegramChannel': 'Telegram',
   'telegramChannelHint': 't.me/StrelaTech',
   'licensesTitle': 'مجوزهای متن‌باز',
   'licensesHint': 'کد و کتابخانه‌های پروژه',
-  'licensesDescription': 'OneBox — متن‌باز است (مجوز پروژه در مخزن قرار دارد).\n\nxray-core (github.com/xtls/xray-core) — مجوز MIT: هسته VPN.\nquic-go (github.com/quic-go/quic-go) — مجوز MIT: انتقال HTTP/3 در Hysteria2.\ngomobile (github.com/golang/go / golang.org/x/mobile) — مجوز BSD-3: Go روی Android.\nJetpack Compose، AndroidX، Kotlin (Google، JetBrains) — مجوز Apache 2.0.',
+  'licensesDescription': 'OneBox تحت مجوز GPL-3.0 منتشر می‌شود.\n\nxray-core (github.com/xtls/xray-core) — MPL-2.0: هسته VPN.\nquic-go (github.com/quic-go/quic-go) — MIT: انتقال HTTP/3 در Hysteria2.\nGo و golang.org/x/mobile — BSD-3-Clause: Go روی Android.\nAndroidX، Jetpack Compose، Kotlin، Flutter (Google، JetBrains) — Apache-2.0.\nآیکون‌ها — MIT.',
   'appVersion': 'نسخه برنامه',
   'coreVersion': 'هسته xray',
   'activeSubscription': 'اشتراک فعال',
@@ -751,15 +821,15 @@ const Map<String, String> _strings_fa = {
   'subscriptionSettingsHint': 'به‌روزرسانی، ترتیب سرورها و User-Agent',
   'userAgent': 'User-Agent',
   'userAgentHint': 'سرآیند درخواست‌ها به سرورهای اشتراک',
-  'pretendHapp': 'تظاهر به Happ',
-  'pretendHappHint': 'استفاده از Happ/3.26.1 به‌عنوان User-Agent و 3.26.1 به‌عنوان X-App-Version',
+  'pretendHapp': 'جعل هویت Happ',
+  'pretendHappHint': 'استفاده از Happ/3.26.1 به‌عنوان User-Agent، نسخه 3.26.1 به‌عنوان X-App-Version و ارسال همیشگی X-HWID',
   'serverSort': 'ترتیب سرورها',
   'serverSortHint': 'ترتیب سرورها در فهرست اشتراک',
   'sortSubscription': 'مانند اشتراک',
   'sortPing': 'بر اساس پینگ',
   'sortName': 'بر اساس نام',
   'updateInterval': 'فاصله به‌روزرسانی',
-  'updateIntervalHint': 'به‌روزرسانی خودکار اشتراک‌های URL در پس‌زمینه',
+  'updateIntervalHint': 'فاصله پیش‌فرض (۶ ساعت)؛ فاصله ارائه‌دهنده اولویت دارد',
   'intervalNever': 'هرگز',
   'interval30m': '۳۰ دقیقه',
   'interval60m': '۶۰ دقیقه',
@@ -861,9 +931,44 @@ const Map<String, String> _strings_fa = {
   'notificationModeTunProxy': 'TUN + Proxy',
   'notificationKillSwitch': 'Kill Switch: اینترنت مسدود است',
   'vpnChannelName': 'OneBox VPN',
+  'settingsSearch': 'جستجوی تنظیمات',
+  'settingsNoResults': 'تنظیماتی یافت نشد',
+  'autoSelectServer': 'انتخاب خودکار سرور',
+  'autoSelectServerHint': 'همه سرورها را پینگ کن و سریع‌ترین را انتخاب کن',
+  'onlyProvider': 'فقط یک ارائه‌دهنده',
+  'onlyProviderHint': 'فقط سرورهای اشتراک انتخاب‌شده در نظر گرفته شوند',
+  'allProviders': 'همه ارائه‌دهندگان',
+  'excludedProviders': 'ارائه‌دهندگان مستثنی‌شده',
+  'excludedServers': 'سرورهای مستثنی‌شده',
+  'excludedProvidersHint': 'در انتخاب خودکار نادیده گرفته می‌شوند',
+  'excludedServersHint': 'در انتخاب خودکار نادیده گرفته می‌شوند',
+  'noExcludedProviders': 'هیچ ارائه‌دهنده‌ای مستثنی نشده',
+  'noExcludedServers': 'هیچ سروری مستثنی نشده',
+  'done': 'انجام شد',
+  'sendHwid': 'ارسال HWID',
+  'sendHwidHint': 'افزودن هدر X-HWID در درخواست‌های اشتراک',
+  'sendHwidForced': 'هنگام جعل هویت Happ همیشه فعال است',
+  'metadataSection': 'فراداده اشتراک',
+  'metadataHint': 'کدام مقادیر هدر ارائه‌دهنده اعمال شوند',
+  'metadataTitle': 'عنوان',
+  'metadataDescription': 'توضیحات',
+  'metadataTraffic': 'ترافیک و محدودیت',
+  'metadataExpiry': 'تاریخ انقضا',
+  'metadataUpdateInterval': 'فاصله به‌روزرسانی',
+  'metadataSupportUrl': 'پیوند پشتیبانی',
+  'metadataWebPageUrl': 'وب‌سایت',
+  'serversSearch': 'جستجوی سرورها',
+  'serversNoResults': 'سروری یافت نشد',
+  'pingAllServers': 'پینگ همه سرورها',
+  'pingProviders': 'پینگ ارائه‌دهندگان',
+  'support': 'پشتیبانی',
+  'website': 'وب‌سایت',
+  'providerPingTooltip': 'تأخیر میزبان اشتراک',
+  'reorderHint': 'برای تغییر ترتیب، اشتراک را نگه دارید و بکشید',
+  'licensesFull': 'متن کامل مجوزها',
 };
 
-const Map<String, String> _strings_zh = {
+const Map<String, String> _stringsZh = {
   'tabMain': '主界面',
   'tabServer': '服务器',
   'tabSettings': '设置',
@@ -1001,14 +1106,14 @@ const Map<String, String> _strings_zh = {
   'logsSaved': '日志已保存到文件',
   'logsSaveFailed': '无法保存日志',
   'about': '关于',
-  'aboutDescription': '基于 xray 核心的开源 VPN 客户端：VLESS、VMess、Trojan、Shadowsocks、SOCKS 和 Hysteria2。',
+  'aboutDescription': '基于 xray 核心的开源 VPN 客户端，支持 Android、Android TV、Linux 和 Windows：VLESS、VMess、Trojan、Shadowsocks、SOCKS 和 Hysteria2。',
   'githubProject': 'GitHub',
   'githubProjectHint': 'github.com/StrelaTech/onebox',
   'telegramChannel': 'Telegram',
   'telegramChannelHint': 't.me/StrelaTech',
   'licensesTitle': '开源许可证',
   'licensesHint': '项目代码和库',
-  'licensesDescription': 'OneBox 是开源项目（许可证位于代码仓库中）。\n\nxray-core (github.com/xtls/xray-core) — MIT：VPN 核心。\nquic-go (github.com/quic-go/quic-go) — MIT：Hysteria2 中的 HTTP/3 传输。\ngomobile (github.com/golang/go / golang.org/x/mobile) — BSD-3：Android 上的 Go。\nJetpack Compose、AndroidX、Kotlin（Google、JetBrains）— Apache 2.0。',
+  'licensesDescription': 'OneBox 采用 GPL-3.0 许可证。\n\nxray-core (github.com/xtls/xray-core) — MPL-2.0：VPN 核心。\nquic-go (github.com/quic-go/quic-go) — MIT：Hysteria2 中的 HTTP/3 传输。\nGo 和 golang.org/x/mobile — BSD-3-Clause：Android 上的 Go。\nAndroidX、Jetpack Compose、Kotlin、Flutter（Google、JetBrains）— Apache-2.0。\n图标 — MIT。',
   'appVersion': '应用版本',
   'coreVersion': 'xray 核心',
   'activeSubscription': '当前订阅',
@@ -1034,14 +1139,14 @@ const Map<String, String> _strings_zh = {
   'userAgent': 'User-Agent',
   'userAgentHint': '向订阅服务器发送请求时的标头',
   'pretendHapp': '伪装为 Happ',
-  'pretendHappHint': '订阅请求使用 Happ/3.26.1 作为 User-Agent，3.26.1 作为 X-App-Version',
+  'pretendHappHint': '使用 Happ/3.26.1 作为 User-Agent、3.26.1 作为 X-App-Version，并始终发送 X-HWID',
   'serverSort': '服务器排序',
   'serverSortHint': '订阅内服务器的排列顺序',
   'sortSubscription': '按订阅顺序',
   'sortPing': '按延迟',
   'sortName': '按名称',
   'updateInterval': '更新间隔',
-  'updateIntervalHint': '在后台自动更新 URL 订阅',
+  'updateIntervalHint': '默认间隔（6 小时）；提供商指定的间隔优先',
   'intervalNever': '从不',
   'interval30m': '30 分钟',
   'interval60m': '60 分钟',
@@ -1143,13 +1248,48 @@ const Map<String, String> _strings_zh = {
   'notificationModeTunProxy': 'TUN + Proxy',
   'notificationKillSwitch': 'Kill Switch：网络已阻断',
   'vpnChannelName': 'OneBox VPN',
+  'settingsSearch': '搜索设置',
+  'settingsNoResults': '未找到设置',
+  'autoSelectServer': '自动选择服务器',
+  'autoSelectServerHint': 'Ping 所有服务器并选择最快的',
+  'onlyProvider': '仅一个提供商',
+  'onlyProviderHint': '只考虑所选订阅的服务器',
+  'allProviders': '所有提供商',
+  'excludedProviders': '排除的提供商',
+  'excludedServers': '排除的服务器',
+  'excludedProvidersHint': '自动选择时忽略',
+  'excludedServersHint': '自动选择时忽略',
+  'noExcludedProviders': '未排除提供商',
+  'noExcludedServers': '未排除服务器',
+  'done': '完成',
+  'sendHwid': '发送 HWID',
+  'sendHwidHint': '在订阅请求中包含 X-HWID 请求头',
+  'sendHwidForced': '伪装为 Happ 时强制启用',
+  'metadataSection': '订阅元数据',
+  'metadataHint': '使用提供商响应头中的哪些数据',
+  'metadataTitle': '标题',
+  'metadataDescription': '描述',
+  'metadataTraffic': '流量和限额',
+  'metadataExpiry': '到期时间',
+  'metadataUpdateInterval': '更新间隔',
+  'metadataSupportUrl': '支持链接',
+  'metadataWebPageUrl': '网站',
+  'serversSearch': '搜索服务器',
+  'serversNoResults': '未找到服务器',
+  'pingAllServers': 'Ping 所有服务器',
+  'pingProviders': 'Ping 提供商',
+  'support': '支持',
+  'website': '网站',
+  'providerPingTooltip': '订阅主机延迟',
+  'reorderHint': '长按并拖动订阅以更改顺序',
+  'licensesFull': '完整许可证文本',
 };
 
 const Map<String, Map<String, String>> _allStrings = {
-  'ru': _strings_ru,
-  'en': _strings_en,
-  'fa': _strings_fa,
-  'zh': _strings_zh,
+  'ru': _stringsRu,
+  'en': _stringsEn,
+  'fa': _stringsFa,
+  'zh': _stringsZh,
 };
 
 class OneBoxStrings {
@@ -1161,7 +1301,7 @@ class OneBoxStrings {
 
   static OneBoxStrings forLanguage(AppLanguage language, {String? systemLang}) {
     final resolved = AppLanguage.resolve(language, systemLang);
-    return OneBoxStrings._(resolved.code, _allStrings[resolved.code] ?? _strings_en);
+    return OneBoxStrings._(resolved.code, _allStrings[resolved.code] ?? _stringsEn);
   }
 
   String _fmt(String template, List<Object?> args) {
@@ -1323,7 +1463,7 @@ class OneBoxStrings {
   String get resetSettings => _s['resetSettings']!;
   String get resetSettingsHint => _s['resetSettingsHint']!;
   String get resetDone => _s['resetDone']!;
-  String addedServers(int Int) => _fmt(_s['addedServers']!, [Int]);
+  String addedServers(int count) => _fmt(_s['addedServers']!, [count]);
   String get noNewServers => _s['noNewServers']!;
   String get unrecognizedInput => _s['unrecognizedInput']!;
   String get allSubscriptions => _s['allSubscriptions']!;
@@ -1335,7 +1475,7 @@ class OneBoxStrings {
   String get noServersInSubscription => _s['noServersInSubscription']!;
   String get noSubscriptions => _s['noSubscriptions']!;
   String get noSubscriptionsHint => _s['noSubscriptionsHint']!;
-  String deleteSubscription(String String) => _fmt(_s['deleteSubscription']!, [String]);
+  String deleteSubscription(String name) => _fmt(_s['deleteSubscription']!, [name]);
   String get refreshSubscription => _s['refreshSubscription']!;
   String get subscriptionSettings => _s['subscriptionSettings']!;
   String get subscriptionSettingsHint => _s['subscriptionSettingsHint']!;
@@ -1371,7 +1511,7 @@ class OneBoxStrings {
   String get shareNothingNew => _s['shareNothingNew']!;
   String get shareImportFailed => _s['shareImportFailed']!;
   String get editServerJson => _s['editServerJson']!;
-  String serverJsonTitle(String String) => _fmt(_s['serverJsonTitle']!, [String]);
+  String serverJsonTitle(String name) => _fmt(_s['serverJsonTitle']!, [name]);
   String get serverJsonHint => _s['serverJsonHint']!;
   String get serverJsonInvalid => _s['serverJsonInvalid']!;
   String get serverJsonSaved => _s['serverJsonSaved']!;
@@ -1388,7 +1528,7 @@ class OneBoxStrings {
   String get deselectAll => _s['deselectAll']!;
   String get importFromFileAction => _s['importFromFileAction']!;
   String get exportConfigsAction => _s['exportConfigsAction']!;
-  String configsExported(int Int) => _fmt(_s['configsExported']!, [Int]);
+  String configsExported(int count) => _fmt(_s['configsExported']!, [count]);
   String get configsExportFailed => _s['configsExportFailed']!;
   String get configsImportFailed => _s['configsImportFailed']!;
   String get configsFileReadFailed => _s['configsFileReadFailed']!;
@@ -1396,7 +1536,7 @@ class OneBoxStrings {
   String get expiredShort => _s['expiredShort']!;
   String get noExpiry => _s['noExpiry']!;
   String trafficUsed(String used, String limit) => _fmt(_s['trafficUsed']!, [used, limit]);
-  String trafficUsedNoLimit(String String) => _fmt(_s['trafficUsedNoLimit']!, [String]);
+  String trafficUsedNoLimit(String value) => _fmt(_s['trafficUsedNoLimit']!, [value]);
   String formatBytes(int bytes) => _formatBytes(bytes);
   String get addSubscriptionAction => _s['addSubscriptionAction']!;
   String get subscriptionDialogTitle => _s['subscriptionDialogTitle']!;
@@ -1415,10 +1555,10 @@ class OneBoxStrings {
   String get errorNoServersInSubscription => _s['errorNoServersInSubscription']!;
   String get errorBadResponse => _s['errorBadResponse']!;
   String get serversSubscriptionTitle => _s['serversSubscriptionTitle']!;
-  String deleteServer(String String) => _fmt(_s['deleteServer']!, [String]);
+  String deleteServer(String name) => _fmt(_s['deleteServer']!, [name]);
   String get pingAll => _s['pingAll']!;
   String get pingFailed => _s['pingFailed']!;
-  String pingMs(int Long) => _fmt(_s['pingMs']!, [Long]);
+  String pingMs(int value) => _fmt(_s['pingMs']!, [value]);
   String get settingsPing => _s['settingsPing']!;
   String get settingsPingHint => _s['settingsPingHint']!;
   String get pingScreenTitle => _s['pingScreenTitle']!;
@@ -1429,7 +1569,7 @@ class OneBoxStrings {
   String get pingMethodIcmp => _s['pingMethodIcmp']!;
   String get pingTimeout => _s['pingTimeout']!;
   String get pingTimeoutHint => _s['pingTimeoutHint']!;
-  String pingSeconds(int Int) => _fmt(_s['pingSeconds']!, [Int]);
+  String pingSeconds(int value) => _fmt(_s['pingSeconds']!, [value]);
   String get pingUrlTest => _s['pingUrlTest']!;
   String get pingUrlTestHint => _s['pingUrlTestHint']!;
   String get pingUrlPresetGoogle => _s['pingUrlPresetGoogle']!;
@@ -1438,19 +1578,55 @@ class OneBoxStrings {
   String get pingUrlOther => _s['pingUrlOther']!;
   String get pingUrlLabel => _s['pingUrlLabel']!;
   String get pingUrlHint => _s['pingUrlHint']!;
-  String defaultSubscriptionName(int Int) => _fmt(_s['defaultSubscriptionName']!, [Int]);
+  String defaultSubscriptionName(int count) => _fmt(_s['defaultSubscriptionName']!, [count]);
   String get close => _s['close']!;
   String get vpnActiveNotification => _s['vpnActiveNotification']!;
   String get notificationConnectingTitle => _s['notificationConnectingTitle']!;
   String get notificationRunning => _s['notificationRunning']!;
-  String notificationServer(String String) => _fmt(_s['notificationServer']!, [String]);
-  String notificationPing(String String) => _fmt(_s['notificationPing']!, [String]);
+  String notificationServer(String name) => _fmt(_s['notificationServer']!, [name]);
+  String notificationPing(String name) => _fmt(_s['notificationPing']!, [name]);
   String get notificationPingNa => _s['notificationPingNa']!;
   String get notificationModeTun => _s['notificationModeTun']!;
   String get notificationModeProxy => _s['notificationModeProxy']!;
   String get notificationModeTunProxy => _s['notificationModeTunProxy']!;
   String get notificationKillSwitch => _s['notificationKillSwitch']!;
   String get vpnChannelName => _s['vpnChannelName']!;
+
+  String get settingsSearch => _s['settingsSearch']!;
+  String get settingsNoResults => _s['settingsNoResults']!;
+  String get autoSelectServer => _s['autoSelectServer']!;
+  String get autoSelectServerHint => _s['autoSelectServerHint']!;
+  String get onlyProvider => _s['onlyProvider']!;
+  String get onlyProviderHint => _s['onlyProviderHint']!;
+  String get allProviders => _s['allProviders']!;
+  String get excludedProviders => _s['excludedProviders']!;
+  String get excludedServers => _s['excludedServers']!;
+  String get excludedProvidersHint => _s['excludedProvidersHint']!;
+  String get excludedServersHint => _s['excludedServersHint']!;
+  String get noExcludedProviders => _s['noExcludedProviders']!;
+  String get noExcludedServers => _s['noExcludedServers']!;
+  String get done => _s['done']!;
+  String get sendHwid => _s['sendHwid']!;
+  String get sendHwidHint => _s['sendHwidHint']!;
+  String get sendHwidForced => _s['sendHwidForced']!;
+  String get metadataSection => _s['metadataSection']!;
+  String get metadataHint => _s['metadataHint']!;
+  String get metadataTitle => _s['metadataTitle']!;
+  String get metadataDescription => _s['metadataDescription']!;
+  String get metadataTraffic => _s['metadataTraffic']!;
+  String get metadataExpiry => _s['metadataExpiry']!;
+  String get metadataUpdateInterval => _s['metadataUpdateInterval']!;
+  String get metadataSupportUrl => _s['metadataSupportUrl']!;
+  String get metadataWebPageUrl => _s['metadataWebPageUrl']!;
+  String get serversSearch => _s['serversSearch']!;
+  String get serversNoResults => _s['serversNoResults']!;
+  String get pingAllServers => _s['pingAllServers']!;
+  String get pingProviders => _s['pingProviders']!;
+  String get support => _s['support']!;
+  String get website => _s['website']!;
+  String get providerPingTooltip => _s['providerPingTooltip']!;
+  String get reorderHint => _s['reorderHint']!;
+  String get licensesFull => _s['licensesFull']!;
 
   static const _millisPerHour = 3600000;
 

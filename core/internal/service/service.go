@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"time"
 
 	"onebox/core/internal/engine"
 	"onebox/core/internal/logx"
@@ -35,6 +36,7 @@ type State struct {
 	UserConfig             string                     `json:"userConfig"`
 	Status                 model.VpnStatus            `json:"status"`
 	Pings                  map[string]model.PingState `json:"pings"`
+	ProviderPings          map[string]model.PingState `json:"providerPings"`
 	Traffic                Traffic                    `json:"traffic"`
 	KillSwitchActive       bool                       `json:"killSwitchActive"`
 	CoreVersion            string                     `json:"coreVersion"`
@@ -57,6 +59,12 @@ type Service struct {
 
 	hwidOnce  sync.Once
 	hwidValue string
+
+	autoMu    sync.Mutex
+	autoTimer *time.Timer
+
+	providerPingMu sync.Mutex
+	providerPings  map[string]model.PingState
 }
 
 // New creates the service rooted at dataDir.
@@ -67,16 +75,18 @@ func New(dataDir string, log *logx.Logger, tunSocket, xrayBin string) (*Service,
 	}
 	eng := engine.New(dataDir, log, xrayBin)
 	s := &Service{
-		Store:      st,
-		Engine:     eng,
-		VPN:        vpn.New(log, tunSocket),
-		Log:        log,
-		httpClient: newSubscriptionHTTPClient(),
+		Store:         st,
+		Engine:        eng,
+		VPN:           vpn.New(log, tunSocket),
+		Log:           log,
+		httpClient:    newSubscriptionHTTPClient(),
+		providerPings: map[string]model.PingState{},
 	}
 	eng.SetCallbacks(func(st model.VpnStatus) {
 		s.Emit("status", st)
 	}, func(id string, ps model.PingState) {
 		s.Emit("ping", map[string]any{"serverId": id, "state": ps})
+		s.scheduleAutoSelect()
 	})
 	// Apply log retention from settings.
 	log.SetRetention(model.RetentionDays(st.Settings().LogRetention))
@@ -123,6 +133,7 @@ func (s *Service) State() State {
 		UserConfig:             s.Store.UserConfig(),
 		Status:                 s.Engine.Status(),
 		Pings:                  pings,
+		ProviderPings:          s.ProviderPings(),
 		Traffic:                Traffic{Rx: rx, Tx: tx},
 		KillSwitchActive:       ks,
 		CoreVersion:            s.Engine.Version(),
@@ -151,6 +162,9 @@ func (s *Service) UpdateSettings(st model.Settings) model.Settings {
 		}
 	}
 	s.Emit("settings", saved)
+	if saved.AutoSelectServer {
+		s.scheduleAutoSelect()
+	}
 	return saved
 }
 
