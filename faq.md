@@ -135,7 +135,7 @@ Kill Switch блокирует интернет, пока VPN не подклю�
 
 ### Какие заголовки OneBox отправляет при запросе подписки?
 
-Каждый запрос к серверу подписки содержит `User-Agent`, `Accept: */*`, `X-HWID` (стабильный UUID в `<каталог данных>/hwid`), `X-Device-Model`, `X-Device-OS`, `X-Device-OS-Version`, `X-App-Version` и `X-Platform`. По умолчанию `User-Agent` — `OneBox/26.1.2` (его можно переопределить в настройках подписок). Режим «Притворяться под Happ» включён по умолчанию и подменяет `User-Agent` на `Happ/3.26.1`, а `X-App-Version` — на `3.26.1` (его можно отключить в настройках подписок). Запросы идут только по HTTPS; редиректы на `http://` и длиннее 5 переходов отклоняются, `Referer` при редиректе удаляется, а ответ больше 32 МиБ считается ошибкой.
+Каждый запрос к серверу подписки содержит `User-Agent`, `Accept: */*`, `X-HWID` (стабильный UUID в `<каталог данных>/hwid`), `X-Device-Model`, `X-Device-OS`, `X-Device-OS-Version`, `X-App-Version` и `X-Platform`. По умолчанию `User-Agent` — `OneBox/26.5.0` (его можно переопределить в настройках подписок). Режим «Притворяться под Happ» включён по умолчанию и подменяет `User-Agent` на `Happ/3.26.1`, а `X-App-Version` — на `3.26.1` (его можно отключить в настройках подписок). Запросы идут только по HTTPS; редиректы на `http://` и длиннее 5 переходов отклоняются, `Referer` при редиректе удаляется, а ответ больше 32 МиБ считается ошибкой.
 
 ### Почему пишет «Не удалось распознать формат» или «Новых серверов не найдено»?
 
@@ -194,8 +194,8 @@ OneBox принимает ссылки на серверы (`vless://`, `vmess:/
 ### `.run` от root (рекомендуется для TUN)
 
 ```bash
-chmod +x OneBox-26.1.2-linux-installer.run
-sudo ./OneBox-26.1.2-linux-installer.run
+chmod +x OneBox-26.5.0-linux-installer.run
+sudo ./OneBox-26.5.0-linux-installer.run
 ```
 
 Скрипт создаст `/opt/onebox`, пропишет абсолютный `RUNPATH=/opt/onebox/lib` (обязательно при включённой capability), выдаст `cap_net_admin+ep` и настроит `/etc/sudoers.d/onebox`. Проверка:
@@ -216,7 +216,7 @@ sudo visudo -cf /etc/sudoers.d/onebox
 
 ```bash
 ~/.local/bin/onebox-uninstall
-sudo ./OneBox-26.1.2-linux-installer.run
+sudo ./OneBox-26.5.0-linux-installer.run
 ```
 
 **Вариант 2 — настроить права вручную** (нужны `patchelf` и `libcap`):
@@ -248,8 +248,8 @@ AppImage монтируется через FUSE и не устанавливае
 ```bash
 mkdir -p "$HOME/onebox-app"
 cd "$HOME/onebox-app"
-chmod +x ../OneBox-26.1.2-x86_64.AppImage
-../OneBox-26.1.2-x86_64.AppImage --appimage-extract
+chmod +x ../OneBox-26.5.0-x86_64.AppImage
+../OneBox-26.5.0-x86_64.AppImage --appimage-extract
 PREFIX="$HOME/onebox-app/squashfs-root/usr/onebox"
 
 sudo patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox"

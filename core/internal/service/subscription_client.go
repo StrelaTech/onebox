@@ -15,7 +15,7 @@ import (
 
 const (
 	// AppVersion is the OneBox application version reported to subscription servers.
-	AppVersion = "26.1.2"
+	AppVersion = "26.5.0"
 	// HappVersion is the version mimicked when Happ compatibility mode is enabled.
 	HappVersion = "3.26.1"
 

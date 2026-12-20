@@ -171,7 +171,7 @@ export default function HomePage() {
               </p>
               <HeroActions />
               <div className="badges">
-                <span className="badge badgeAccent">Версия 26.1.2</span>
+                <span className="badge badgeAccent">Версия 26.5.0</span>
                 <span className="badge">Android 7.0+</span>
                 <span className="badge">Linux x86_64</span>
                 <span className="badge">Windows x64</span>

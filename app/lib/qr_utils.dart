@@ -32,6 +32,15 @@ Future<String?> decodeQrFromImageBytes(Uint8List bytes) async {
 /// Maximum size of a text file (config, subscription, JSON) imported by the UI.
 const int maxImportTextBytes = 32 * 1024 * 1024;
 
+/// How long the app waits for a native file dialog before giving up. A stuck
+/// desktop portal would otherwise keep the request pending forever and the
+/// button would look dead; timing out recovers with a "cancelled" result.
+const Duration _pickerTimeout = Duration(minutes: 10);
+
+Future<T?> _withPickerTimeout<T>(Future<T?> future) {
+  return future.timeout(_pickerTimeout, onTimeout: () => null);
+}
+
 /// Maximum size of a QR image picked from disk.
 const int maxQrImageBytes = 64 * 1024 * 1024;
 
@@ -86,10 +95,10 @@ Future<String?> _savePathFallbackLinux(String title, String fileName) async {
 Future<String?> pickQrImage() async {
   Uint8List? bytes;
   try {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await _withPickerTimeout(FilePicker.platform.pickFiles(
       type: FileType.image,
       withData: Platform.isAndroid,
-    );
+    ));
     if (result == null || result.files.isEmpty) return null;
     final file = result.files.first;
     if (file.size > maxQrImageBytes) return null;
@@ -193,13 +202,13 @@ Future<bool> saveTextFile(String fileName, String text) async {
       final ext = dot > 0 && dot < fileName.length - 1
           ? fileName.substring(dot + 1).toLowerCase()
           : 'txt';
-      path = await FilePicker.platform.saveFile(
+      path = await _withPickerTimeout(FilePicker.platform.saveFile(
         dialogTitle: fileName,
         fileName: fileName,
         type: FileType.custom,
         allowedExtensions: [ext],
         bytes: Uint8List.fromList(utf8.encode(text)),
-      );
+      ));
       if (path == null) return false;
       try {
         final f = File(path);
@@ -212,11 +221,11 @@ Future<bool> saveTextFile(String fileName, String text) async {
     // Desktop: pick a destination without bytes, then write it as UTF-8.
     // FileType.any lets the user keep any extension (json, txt, conf, ...).
     try {
-      path = await FilePicker.platform.saveFile(
+      path = await _withPickerTimeout(FilePicker.platform.saveFile(
         dialogTitle: fileName,
         fileName: fileName,
         type: FileType.any,
-      );
+      ));
     } catch (_) {
       path = await _savePathFallbackLinux(fileName, fileName);
     }
@@ -233,10 +242,10 @@ Future<bool> saveTextFile(String fileName, String text) async {
 Future<String?> pickTextFile() async {
   Uint8List? bytes;
   try {
-    final result = await FilePicker.platform.pickFiles(
+    final result = await _withPickerTimeout(FilePicker.platform.pickFiles(
       type: FileType.any,
       withData: Platform.isAndroid,
-    );
+    ));
     if (result == null || result.files.isEmpty) return null;
     final file = result.files.first;
     if (file.size > maxImportTextBytes) return null;
