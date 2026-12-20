@@ -116,7 +116,7 @@ jobs:
               if [ -n "$abi" ]; then cp "$f" "dist/release/OneBox-${VERSION}-${abi}.apk"; fi
               if [ "$base" = "app-release.apk" ]; then cp "$f" "dist/release/OneBox-${VERSION}-universal.apk"; fi
             done
-          ' sh {}
+          ' sh {} \;
           cp dist/OneBox-${VERSION}-x86_64.AppImage dist/release/
           cp dist/OneBox-${VERSION}-linux-installer.run dist/release/
           cp dist/OneBox-${VERSION}-amd64.deb dist/release/
