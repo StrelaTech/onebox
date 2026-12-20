@@ -63,7 +63,7 @@ OneBox не требует аккаунта и не ограничивает ч�
 
 ### Какой режим выбрать: TUN, Proxy или TUN + Proxy?
 
-- **TUN** — весь трафик устройства идёт через виртуальный интерфейс `onebox0`. Подходит для большинства задач; на Linux требует прав `CAP_NET_ADMIN` и sudo-доступа к `ip`/`nft`/`resolvectl`.
+- **TUN** — весь трафик устройства идёт через виртуальный интерфейс `onebox0`. Подходит для большинства задач; на Linux требует прав `CAP_NET_ADMIN` и sudo-доступа к `ip`/`nft`/`resolvectl`/`tee`.
 - **Proxy** — OneBox поднимает локальный SOCKS5 на `127.0.0.1:10808`, трафик идут только приложения, настроенные на этот прокси. Не требует root-прав и удобен на Linux/AppImage.
 - **TUN + Proxy** — одновременно туннель для всего трафика и локальный прокси-порт (например, для браузера или другой программы).
 
@@ -135,7 +135,7 @@ Kill Switch блокирует интернет, пока VPN не подклю�
 
 ### Какие заголовки OneBox отправляет при запросе подписки?
 
-Каждый запрос к серверу подписки содержит `User-Agent`, `Accept: */*`, `X-HWID` (стабильный UUID в `<каталог данных>/hwid`), `X-Device-Model`, `X-Device-OS`, `X-Device-OS-Version`, `X-App-Version` и `X-Platform`. По умолчанию `User-Agent` — `OneBox/26.5.0` (его можно переопределить в настройках подписок). Режим «Притворяться под Happ» включён по умолчанию и подменяет `User-Agent` на `Happ/3.26.1`, а `X-App-Version` — на `3.26.1` (его можно отключить в настройках подписок). Запросы идут только по HTTPS; редиректы на `http://` и длиннее 5 переходов отклоняются, `Referer` при редиректе удаляется, а ответ больше 32 МиБ считается ошибкой.
+Каждый запрос к серверу подписки содержит `User-Agent`, `Accept: */*`, `X-HWID` (стабильный UUID в `<каталог данных>/hwid`), `X-Device-Model`, `X-Device-OS`, `X-Device-OS-Version`, `X-App-Version` и `X-Platform`. По умолчанию `User-Agent` — `OneBox/26.1.6` (его можно переопределить в настройках подписок). Режим «Притворяться под Happ» включён по умолчанию и подменяет `User-Agent` на `Happ/3.26.1`, а `X-App-Version` — на `3.26.1` (его можно отключить в настройках подписок). Запросы идут только по HTTPS; редиректы на `http://` и длиннее 5 переходов отклоняются, `Referer` при редиректе удаляется, а ответ больше 32 МиБ считается ошибкой.
 
 ### Почему пишет «Не удалось распознать формат» или «Новых серверов не найдено»?
 
@@ -159,7 +159,7 @@ OneBox принимает ссылки на серверы (`vless://`, `vmess:/
 
 ### Почему DNS работает неправильно или сайты открываются по старому адресу?
 
-В TUN-режиме OneBox настраивает DNS через `resolvectl` на интерфейсе `onebox0` (`1.1.1.1`, `8.8.8.8`, domain `~.`). Если в системе несколько DNS-менеджеров или `resolvectl` недоступен, DNS может не переключиться. Проверьте `resolvectl status`, при необходимости настройте DNS вручную или используйте Proxy-режим с DNS в приложении.
+В TUN-режиме OneBox настраивает DNS через `resolvectl` на интерфейсе `onebox0` (`1.1.1.1`, `8.8.8.8`, domain `~.`). Если `systemd-resolved` не запущен или `resolvectl` недоступен, OneBox автоматически переключается на резервный вариант: сохраняет текущий `/etc/resolv.conf`, записывает туда `nameserver 1.1.1.1` и `8.8.8.8`, а при отключении восстанавливает исходный файл. Проверьте `resolvectl status` или содержимое `/etc/resolv.conf`; при необходимости настройте DNS вручную или используйте Proxy-режим с DNS в приложении.
 
 ---
 
@@ -170,13 +170,13 @@ OneBox принимает ссылки на серверы (`vless://`, `vmess:/
 Нет для Proxy-режима и интерфейса. Для режима **TUN** и **Kill Switch** нужны две вещи:
 
 1. `CAP_NET_ADMIN` у процесса OneBox — чтобы открыть `/dev/net/tun` и выполнить `TUNSETIFF`.
-2. Root-доступ к `ip`, `nft` и `resolvectl` — чтобы настроить интерфейс `onebox0`, policy routing, DNS и nftables.
+2. Root-доступ к `ip`, `nft`, `resolvectl` и `tee /etc/resolv.conf` — чтобы настроить интерфейс `onebox0`, policy routing, DNS (включая резервную запись `/etc/resolv.conf`) и nftables.
 
 В пакетах Arch, Debian/Ubuntu, Fedora/RHEL/openSUSE и в `.run`, запущенном через `sudo`, права настраиваются автоматически. Для `.run` от обычного пользователя и AppImage нужна ручная настройка — см. ниже.
 
 ### Почему нельзя просто запустить всё от root?
 
-Можно, но не нужно: GUI и xray получили бы лишние привилегии. OneBox выдаёт capability только Flutter-бинарю, а сетевые команды выполняет через узкие sudo-обёртки `/opt/onebox/privbin/{ip,nft,resolvectl}` с правилом `/etc/sudoers.d/onebox`. Сам xray запускается дочерним процессом от того же пользователя и получает готовый TUN-fd как fd 3.
+Можно, но не нужно: GUI и xray получили бы лишние привилегии. OneBox выдаёт capability только Flutter-бинарю, а сетевые команды выполняет через узкие sudo-обёртки `/opt/onebox/privbin/{ip,nft,resolvectl,onebox-resolv}` с правилом `/etc/sudoers.d/onebox`. Сам xray запускается дочерним процессом от того же пользователя и получает готовый TUN-fd как fd 3.
 
 ### Права настроятся автоматически, если я скачаю пакет?
 
@@ -189,13 +189,13 @@ OneBox принимает ссылки на серверы (`vless://`, `vmess:/
 | `.run` от пользователя: `./OneBox-<версия>-linux-installer.run` | **Нет**: ставит в `~/.local/opt/onebox`, TUN нужно настраивать вручную. |
 | AppImage | **Нет**: ничего не устанавливает и права не меняет. |
 
-Пакетам нужны `sudo`, `ip`/`nft`/`resolvectl` и `setcap` (пакет `libcap`/`libcap2`). В `.deb`/Arch/RPM они указаны в зависимостях; для `.run` установите их заранее.
+Пакетам нужны `sudo`, `ip`/`nft`/`resolvectl`/`tee` и `setcap` (пакет `libcap`/`libcap2`). В `.deb`/Arch/RPM они указаны в зависимостях; для `.run` установите их заранее.
 
 ### `.run` от root (рекомендуется для TUN)
 
 ```bash
-chmod +x OneBox-26.5.0-linux-installer.run
-sudo ./OneBox-26.5.0-linux-installer.run
+chmod +x OneBox-26.1.6-linux-installer.run
+sudo ./OneBox-26.1.6-linux-installer.run
 ```
 
 Скрипт создаст `/opt/onebox`, пропишет абсолютный `RUNPATH=/opt/onebox/lib` (обязательно при включённой capability), выдаст `cap_net_admin+ep` и настроит `/etc/sudoers.d/onebox`. Проверка:
@@ -216,7 +216,7 @@ sudo visudo -cf /etc/sudoers.d/onebox
 
 ```bash
 ~/.local/bin/onebox-uninstall
-sudo ./OneBox-26.5.0-linux-installer.run
+sudo ./OneBox-26.1.6-linux-installer.run
 ```
 
 **Вариант 2 — настроить права вручную** (нужны `patchelf` и `libcap`):
@@ -229,13 +229,13 @@ sudo patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox"
 sudo setcap cap_net_admin+ep "$PREFIX/onebox"
 
 # Разрешить только сетевые утилиты без пароля.
-printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\n' "$USER" \
+printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl, /usr/bin/tee /etc/resolv.conf\n' "$USER" \
   | sudo tee /etc/sudoers.d/onebox >/dev/null
 sudo chmod 0440 /etc/sudoers.d/onebox
 sudo visudo -cf /etc/sudoers.d/onebox
 ```
 
-Проверьте, что обёртки `$PREFIX/privbin/*` указывают на реальные пути утилит (`command -v ip nft resolvectl`). В некоторых дистрибутивах `nft`/`resolvectl` лежат в `/usr/sbin` — тогда поправьте пути и в обёртках, и в `/etc/sudoers.d/onebox`.
+Проверьте, что обёртки `$PREFIX/privbin/*` указывают на реальные пути утилит (`command -v ip nft resolvectl tee`). В некоторых дистрибутивах `nft`/`resolvectl` лежат в `/usr/sbin` — тогда поправьте пути и в обёртках, и в `/etc/sudoers.d/onebox`.
 
 ### AppImage
 
@@ -248,13 +248,13 @@ AppImage монтируется через FUSE и не устанавливае
 ```bash
 mkdir -p "$HOME/onebox-app"
 cd "$HOME/onebox-app"
-chmod +x ../OneBox-26.5.0-x86_64.AppImage
-../OneBox-26.5.0-x86_64.AppImage --appimage-extract
+chmod +x ../OneBox-26.1.6-x86_64.AppImage
+../OneBox-26.1.6-x86_64.AppImage --appimage-extract
 PREFIX="$HOME/onebox-app/squashfs-root/usr/onebox"
 
 sudo patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox"
 sudo setcap cap_net_admin+ep "$PREFIX/onebox"
-printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\n' "$USER" \
+printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl, /usr/bin/tee /etc/resolv.conf\n' "$USER" \
   | sudo tee /etc/sudoers.d/onebox >/dev/null
 sudo chmod 0440 /etc/sudoers.d/onebox
 
@@ -262,7 +262,7 @@ sudo chmod 0440 /etc/sudoers.d/onebox
 PATH="$PREFIX/privbin:$PATH" "$PREFIX/onebox"
 ```
 
-> ⚠️ `/etc/sudoers.d/onebox` разрешает любому локальному пользователю запускать `ip`, `nft` и `resolvectl` от root без пароля. Это осознанный компромисс ради TUN без запуска GUI от root; при необходимости замените `ALL` в правиле на конкретного пользователя.
+> ⚠️ `/etc/sudoers.d/onebox` разрешает любому локальному пользователю запускать `ip`, `nft`, `resolvectl` и `tee /etc/resolv.conf` от root без пароля. Это осознанный компромисс ради TUN без запуска GUI от root; при необходимости замените `ALL` в правиле на конкретного пользователя.
 
 ### Как устроен Linux TUN и маршрутизация?
 
@@ -271,7 +271,7 @@ PATH="$PREFIX/privbin:$PATH" "$PREFIX/onebox"
 1. `ip link set onebox0 mtu <MTU> up`, адреса `172.19.0.1/32` и `fd00::1/128`.
 2. Таблица маршрутизации `100` с default-маршрутом через `onebox0` и правило `ip rule priority 100 lookup 100`.
 3. Правила `priority 50` в `main` для адреса VPN-сервера и исключённых CIDR — чтобы соединение с сервером и локальные сети не уходили в туннель.
-4. `resolvectl dns onebox0 1.1.1.1 8.8.8.8` и `domain ~.` для DNS через туннель (если `resolvectl` доступен).
+4. DNS через туннель: `resolvectl dns onebox0 1.1.1.1 8.8.8.8` и `domain ~.`, а при недоступности `resolvectl`/`systemd-resolved` — резервная запись `1.1.1.1` и `8.8.8.8` в `/etc/resolv.conf` (исходный файл сохраняется и восстанавливается при отключении).
 5. Kill Switch: nftables-таблица `inet onebox`, hook `output`, policy `drop`, исключения для `lo`, `onebox0`, established/related и адреса сервера.
 
 При закрытии сессии правила, маршруты, DNS и интерфейс удаляются. При аварийном завершении процесса могут остаться правила `ip rule`/таблица `100` — их можно удалить вручную (`sudo ip rule del priority 100 lookup 100`).

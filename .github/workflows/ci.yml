@@ -1,0 +1,210 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - name: Go tests
+        run: |
+          cd core
+          go test ./...
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - name: Flutter deps, tests and analyze
+        run: |
+          cd app
+          flutter pub get
+          flutter test
+          flutter analyze
+
+  android-linux:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        run: |
+          VERSION="$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' app/pubspec.yaml | head -n1)"
+          echo "VERSION=${VERSION:-26.1.6}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - uses: android-actions/setup-android@v4
+        with:
+          sdk-version: "36.0"
+          build-tools-version: "36.0.0"
+          ndk-version: "28.2.13676358"
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev \
+            imagemagick zip unzip binutils zstd file desktop-file-utils \
+            patchelf rpm
+
+      - name: Prepare keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > onebox-release.jks
+            cat > keystore.properties <<EOF
+          storeFile=onebox-release.jks
+          storePassword=${KEYSTORE_PASSWORD}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASSWORD}
+          EOF
+          else
+            echo "Keystore secrets are not configured; APK will be debug-signed."
+          fi
+
+      - name: Flutter deps
+        run: |
+          cd app
+          flutter pub get
+
+      - name: Build Android release
+        run: |
+          cd app
+          flutter build apk --release
+
+      - name: Build Linux release and packages
+        run: |
+          cd app && flutter build linux --release && cd ..
+          ./scripts/build-appimage.sh
+          ./scripts/build-linux-installers.sh
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p dist/ci
+          find app/build/app/outputs/flutter-apk -name '*.apk' -exec sh -c '
+            for f; do
+              base=$(basename "$f")
+              abi=$(echo "$base" | sed -nE "s/^app-(arm64-v8a|armeabi-v7a|x86_64)-release\.apk$/\1/p")
+              if [ -n "$abi" ]; then cp "$f" "dist/ci/OneBox-${VERSION}-${abi}.apk"; fi
+              if [ "$base" = "app-release.apk" ]; then cp "$f" "dist/ci/OneBox-${VERSION}-universal.apk"; fi
+            done
+          ' sh {}
+          cp "dist/OneBox-${VERSION}-x86_64.AppImage" dist/ci/
+          cp "dist/OneBox-${VERSION}-linux-installer.run" dist/ci/
+          cp "dist/OneBox-${VERSION}-amd64.deb" dist/ci/
+          cp "dist/onebox-${VERSION}-1-x86_64.pkg.tar.zst" dist/ci/
+          cp "dist/OneBox-${VERSION}-1.x86_64.rpm" dist/ci/
+          ls -lh dist/ci
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android-linux
+          path: dist/ci/*
+          if-no-files-found: error
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        shell: bash
+        run: |
+          VERSION="$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' app/pubspec.yaml | head -n1)"
+          echo "VERSION=${VERSION:-26.1.6}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.3"
+          channel: stable
+          cache: true
+
+      - name: Ensure MinGW-w64
+        shell: bash
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            for d in /c/msys64/mingw64/bin /c/mingw64/bin /c/ProgramData/mingw64/mingw64/bin; do
+              if [ -x "$d/x86_64-w64-mingw32-gcc.exe" ]; then
+                echo "$d" >> "$GITHUB_PATH"
+                break
+              fi
+            done
+          fi
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            choco install mingw -y --no-progress
+            echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
+          fi
+
+      - name: Build Flutter Windows bundle
+        shell: bash
+        run: |
+          cd app
+          flutter pub get
+          flutter build windows --release
+
+      - name: Package Windows portable and setup
+        shell: bash
+        run: |
+          ./scripts/fetch-wintun.sh
+          ./scripts/build-windows-exe.sh
+          ./scripts/build-windows-setup.sh
+          mkdir -p dist/ci
+          cp dist/OneBox-windows-x64.zip dist/ci/
+          cp "dist/OneBox-${VERSION}-setup.exe" dist/ci/
+          cp dist/OneBox.exe "dist/ci/OneBox-${VERSION}-windows-x64.exe"
+          ls -lh dist/ci
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/ci/*
+          if-no-files-found: error

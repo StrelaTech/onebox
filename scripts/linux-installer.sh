@@ -7,7 +7,7 @@
 set -euo pipefail
 
 APP_NAME="OneBox"
-VERSION="26.5.0"
+VERSION="26.1.6"
 
 if [ "$(id -u)" -eq 0 ]; then
     PREFIX="/opt/onebox"
@@ -72,7 +72,11 @@ cat > "$PREFIX/privbin/resolvectl" <<'EOF'
 #!/bin/sh
 exec sudo -n /usr/bin/resolvectl "$@"
 EOF
-chmod 0755 "$PREFIX/privbin/ip" "$PREFIX/privbin/nft" "$PREFIX/privbin/resolvectl"
+cat > "$PREFIX/privbin/onebox-resolv" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/tee /etc/resolv.conf >/dev/null
+EOF
+chmod 0755 "$PREFIX/privbin/ip" "$PREFIX/privbin/nft" "$PREFIX/privbin/resolvectl" "$PREFIX/privbin/onebox-resolv"
 
 cat > "$BIN_DIR/onebox" <<WRAPPER
 #!/bin/sh
@@ -93,7 +97,7 @@ if [ "$(id -u)" -eq 0 ]; then
     fi
     cat > /etc/sudoers.d/onebox <<'EOF'
 # OneBox: сетевые утилиты для TUN без ввода пароля (только эти команды).
-ALL ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl
+ALL ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl, /usr/bin/tee /etc/resolv.conf
 EOF
     chmod 0440 /etc/sudoers.d/onebox
 fi

@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-26.5.0}"
+VERSION="${VERSION:-26.1.6}"
 APPIMAGE_APPDIR="$ROOT/build/appimage/OneBox.AppDir"
 APP="$APPIMAGE_APPDIR/usr/onebox"
 ICON="$APPIMAGE_APPDIR/onebox.png"
@@ -46,14 +46,18 @@ EOF
 #!/bin/sh
 exec sudo -n /usr/bin/resolvectl "$@"
 EOF
-    chmod 0755 "$root/privbin/ip" "$root/privbin/nft" "$root/privbin/resolvectl"
+    cat > "$root/privbin/onebox-resolv" <<'EOF'
+#!/bin/sh
+exec sudo -n /usr/bin/tee /etc/resolv.conf >/dev/null
+EOF
+    chmod 0755 "$root/privbin/ip" "$root/privbin/nft" "$root/privbin/resolvectl" "$root/privbin/onebox-resolv"
 }
 
 write_sudoers() {
     local dest="$1"
     cat > "$dest" <<'EOF'
 # OneBox: сетевые утилиты для TUN без ввода пароля (только эти команды).
-ALL ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl
+ALL ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl, /usr/bin/tee /etc/resolv.conf
 EOF
     chmod 0440 "$dest"
 }

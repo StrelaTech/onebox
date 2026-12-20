@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-26.5.0}"
+VERSION="${VERSION:-26.1.6}"
 FLUTTER="${FLUTTER_BIN:-flutter}"
 TOOLS="$ROOT/build/tools"
 APPDIR="$ROOT/build/appimage/OneBox.AppDir"

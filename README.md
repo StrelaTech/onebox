@@ -86,9 +86,9 @@ OneBox — клиент для Android, Linux и Windows, работающий �
 1. **Установите приложение.** На Android скачайте APK со [страницы Releases](https://github.com/StrelaTech/onebox/releases). На Linux используйте AppImage, `.run`, `.deb`, RPM или пакет Arch. На Windows — `setup.exe` или zip-архив.
 2. **Добавьте подписку.** Откройте вкладку **«Серверы»** → **«Добавить»** и вставьте ссылку от провайдера, отсканируйте QR-код или вставьте данные из буфера. Если подписки нет, подойдёт отдельная ссылка на сервер, Base64-строка или JSON-конфиг.
 3. **Проверьте сервер.** Нажмите кнопку ping рядом с сервером или «Проверить все», чтобы выбрать самый быстрый.
-4. **Подключитесь.** На вкладке **«Главная»** нажмите «Подключиться». На Android подтвердите системный запрос на создание VPN-соединения. На Linux могут понадобиться права root/`CAP_NET_ADMIN` и утилиты `ip`, `nft`, `resolvectl`; на Windows приложение запрашивает права администратора.
+4. **Подключитесь.** На вкладке **«Главная»** нажмите «Подключиться». На Android подтвердите системный запрос на создание VPN-соединения. На Linux могут понадобиться права root/`CAP_NET_ADMIN` и утилиты `ip`, `nft`, `resolvectl`, `tee`; на Windows приложение запрашивает права администратора.
 
-   Пакеты Arch/Debian/RPM при установке выдают `/opt/onebox/onebox` capability `cap_net_admin+ep` (с абсолютным `RUNPATH /opt/onebox/lib`), ставят sudo-обёртки `/opt/onebox/privbin/{ip,nft,resolvectl}` и правило `/etc/sudoers.d/onebox` только для этих команд. Поэтому TUN работает без запуска всего приложения от root. Для `.run` и AppImage права нужно настроить отдельно — см. [Права для Linux (TUN)](#-права-для-linux-tun).
+   Пакеты Arch/Debian/RPM при установке выдают `/opt/onebox/onebox` capability `cap_net_admin+ep` (с абсолютным `RUNPATH /opt/onebox/lib`), ставят sudo-обёртки `/opt/onebox/privbin/{ip,nft,resolvectl,onebox-resolv}` и правило `/etc/sudoers.d/onebox` только для этих команд. Поэтому TUN работает без запуска всего приложения от root. Для `.run` и AppImage права нужно настроить отдельно — см. [Права для Linux (TUN)](#-права-для-linux-tun).
 5. **Настройте под себя.** Во вкладке **«Настройки»** доступны тема, язык, размер текста, режим подключения, Kill Switch, автозапуск, параметры сети и подписок.
 
 ## 📥 Скачать
@@ -123,9 +123,9 @@ sha256sum -c SHA256SUMS.txt
 В режиме **Proxy** приложение поднимает локальный SOCKS5 на `127.0.0.1:10808` и работает от обычного пользователя — root-права не нужны. Для режима **TUN** и **Kill Switch** нужны две вещи:
 
 1. `CAP_NET_ADMIN` у процесса OneBox — чтобы открыть `/dev/net/tun` и выполнить `TUNSETIFF`.
-2. Запуск `ip`, `nft` и `resolvectl` от root — чтобы настроить интерфейс `onebox0`, policy routing, DNS и nftables.
+2. Запуск `ip`, `nft`, `resolvectl` и `tee /etc/resolv.conf` от root — чтобы настроить интерфейс `onebox0`, policy routing, DNS (включая резервную запись `/etc/resolv.conf`) и nftables.
 
-OneBox не запускается целиком от root: capability выдаётся только бинарю, а сетевые утилиты вызываются через sudo-обёртки `/opt/onebox/privbin/{ip,nft,resolvectl}` с правилом `/etc/sudoers.d/onebox`.
+OneBox не запускается целиком от root: capability выдаётся только бинарю, а сетевые утилиты вызываются через sudo-обёртки `/opt/onebox/privbin/{ip,nft,resolvectl,onebox-resolv}` с правилом `/etc/sudoers.d/onebox`.
 
 ### Что происходит при установке
 
@@ -138,13 +138,13 @@ OneBox не запускается целиком от root: capability выда
 | `.run` от пользователя: `./OneBox-<версия>-linux-installer.run` | Ставит в `~/.local/opt/onebox`, но **не** настраивает TUN. Нужны ручные шаги ниже. |
 | AppImage | Ничего не устанавливает и **не** настраивает права. Нужны ручные шаги ниже. |
 
-Пакетам нужны `sudo`, `ip`/`nft`/`resolvectl` и `setcap` (пакет `libcap`/`libcap2`). В `.deb`/Arch/RPM они указаны в зависимостях; для `.run` установите их заранее.
+Пакетам нужны `sudo`, `ip`/`nft`/`resolvectl`/`tee` и `setcap` (пакет `libcap`/`libcap2`). В `.deb`/Arch/RPM они указаны в зависимостях; для `.run` установите их заранее.
 
 ### `.run` от root (рекомендуется для TUN)
 
 ```bash
-chmod +x OneBox-26.5.0-linux-installer.run
-sudo ./OneBox-26.5.0-linux-installer.run
+chmod +x OneBox-26.1.6-linux-installer.run
+sudo ./OneBox-26.1.6-linux-installer.run
 ```
 
 Скрипт создаст `/opt/onebox`, пропишет абсолютный `RUNPATH=/opt/onebox/lib` (обязательно при включённой capability), выдаст `cap_net_admin+ep` и настроит `/etc/sudoers.d/onebox`. Проверка:
@@ -165,7 +165,7 @@ sudo visudo -cf /etc/sudoers.d/onebox
 
 ```bash
 ~/.local/bin/onebox-uninstall
-sudo ./OneBox-26.5.0-linux-installer.run
+sudo ./OneBox-26.1.6-linux-installer.run
 ```
 
 **Вариант 2 — настроить права вручную** (нужны `patchelf` и `libcap`):
@@ -178,13 +178,13 @@ sudo patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox"
 sudo setcap cap_net_admin+ep "$PREFIX/onebox"
 
 # Разрешить только сетевые утилиты без пароля.
-printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\n' "$USER" \
+printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl, /usr/bin/tee /etc/resolv.conf\n' "$USER" \
   | sudo tee /etc/sudoers.d/onebox >/dev/null
 sudo chmod 0440 /etc/sudoers.d/onebox
 sudo visudo -cf /etc/sudoers.d/onebox
 ```
 
-Проверьте, что обёртки `$PREFIX/privbin/*` указывают на реальные пути утилит (`command -v ip nft resolvectl`). В некоторых дистрибутивах `nft`/`resolvectl` лежат в `/usr/sbin` — тогда поправьте пути и в обёртках, и в `/etc/sudoers.d/onebox`.
+Проверьте, что обёртки `$PREFIX/privbin/*` указывают на реальные пути утилит (`command -v ip nft resolvectl tee`). В некоторых дистрибутивах `nft`/`resolvectl` лежат в `/usr/sbin` — тогда поправьте пути и в обёртках, и в `/etc/sudoers.d/onebox`.
 
 ### AppImage
 
@@ -197,13 +197,13 @@ AppImage монтируется через FUSE и не устанавливае
 ```bash
 mkdir -p "$HOME/onebox-app"
 cd "$HOME/onebox-app"
-chmod +x ../OneBox-26.5.0-x86_64.AppImage
-../OneBox-26.5.0-x86_64.AppImage --appimage-extract
+chmod +x ../OneBox-26.1.6-x86_64.AppImage
+../OneBox-26.1.6-x86_64.AppImage --appimage-extract
 PREFIX="$HOME/onebox-app/squashfs-root/usr/onebox"
 
 sudo patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox"
 sudo setcap cap_net_admin+ep "$PREFIX/onebox"
-printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\n' "$USER" \
+printf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl, /usr/bin/tee /etc/resolv.conf\n' "$USER" \
   | sudo tee /etc/sudoers.d/onebox >/dev/null
 sudo chmod 0440 /etc/sudoers.d/onebox
 
@@ -211,7 +211,7 @@ sudo chmod 0440 /etc/sudoers.d/onebox
 PATH="$PREFIX/privbin:$PATH" "$PREFIX/onebox"
 ```
 
-> ⚠️ `/etc/sudoers.d/onebox` разрешает любому локальному пользователю запускать `ip`, `nft` и `resolvectl` от root без пароля. Это осознанный компромисс ради TUN без запуска GUI от root; при необходимости замените `ALL` в правиле на конкретного пользователя.
+> ⚠️ `/etc/sudoers.d/onebox` разрешает любому локальному пользователю запускать `ip`, `nft`, `resolvectl` и `tee /etc/resolv.conf` от root без пароля. Это осознанный компромисс ради TUN без запуска GUI от root; при необходимости замените `ALL` в правиле на конкретного пользователя.
 
 ### Если TUN не подключается
 
@@ -263,7 +263,7 @@ OneBox — открытый клиент с исходным кодом на Git
 Сервер не ответил выбранным методом (GET/HEAD/TCP/ICMP) или превышен тайм-аут. Попробуйте другой метод ping, увеличьте тайм-аут или выберите другой сервер.
 
 **Нужны ли root-права для работы OneBox на Linux?**  
-Нет для Proxy-режима и интерфейса. Для TUN/Kill Switch нужен `CAP_NET_ADMIN` и root-доступ к `ip`/`nft`/`resolvectl`. В пакетах Arch/Debian/RPM и `.run` от root это настраивается автоматически; для `.run` от пользователя и AppImage — вручную (см. выше).
+Нет для Proxy-режима и интерфейса. Для TUN/Kill Switch нужен `CAP_NET_ADMIN` и root-доступ к `ip`/`nft`/`resolvectl`/`tee`. В пакетах Arch/Debian/RPM и `.run` от root это настраивается автоматически; для `.run` от пользователя и AppImage — вручную (см. выше).
 
 **Почему нельзя просто запустить всё от root?**  
 Можно, но не нужно: GUI и xray получают лишние привилегии. OneBox выдаёт capability только Flutter-бинарю, а сетевые команды выполняет через узкие sudo-обёртки. Сам xray запускается дочерним процессом от того же пользователя и получает готовый TUN-fd как fd 3.
@@ -354,7 +354,7 @@ xray/                 Go-модуль onebox/xray (только сборка в�
 1. `ip link set onebox0 mtu <MTU> up`, адреса `172.19.0.1/32` и `fd00::1/128`.
 2. Таблица маршрутизации `100` с default-маршрутом через `onebox0` и правило `ip rule priority 100 lookup 100`.
 3. Правила `priority 50` в `main` для адреса VPN-сервера и исключённых CIDR — чтобы соединение с сервером и локальные сети не уходили в туннель.
-4. `resolvectl dns onebox0 1.1.1.1 8.8.8.8` и `domain ~.` для DNS через туннель (если `resolvectl` доступен).
+4. DNS через туннель: `resolvectl dns onebox0 1.1.1.1 8.8.8.8` и `domain ~.`, а если `systemd-resolved`/`resolvectl` недоступны — резервная запись `1.1.1.1` и `8.8.8.8` в `/etc/resolv.conf` с сохранением и восстановлением исходного файла при отключении.
 5. Kill Switch: nftables-таблица `inet onebox`, hook `output`, policy `drop`, исключения для `lo`, `onebox0`, established/related и адреса сервера.
 
 При закрытии сессии правила, маршруты, DNS и интерфейс удаляются. При аварийном завершении процесса могут остаться правила `ip rule`/таблица `100` — их можно удалить вручную (`sudo ip rule del priority 100 lookup 100`).
@@ -479,15 +479,15 @@ cd app && flutter analyze
 
 ### Нумерация версий
 
-Версия состоит из трёх чисел — `год.мажор.патч` (например, `26.5.0`):
+Версия состоит из трёх чисел — `год.мажор.патч` (например, `26.1.6`):
 
 | Часть | Что означает | Пример |
 |-------|--------------|--------|
 | **год** | Год релизной линейки, две последние цифры. | `26` — 2026 год |
 | **мажор** | Крупное обновление внутри года. | `26.1.0` |
-| **патч** | Исправления поверх текущего мажора. | `26.5.0` |
+| **патч** | Исправления поверх текущего мажора. | `26.1.6` |
 
-`versionCode` вычисляется как `год * 10000 + мажор * 100 + патч` (`26.5.0` → `260500`) и задаётся в `app/pubspec.yaml` вместе с `versionName`.
+`versionCode` вычисляется как `год * 10000 + мажор * 100 + патч` (`26.1.6` → `260106`) и задаётся в `app/pubspec.yaml` вместе с `versionName`.
 
 ### Локальный релиз
 
@@ -508,7 +508,7 @@ cd app && flutter analyze
 
 ## 🚀 CI/CD (GitHub Actions)
 
-- `ci.yml` — `go test ./...`, `flutter test`, `flutter analyze` и сборка Android APK на push в `main`.
+- `ci.yml` — на push в `dev`, pull request и ручной запуск (`workflow_dispatch`): `go test ./...`, `flutter test`, `flutter analyze` и сборка всех пакетов — Android APK (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`), Linux (AppImage, `.run`, `.deb`, Arch, RPM) и Windows (`setup.exe`, портативный zip, `OneBox.exe`). Артефакты загружаются в раздел Actions.
 - `release.yml` — по тегу собирает Android APK, Linux AppImage/`.run`/`.deb`/Arch/RPM и Windows-сборку, публикует GitHub Release с контрольными суммами. В job `android-linux` устанавливаются `patchelf` и `rpm`, после сборки в релиз копируются `OneBox-<версия>-1.x86_64.rpm` и остальные Linux-пакеты.
 
 ## 🔐 Секреты релиза

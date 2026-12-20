@@ -154,6 +154,22 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Ensure MinGW-w64
+        shell: bash
+        run: |
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            for d in /c/msys64/mingw64/bin /c/mingw64/bin /c/ProgramData/mingw64/mingw64/bin; do
+              if [ -x "$d/x86_64-w64-mingw32-gcc.exe" ]; then
+                echo "$d" >> "$GITHUB_PATH"
+                break
+              fi
+            done
+          fi
+          if ! command -v x86_64-w64-mingw32-gcc >/dev/null 2>&1; then
+            choco install mingw -y --no-progress
+            echo "C:/ProgramData/chocolatey/bin" >> "$GITHUB_PATH"
+          fi
+
       - name: Build Flutter Windows bundle
         shell: bash
         run: |
