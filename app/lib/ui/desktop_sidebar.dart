@@ -1,26 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:sui/sui.dart';
 
-import '../app_state.dart';
-import '../theme.dart';
 import 'bubbles.dart';
 import 'motion.dart';
-import 'status.dart';
 
-/// Desktop navigation: a vertical bar on the left.
-///
-/// The upper half holds the selected tab menu, the lower half is a large
-/// connect/disconnect button.
+/// Desktop navigation: a vertical menu bar on the left.
 class DesktopSidebar extends StatelessWidget {
   const DesktopSidebar({
     super.key,
-    required this.app,
     required this.items,
     required this.selectedIndex,
     required this.onSelected,
   });
 
-  final AppState app;
   final List<BubbleNavEntry> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -28,7 +20,6 @@ class DesktopSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.suiColors;
-    final s = app.s;
     return Container(
       width: 240,
       decoration: BoxDecoration(
@@ -69,7 +60,6 @@ class DesktopSidebar extends StatelessWidget {
               ),
             ),
             Expanded(
-              flex: 1,
               child: SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -87,17 +77,6 @@ class DesktopSidebar extends StatelessWidget {
                     ],
                   ],
                 ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SuiHorizontalDivider(color: colors.dividerLine),
-            ),
-            Expanded(
-              flex: 1,
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: _SidebarConnectButton(app: app, label: s.connect),
               ),
             ),
           ],
@@ -165,138 +144,4 @@ class _SidebarNavItem extends StatelessWidget {
       ),
     );
   }
-}
-
-class _SidebarConnectButton extends StatelessWidget {
-  const _SidebarConnectButton({required this.app, required this.label});
-
-  final AppState app;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.suiColors;
-    final s = app.s;
-    final status = app.status;
-    final Color fill;
-    if (status.running) {
-      fill = runningColor;
-    } else if (status.starting) {
-      fill = startingColor;
-    } else if (status.error) {
-      fill = colors.error;
-    } else {
-      fill = colors.primary;
-    }
-    final foreground = _readableForeground(
-      fill,
-      status.stopped ? colors.onPrimary : Colors.white,
-    );
-    final active = status.running || status.starting;
-    final buttonLabel = status.running
-        ? s.disconnect
-        : status.starting
-        ? s.starting
-        : status.error
-        ? s.retry
-        : label;
-    final icon = status.starting
-        ? null
-        : (status.running ? SuiIcons.pause : SuiIcons.play);
-
-    return AnimatedContainer(
-      duration: Motion.of(const Duration(milliseconds: 280)),
-      curve: Curves.easeOutCubic,
-      decoration: BoxDecoration(
-        color: fill,
-        borderRadius: BorderRadius.circular(26),
-        boxShadow: [
-          BoxShadow(
-            color: fill.withValues(alpha: active ? 0.32 : 0.16),
-            blurRadius: active ? 26 : 16,
-            spreadRadius: active ? 1 : 0,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: status.starting
-              ? null
-              : () {
-                  if (status.running) {
-                    app.disconnect();
-                  } else {
-                    app.connect();
-                  }
-                },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: foreground.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: status.starting
-                      ? SuiCircularProgressIndicator(
-                          size: 26,
-                          strokeWidth: 2.5,
-                          fillColor: foreground,
-                          trackColor: Colors.transparent,
-                        )
-                      : SuiIcon(
-                          icon!,
-                          size: 28,
-                          color: foreground,
-                          filled: status.running,
-                        ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  buttonLabel,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.suiTheme.textStyles.headline1.copyWith(
-                    color: foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Flexible(
-                  child: Text(
-                    statusDescription(status, s),
-                    textAlign: TextAlign.center,
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.suiTheme.textStyles.footnote2.copyWith(
-                      color: foreground.withValues(alpha: 0.8),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-Color _readableForeground(Color background, Color preferred) {
-  final bg = background.computeLuminance();
-  final fg = preferred.computeLuminance();
-  final hi = bg > fg ? bg : fg;
-  final lo = bg > fg ? fg : bg;
-  final contrast = (hi + 0.05) / (lo + 0.05);
-  if (contrast >= 3.0) return preferred;
-  return bg > 0.5 ? Colors.black : Colors.white;
 }

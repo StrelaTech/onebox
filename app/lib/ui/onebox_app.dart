@@ -227,7 +227,6 @@ class _OneBoxAppState extends State<OneBoxApp> {
                         return Row(
                           children: [
                             DesktopSidebar(
-                              app: app,
                               items: navItems,
                               selectedIndex: _tab.index,
                               onSelected: selectTab,
