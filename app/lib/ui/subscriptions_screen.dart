@@ -47,6 +47,117 @@ class _SubscriptionSettingsScreenState
     );
   }
 
+  Future<void> _confirmReset() async {
+    final s = widget.app.s;
+    var understood = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final colors = context.suiColors;
+            return SuiDialog(
+              title: s.resetSettings,
+              onClose: () => Navigator.of(dialogContext).pop(false),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SuiIconTile(
+                        icon: SuiIcon(
+                          SuiIcons.alert,
+                          size: 20,
+                          color: colors.error,
+                        ),
+                        tint: colors.error,
+                        background: colors.errorContainer,
+                        size: 38,
+                        iconSize: 20,
+                        corner: 12,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          s.resetSettingsWarning,
+                          style: context.suiTheme.textStyles.footnote1.copyWith(
+                            color: colors.onSurfaceContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  InkWell(
+                    onTap: () => setDialogState(() => understood = !understood),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          SuiCheckbox(
+                            value: understood,
+                            onChanged: (v) =>
+                                setDialogState(() => understood = v),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              s.resetSettingsConfirm,
+                              style: context.suiTheme.textStyles.footnote1
+                                  .copyWith(color: colors.onSurfaceContainer),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SuiButton(
+                          variant: SuiButtonVariant.secondary,
+                          onPressed: () =>
+                              Navigator.of(dialogContext).pop(false),
+                          child: Text(
+                            s.close,
+                            style: context.suiTheme.textStyles.button,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SuiButton(
+                          onPressed: understood
+                              ? () => Navigator.of(dialogContext).pop(true)
+                              : null,
+                          child: Text(
+                            s.resetConfirmAction,
+                            style: context.suiTheme.textStyles.button,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (confirmed != true) return;
+    try {
+      await widget.app.resetAll();
+      if (mounted) showToast(context, s.resetDone);
+    } catch (_) {
+      if (mounted) showToast(context, s.errorNetwork);
+    }
+  }
+
   Future<void> _pickExclusions({
     required String title,
     required List<(String id, String label)> options,
@@ -504,6 +615,22 @@ class _SubscriptionSettingsScreenState
                     title: s.shareSubscriptions,
                     subtitle: s.shareSubscriptionsHint,
                     onTap: _showShare,
+                  ),
+                ),
+                SettingsSection(
+                  title: s.resetSettings,
+                  icon: SuiIcon(
+                    SuiIcons.refresh,
+                    size: 15,
+                    color: colors.error,
+                  ),
+                  child: ActionRow(
+                    icon: const SuiIcon(SuiIcons.refresh, size: 19),
+                    title: s.resetSettings,
+                    subtitle: s.resetSettingsHint,
+                    tint: colors.error,
+                    iconBackground: colors.errorContainer,
+                    onTap: _confirmReset,
                   ),
                 ),
               ],

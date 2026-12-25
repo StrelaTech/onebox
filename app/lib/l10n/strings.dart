@@ -166,8 +166,11 @@ const Map<String, String> _stringsRu = {
   'appVersion': 'Версия приложения',
   'coreVersion': 'Ядро xray',
   'activeSubscription': 'Активная подписка',
-  'resetSettings': 'Сбросить настройки',
-  'resetSettingsHint': 'Всё: настройки, подписки и конфиг',
+  'resetSettings': 'Сбросить всё',
+  'resetSettingsHint': 'Удалить настройки, подписки и конфиг',
+  'resetSettingsWarning': 'Будут удалены все настройки, подписки, серверы и конфигурация. Это действие нельзя отменить.',
+  'resetSettingsConfirm': 'Я понимаю, что все данные будут удалены',
+  'resetConfirmAction': 'Удалить всё',
   'resetDone': 'Настройки сброшены',
   'addedServers': 'Добавлено серверов: {0}',
   'noNewServers': 'Новых серверов не найдено: дубликаты или ошибка разбора',
@@ -512,8 +515,11 @@ const Map<String, String> _stringsEn = {
   'appVersion': 'App version',
   'coreVersion': 'xray core',
   'activeSubscription': 'Active subscription',
-  'resetSettings': 'Reset settings',
-  'resetSettingsHint': 'Everything: settings, subscriptions, and config',
+  'resetSettings': 'Reset everything',
+  'resetSettingsHint': 'Delete settings, subscriptions, and config',
+  'resetSettingsWarning': 'All settings, subscriptions, servers, and configuration will be deleted. This action cannot be undone.',
+  'resetSettingsConfirm': 'I understand that all data will be deleted',
+  'resetConfirmAction': 'Delete everything',
   'resetDone': 'Settings reset',
   'addedServers': 'Servers added: {0}',
   'noNewServers': 'No new servers found: duplicates or a parse error',
@@ -858,8 +864,11 @@ const Map<String, String> _stringsFa = {
   'appVersion': 'نسخه برنامه',
   'coreVersion': 'هسته xray',
   'activeSubscription': 'اشتراک فعال',
-  'resetSettings': 'بازنشانی تنظیمات',
-  'resetSettingsHint': 'همه‌چیز: تنظیمات، اشتراک‌ها و پیکربندی',
+  'resetSettings': 'بازنشانی همه‌چیز',
+  'resetSettingsHint': 'حذف تنظیمات، اشتراک‌ها و پیکربندی',
+  'resetSettingsWarning': 'همه تنظیمات، اشتراک‌ها، سرورها و پیکربندی حذف خواهند شد. این عمل قابل بازگشت نیست.',
+  'resetSettingsConfirm': 'می‌دانم که همه داده‌ها حذف خواهند شد',
+  'resetConfirmAction': 'حذف همه‌چیز',
   'resetDone': 'تنظیمات بازنشانی شد',
   'addedServers': 'سرورهای اضافه‌شده: {0}',
   'noNewServers': 'سرور جدیدی یافت نشد: تکراری یا خطای تجزیه',
@@ -1204,8 +1213,11 @@ const Map<String, String> _stringsZh = {
   'appVersion': '应用版本',
   'coreVersion': 'xray 核心',
   'activeSubscription': '当前订阅',
-  'resetSettings': '重置设置',
-  'resetSettingsHint': '全部：设置、订阅和配置',
+  'resetSettings': '重置全部',
+  'resetSettingsHint': '删除设置、订阅和配置',
+  'resetSettingsWarning': '所有设置、订阅、服务器和配置都将被删除。此操作无法撤销。',
+  'resetSettingsConfirm': '我了解所有数据将被删除',
+  'resetConfirmAction': '删除全部',
   'resetDone': '设置已重置',
   'addedServers': '已添加服务器：{0}',
   'noNewServers': '未找到新服务器：重复或解析错误',
@@ -1578,6 +1590,9 @@ class OneBoxStrings {
   String get activeSubscription => _s['activeSubscription']!;
   String get resetSettings => _s['resetSettings']!;
   String get resetSettingsHint => _s['resetSettingsHint']!;
+  String get resetSettingsWarning => _s['resetSettingsWarning']!;
+  String get resetSettingsConfirm => _s['resetSettingsConfirm']!;
+  String get resetConfirmAction => _s['resetConfirmAction']!;
   String get resetDone => _s['resetDone']!;
   String addedServers(int count) => _fmt(_s['addedServers']!, [count]);
   String get noNewServers => _s['noNewServers']!;

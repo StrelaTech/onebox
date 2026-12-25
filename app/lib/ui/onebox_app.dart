@@ -12,6 +12,7 @@ import '../theme.dart';
 import 'bubbles.dart';
 import 'common.dart';
 import 'connect_screen.dart';
+import 'desktop_sidebar.dart';
 import 'network_ping_screens.dart';
 import 'servers_screen.dart';
 import 'settings_screens.dart';
@@ -128,9 +129,10 @@ class _OneBoxAppState extends State<OneBoxApp> {
               children: [
                 Scaffold(
                   backgroundColor: colors.background,
-                  body: Column(
-                    children: [
-                      SuiSmallTopAppBar(
+                  body: Builder(
+                    builder: (context) {
+                      final isDesktop = !Platform.isAndroid;
+                      final topBar = SuiSmallTopAppBar(
                         title: '',
                         titleWidget: AnimatedSwitcher(
                           duration: Motion.of(
@@ -165,84 +167,121 @@ class _OneBoxAppState extends State<OneBoxApp> {
                                 ),
                           ),
                         ),
-                        navigationIcon: Padding(
-                          padding: const EdgeInsets.only(left: 16),
-                          child: Text(
-                            'OneBox',
-                            style: context.suiTheme.textStyles.headline1
-                                .copyWith(
-                                  color: context.suiColors.onBackground,
+                        navigationIcon: isDesktop
+                            ? null
+                            : Padding(
+                                padding: const EdgeInsets.only(left: 16),
+                                child: Text(
+                                  'OneBox',
+                                  style: context.suiTheme.textStyles.headline1
+                                      .copyWith(
+                                        color: context.suiColors.onBackground,
+                                      ),
                                 ),
-                          ),
-                        ),
+                              ),
                         actions: Padding(
                           padding: const EdgeInsets.only(right: 12),
                           child: StatusPill(status: app.status, s: s),
                         ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 22),
-                          child: _AnimatedTabStack(
-                            index: _tab.index,
-                            children: [
-                              ConnectScreen(app: app),
-                              ServersTab(app: app),
-                              SettingsTab(
-                                app: app,
-                                onOpenAppearance: () =>
-                                    _open(_Overlay.appearance),
-                                onOpenConnection: () =>
-                                    _open(_Overlay.connection),
-                                onOpenAdvanced: () => _open(_Overlay.advanced),
-                                onOpenRouting: () => _open(_Overlay.routing),
-                                onOpenSubscriptions: () =>
-                                    _open(_Overlay.subscriptions),
-                                onOpenDiagnostics: () =>
-                                    _open(_Overlay.diagnostics),
-                                onOpenFaq: () => _open(_Overlay.faq),
-                                onOpenAbout: () => _open(_Overlay.about),
-                              ),
-                            ],
+                      );
+                      final tabStack = _AnimatedTabStack(
+                        index: _tab.index,
+                        children: [
+                          ConnectScreen(app: app),
+                          ServersTab(app: app),
+                          SettingsTab(
+                            app: app,
+                            onOpenAppearance: () => _open(_Overlay.appearance),
+                            onOpenConnection: () => _open(_Overlay.connection),
+                            onOpenAdvanced: () => _open(_Overlay.advanced),
+                            onOpenRouting: () => _open(_Overlay.routing),
+                            onOpenSubscriptions: () =>
+                                _open(_Overlay.subscriptions),
+                            onOpenDiagnostics: () =>
+                                _open(_Overlay.diagnostics),
+                            onOpenFaq: () => _open(_Overlay.faq),
+                            onOpenAbout: () => _open(_Overlay.about),
                           ),
+                        ],
+                      );
+                      final navItems = [
+                        BubbleNavEntry(
+                          icon: SuiIcons.home,
+                          selectedIcon: SuiIcons.home,
+                          label: s.tabMain,
                         ),
-                      ),
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainer,
-                          border: Border(
-                            top: BorderSide(color: colors.dividerLine),
+                        BubbleNavEntry(
+                          icon: SuiIcons.globe,
+                          selectedIcon: SuiIcons.globe,
+                          label: s.tabServer,
+                        ),
+                        BubbleNavEntry(
+                          icon: SuiIcons.settings,
+                          selectedIcon: SuiIcons.settings,
+                          label: s.tabSettings,
+                        ),
+                      ];
+                      void selectTab(int index) =>
+                          setState(() => _tab = MainTab.values[index]);
+                      if (isDesktop) {
+                        return Row(
+                          children: [
+                            DesktopSidebar(
+                              app: app,
+                              items: navItems,
+                              selectedIndex: _tab.index,
+                              onSelected: selectTab,
+                            ),
+                            Expanded(
+                              child: Column(
+                                children: [
+                                  topBar,
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 22,
+                                      ),
+                                      child: tabStack,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return Column(
+                        children: [
+                          topBar,
+                          Expanded(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 22,
+                              ),
+                              child: tabStack,
+                            ),
                           ),
-                        ),
-                        child: SafeArea(
-                          top: false,
-                          child: BubbleNavigationBar(
-                            selectedIndex: _tab.index,
-                            tint: stateTint,
-                            simplified: app.settings.simplifiedBottomBar,
-                            onSelected: (index) =>
-                                setState(() => _tab = MainTab.values[index]),
-                            items: [
-                              BubbleNavEntry(
-                                icon: SuiIcons.home,
-                                selectedIcon: SuiIcons.home,
-                                label: s.tabMain,
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.surfaceContainer,
+                              border: Border(
+                                top: BorderSide(color: colors.dividerLine),
                               ),
-                              BubbleNavEntry(
-                                icon: SuiIcons.globe,
-                                selectedIcon: SuiIcons.globe,
-                                label: s.tabServer,
+                            ),
+                            child: SafeArea(
+                              top: false,
+                              child: BubbleNavigationBar(
+                                selectedIndex: _tab.index,
+                                tint: stateTint,
+                                simplified: app.settings.simplifiedBottomBar,
+                                onSelected: selectTab,
+                                items: navItems,
                               ),
-                              BubbleNavEntry(
-                                icon: SuiIcons.settings,
-                                selectedIcon: SuiIcons.settings,
-                                label: s.tabSettings,
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                 ),
                 if (overlay != null)

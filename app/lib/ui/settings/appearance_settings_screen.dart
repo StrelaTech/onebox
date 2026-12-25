@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sui/sui.dart';
 
@@ -123,16 +125,18 @@ class AppearanceSettingsScreen extends StatelessWidget {
                     onChanged: (v) =>
                         app.updateSettings((st) => st.copyWith(animations: v)),
                   ),
-                  const SettingsDivider(startIndent: 18),
-                  ToggleRow(
-                    icon: const SuiIcon(SuiIcons.home, size: 19),
-                    title: s.simplifiedBottomBar,
-                    subtitle: s.simplifiedBottomBarHint,
-                    checked: app.settings.simplifiedBottomBar,
-                    onChanged: (v) => app.updateSettings(
-                      (st) => st.copyWith(simplifiedBottomBar: v),
+                  if (Platform.isAndroid) ...[
+                    const SettingsDivider(startIndent: 18),
+                    ToggleRow(
+                      icon: const SuiIcon(SuiIcons.home, size: 19),
+                      title: s.simplifiedBottomBar,
+                      subtitle: s.simplifiedBottomBarHint,
+                      checked: app.settings.simplifiedBottomBar,
+                      onChanged: (v) => app.updateSettings(
+                        (st) => st.copyWith(simplifiedBottomBar: v),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
