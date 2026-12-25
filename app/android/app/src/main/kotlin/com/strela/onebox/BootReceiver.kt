@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.VpnService
 import android.util.Log
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -37,10 +38,14 @@ class BootReceiver : BroadcastReceiver() {
         val network = settings.optJSONObject("network")
         val mtu = network?.optInt("mtu", 1500) ?: 1500
         val excluded = network?.optString("excludedRoutes", "") ?: ""
+        val directApps = jsonStringList(network?.optJSONArray("directApps"))
+        val proxyApps = jsonStringList(network?.optJSONArray("proxyApps"))
         val intent = Intent(context, OneBoxVpnService::class.java)
             .setAction(OneBoxVpnService.ACTION_BOOT)
             .putExtra(OneBoxVpnService.EXTRA_MTU, mtu)
             .putExtra(OneBoxVpnService.EXTRA_EXCLUDED_ROUTES, excluded)
+            .putExtra(OneBoxVpnService.EXTRA_DIRECT_APPS, ArrayList(directApps))
+            .putExtra(OneBoxVpnService.EXTRA_PROXY_APPS, ArrayList(proxyApps))
             .putExtra(
                 OneBoxVpnService.EXTRA_TUN_SOCKET,
                 File(context.filesDir, "tun.sock").absolutePath,
@@ -54,6 +59,16 @@ class BootReceiver : BroadcastReceiver() {
         } catch (e: Exception) {
             Log.e(TAG, "failed to start VPN service on boot", e)
         }
+    }
+
+    private fun jsonStringList(array: JSONArray?): List<String> {
+        if (array == null) return emptyList()
+        val out = ArrayList<String>(array.length())
+        for (i in 0 until array.length()) {
+            val value = array.optString(i, "").trim()
+            if (value.isNotEmpty()) out.add(value)
+        }
+        return out
     }
 
     private fun readSettings(context: Context): JSONObject? {

@@ -38,9 +38,9 @@ class AppState extends ChangeNotifier {
   String? _deferredLink;
 
   OneBoxStrings get s => OneBoxStrings.forLanguage(
-        AppLanguage.fromCode(settings.language),
-        systemLang: PlatformDispatcher.instance.locale.languageCode,
-      );
+    AppLanguage.fromCode(settings.language),
+    systemLang: PlatformDispatcher.instance.locale.languageCode,
+  );
 
   Subscription? get selectedSubscription {
     for (final sub in subscriptions) {
@@ -77,7 +77,9 @@ class AppState extends ChangeNotifier {
     });
     unawaited(() async {
       try {
-        final initial = await _linksChannel.invokeMethod<String>('getInitialLink');
+        final initial = await _linksChannel.invokeMethod<String>(
+          'getInitialLink',
+        );
         if (initial != null && initial.trim().isNotEmpty) {
           _handleIncomingLink(initial);
         }
@@ -115,10 +117,21 @@ class AppState extends ChangeNotifier {
           try {
             payload = Uri.decodeComponent(payload);
           } catch (_) {}
-          final normalized = payload.replaceAll('-', '+').replaceAll('_', '/').replaceAll('\n', '').replaceAll('\r', '').replaceAll(' ', '');
-          final padded = normalized.padRight((normalized.length + 3) ~/ 4 * 4, '=');
+          final normalized = payload
+              .replaceAll('-', '+')
+              .replaceAll('_', '/')
+              .replaceAll('\n', '')
+              .replaceAll('\r', '')
+              .replaceAll(' ', '');
+          final padded = normalized.padRight(
+            (normalized.length + 3) ~/ 4 * 4,
+            '=',
+          );
           try {
-            final decoded = utf8.decode(base64.decode(padded), allowMalformed: true);
+            final decoded = utf8.decode(
+              base64.decode(padded),
+              allowMalformed: true,
+            );
             await addText(decoded);
           } catch (_) {}
           break;
@@ -173,7 +186,8 @@ class AppState extends ChangeNotifier {
       for (final sub in List<Subscription>.from(subscriptions)) {
         if (sub.url.trim().isEmpty) continue;
         if (_autoRefreshing.contains(sub.id)) continue;
-        final providerMinutes = (sub.updateIntervalHrs != null && sub.updateIntervalHrs! > 0)
+        final providerMinutes =
+            (sub.updateIntervalHrs != null && sub.updateIntervalHrs! > 0)
             ? sub.updateIntervalHrs! * 60
             : 0;
         final interval = providerMinutes > 0 ? providerMinutes : fallback;
@@ -238,7 +252,10 @@ class AppState extends ChangeNotifier {
     final raw = await client.call('state.get') as Map;
     final j = Map<String, dynamic>.from(raw);
     settings = Settings.fromJson(
-        j['settings'] is Map ? Map<String, dynamic>.from(j['settings'] as Map) : {});
+      j['settings'] is Map
+          ? Map<String, dynamic>.from(j['settings'] as Map)
+          : {},
+    );
     subscriptions = (j['subscriptions'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => Subscription.fromJson(Map<String, dynamic>.from(e)))
@@ -246,12 +263,15 @@ class AppState extends ChangeNotifier {
     selectedSubscriptionId = j['selectedSubscriptionId'] as String?;
     userConfig = (j['userConfig'] as String?) ?? '';
     status = VpnStatus.fromJson(
-        j['status'] is Map ? Map<String, dynamic>.from(j['status'] as Map) : null);
+      j['status'] is Map ? Map<String, dynamic>.from(j['status'] as Map) : null,
+    );
     pings = {};
     if (j['pings'] is Map) {
       for (final e in (j['pings'] as Map).entries) {
         if (e.value is Map) {
-          pings['${e.key}'] = PingState.fromJson(Map<String, dynamic>.from(e.value as Map));
+          pings['${e.key}'] = PingState.fromJson(
+            Map<String, dynamic>.from(e.value as Map),
+          );
         }
       }
     }
@@ -259,15 +279,20 @@ class AppState extends ChangeNotifier {
     if (j['providerPings'] is Map) {
       for (final e in (j['providerPings'] as Map).entries) {
         if (e.value is Map) {
-          providerPings['${e.key}'] =
-              PingState.fromJson(Map<String, dynamic>.from(e.value as Map));
+          providerPings['${e.key}'] = PingState.fromJson(
+            Map<String, dynamic>.from(e.value as Map),
+          );
         }
       }
     }
     traffic = Traffic.fromJson(
-        j['traffic'] is Map ? Map<String, dynamic>.from(j['traffic'] as Map) : null);
+      j['traffic'] is Map
+          ? Map<String, dynamic>.from(j['traffic'] as Map)
+          : null,
+    );
     killSwitchActive = j['killSwitchActive'] == true;
-    if (status.running && connectedSince == null) connectedSince = DateTime.now();
+    if (status.running && connectedSince == null)
+      connectedSince = DateTime.now();
     if (status.stopped) connectedSince = null;
     _syncAutoStart();
     notifyListeners();
@@ -276,9 +301,7 @@ class AppState extends ChangeNotifier {
 
   void _syncAutoStart() {
     // Android's BootReceiver handles boot start; desktop needs an OS entry.
-    unawaited(syncAutoStart(
-      settings.autoConnectOnBoot || settings.killSwitch,
-    ));
+    unawaited(syncAutoStart(settings.autoConnectOnBoot || settings.killSwitch));
   }
 
   void _onEvent(Map<String, dynamic> msg) {
@@ -305,7 +328,9 @@ class AppState extends ChangeNotifier {
           if (id != null && data['state'] is Map) {
             pings = {
               ...pings,
-              id: PingState.fromJson(Map<String, dynamic>.from(data['state'] as Map)),
+              id: PingState.fromJson(
+                Map<String, dynamic>.from(data['state'] as Map),
+              ),
             };
             notifyListeners();
             _pushNotification();
@@ -318,7 +343,9 @@ class AppState extends ChangeNotifier {
           if (id != null && data['state'] is Map) {
             providerPings = {
               ...providerPings,
-              id: PingState.fromJson(Map<String, dynamic>.from(data['state'] as Map)),
+              id: PingState.fromJson(
+                Map<String, dynamic>.from(data['state'] as Map),
+              ),
             };
             notifyListeners();
           }
@@ -415,7 +442,9 @@ class AppState extends ChangeNotifier {
   }
 
   Future<SharedImportResult> importShared(String payload) async {
-    final raw = await client.call('subscriptions.importShared', {'payload': payload});
+    final raw = await client.call('subscriptions.importShared', {
+      'payload': payload,
+    });
     if (raw is Map) {
       return SharedImportResult.fromJson(Map<String, dynamic>.from(raw));
     }
@@ -474,18 +503,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> pingServer(String serverId) async {
-    pings = {
-      ...pings,
-      serverId: PingState(state: 'in_progress'),
-    };
+    pings = {...pings, serverId: PingState(state: 'in_progress')};
     notifyListeners();
     try {
       await client.call('ping.start', {'serverId': serverId});
     } catch (_) {
-      pings = {
-        ...pings,
-        serverId: PingState(state: 'failed'),
-      };
+      pings = {...pings, serverId: PingState(state: 'failed')};
       notifyListeners();
     }
   }
@@ -498,7 +521,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> pingProviders([String? subscriptionId]) async {
     try {
-      await client.call('ping.providers', {'subscriptionId': subscriptionId ?? ''});
+      await client.call('ping.providers', {
+        'subscriptionId': subscriptionId ?? '',
+      });
     } catch (_) {}
   }
 
@@ -508,7 +533,10 @@ class AppState extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<String> serverEditableJson(String subscriptionId, String serverId) async {
+  Future<String> serverEditableJson(
+    String subscriptionId,
+    String serverId,
+  ) async {
     final raw = await client.call('servers.editableJson', {
       'subscriptionId': subscriptionId,
       'serverId': serverId,
@@ -517,7 +545,11 @@ class AppState extends ChangeNotifier {
     return '';
   }
 
-  Future<Server?> updateServerJson(String subscriptionId, String serverId, String text) async {
+  Future<Server?> updateServerJson(
+    String subscriptionId,
+    String serverId,
+    String text,
+  ) async {
     try {
       final raw = await client.call('servers.updateJson', {
         'subscriptionId': subscriptionId,
@@ -556,6 +588,8 @@ class AppState extends ChangeNotifier {
           await client.startAndroidVpn(
             mtu: settings.network.mtu,
             excludedRoutes: settings.network.excludedRoutes,
+            directApps: settings.network.directApps,
+            proxyApps: settings.network.proxyApps,
           );
         }
       }
@@ -591,12 +625,17 @@ class AppState extends ChangeNotifier {
 
   Future<void> setKillSwitch(bool enabled) async {
     if (enabled) {
-      if (Platform.isAndroid && !status.running && !status.starting && !killSwitchActive) {
+      if (Platform.isAndroid &&
+          !status.running &&
+          !status.starting &&
+          !killSwitchActive) {
         final ok = await client.requestVpnPermission();
         if (!ok) return;
         await client.startAndroidVpn(
           mtu: settings.network.mtu,
           excludedRoutes: settings.network.excludedRoutes,
+          directApps: settings.network.directApps,
+          proxyApps: settings.network.proxyApps,
         );
       }
       updateSettings((s) => s.copyWith(killSwitch: true));
@@ -656,7 +695,11 @@ class AppState extends ChangeNotifier {
       title = 'OneBox · ${st.killSwitch}';
       text = st.notificationKillSwitch;
     } else if (status.stopped) {
-      client.updateAndroidNotification('OneBox', st.vpnActiveNotification, active: false);
+      client.updateAndroidNotification(
+        'OneBox',
+        st.vpnActiveNotification,
+        active: false,
+      );
       return;
     } else if (status.starting) {
       title = st.notificationConnectingTitle;
@@ -665,7 +708,8 @@ class AppState extends ChangeNotifier {
       title = st.notificationRunning;
       final sub = selectedSubscription;
       final server = sub?.selectedServer;
-      final serverName = server?.name ?? (sub == null ? st.configMode : sub.title);
+      final serverName =
+          server?.name ?? (sub == null ? st.configMode : sub.title);
       final ping = server == null ? null : pings[server.id];
       final pingText = (ping != null && ping.ok)
           ? st.notificationPing(st.pingMs(ping.millis))

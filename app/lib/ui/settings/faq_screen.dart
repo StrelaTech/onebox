@@ -534,19 +534,44 @@ const Map<String, List<_FaqEntry>> _faq = {
   ],
 };
 
-class FaqScreen extends StatelessWidget {
+class FaqScreen extends StatefulWidget {
   const FaqScreen({super.key, required this.app, required this.onClose});
   final AppState app;
   final VoidCallback onClose;
 
   @override
+  State<FaqScreen> createState() => _FaqScreenState();
+}
+
+class _FaqScreenState extends State<FaqScreen> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final s = app.s;
+    final s = widget.app.s;
     final colors = context.suiColors;
-    final entries = _faq[s.languageCode] ?? _faq['en']!;
+    final allEntries = _faq[s.languageCode] ?? _faq['en']!;
+    final q = _query.trim().toLowerCase();
+    final searching = q.isNotEmpty;
+    final entries = searching
+        ? allEntries
+              .where(
+                (e) =>
+                    e.question.toLowerCase().contains(q) ||
+                    e.answer.toLowerCase().contains(q),
+              )
+              .toList()
+        : allEntries;
     return SettingsScaffold(
       title: s.faq,
-      onClose: onClose,
+      onClose: widget.onClose,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 14),
         child: Column(
@@ -554,14 +579,58 @@ class FaqScreen extends StatelessWidget {
           children: [
             Text(
               s.faqHint,
-              style: context.suiTheme.textStyles.footnote2
-                  .copyWith(color: colors.onSurfaceContainerVariant),
+              style: context.suiTheme.textStyles.footnote2.copyWith(
+                color: colors.onSurfaceContainerVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            SuiTextField(
+              controller: _search,
+              placeholder: s.faqSearch,
+              onChanged: (v) => setState(() => _query = v),
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 12),
+                child: SuiIcon(
+                  SuiIcons.search,
+                  size: 20,
+                  color: colors.onSurfaceContainerVariant,
+                ),
+              ),
+              trailing: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                      icon: SuiIcon(
+                        SuiIcons.close,
+                        size: 20,
+                        color: colors.onSurfaceContainerVariant,
+                      ),
+                    ),
             ),
             const SizedBox(height: 16),
-            for (var i = 0; i < entries.length; i++) ...[
-              _FaqTile(entry: entries[i]),
-              if (i != entries.length - 1) const SizedBox(height: 10),
-            ],
+            if (entries.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Text(
+                  s.faqNoResults,
+                  textAlign: TextAlign.center,
+                  style: context.suiTheme.textStyles.body2.copyWith(
+                    color: colors.onSurfaceContainerVariant,
+                  ),
+                ),
+              )
+            else
+              for (var i = 0; i < entries.length; i++) ...[
+                _FaqTile(
+                  key: ValueKey('$i-${entries[i].question}-$searching'),
+                  entry: entries[i],
+                  initiallyOpen: searching,
+                ),
+                if (i != entries.length - 1) const SizedBox(height: 10),
+              ],
             const SizedBox(height: 24),
           ],
         ),
@@ -571,15 +640,16 @@ class FaqScreen extends StatelessWidget {
 }
 
 class _FaqTile extends StatefulWidget {
-  const _FaqTile({required this.entry});
+  const _FaqTile({super.key, required this.entry, this.initiallyOpen = false});
   final _FaqEntry entry;
+  final bool initiallyOpen;
 
   @override
   State<_FaqTile> createState() => _FaqTileState();
 }
 
 class _FaqTileState extends State<_FaqTile> {
-  bool _open = false;
+  late bool _open = widget.initiallyOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -601,8 +671,9 @@ class _FaqTileState extends State<_FaqTile> {
                   Expanded(
                     child: Text(
                       widget.entry.question,
-                      style: styles.headline2
-                          .copyWith(color: colors.onSurfaceContainer),
+                      style: styles.headline2.copyWith(
+                        color: colors.onSurfaceContainer,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -631,8 +702,9 @@ class _FaqTileState extends State<_FaqTile> {
                 ),
               ),
             ),
-            crossFadeState:
-                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: _open
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             duration: Motion.of(const Duration(milliseconds: 180)),
             sizeCurve: Curves.easeOutCubic,
           ),

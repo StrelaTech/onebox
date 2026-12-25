@@ -74,6 +74,11 @@ type NetworkOptions struct {
 	Mux            MuxOptions      `json:"mux"`
 	IdleTimeoutSec int             `json:"idleTimeoutSec"`
 	ExcludedRoutes string          `json:"excludedRoutes"`
+	DirectDomains  string          `json:"directDomains"`
+	ProxyDomains   string          `json:"proxyDomains"`
+	ProxyIPs       string          `json:"proxyIps"`
+	DirectApps     []string        `json:"directApps"`
+	ProxyApps      []string        `json:"proxyApps"`
 }
 
 const (
@@ -121,6 +126,11 @@ func (n NetworkOptions) Normalize() NetworkOptions {
 	n.Mux.Concurrency = clamp(n.Mux.Concurrency, 1, 1024)
 	n.Mux.XUDPConcurrency = clamp(n.Mux.XUDPConcurrency, 1, 1024)
 	n.ExcludedRoutes = strings.TrimSpace(n.ExcludedRoutes)
+	n.DirectDomains = strings.TrimSpace(n.DirectDomains)
+	n.ProxyDomains = strings.TrimSpace(n.ProxyDomains)
+	n.ProxyIPs = strings.TrimSpace(n.ProxyIPs)
+	n.DirectApps = trimUnique(n.DirectApps)
+	n.ProxyApps = trimUnique(n.ProxyApps)
 	return n
 }
 
@@ -140,12 +150,14 @@ type Settings struct {
 	Theme                 string         `json:"theme"`
 	FontScale             float64        `json:"fontScale"`
 	Animations            bool           `json:"animations"`
+	SimplifiedBottomBar   bool           `json:"simplifiedBottomBar"`
 	BlockAds              bool           `json:"blockAds"`
 	AutoConnect           bool           `json:"autoConnect"`
 	AutoConnectOnBoot     bool           `json:"autoConnectOnBoot"`
 	KillSwitch            bool           `json:"killSwitch"`
 	ConnectionMode        ConnectionMode `json:"connectionMode"`
 	PingMethod            PingMethod     `json:"pingMethod"`
+	PingHTTPMode          string         `json:"pingHttpMode"`
 	PingTimeoutMs         int            `json:"pingTimeoutMs"`
 	PingTestURL           string         `json:"pingTestUrl"`
 	Network               NetworkOptions `json:"network"`
@@ -186,6 +198,7 @@ func DefaultSettings() Settings {
 		BlockAds:         true,
 		ConnectionMode:   ModeTUN,
 		PingMethod:       PingProxyGet,
+		PingHTTPMode:     "default",
 		PingTimeoutMs:    DefaultPingTimeoutMS,
 		PingTestURL:      DefaultPingTestURL,
 		Network:          DefaultNetworkOptions(),
@@ -237,6 +250,11 @@ func (s Settings) Normalize() Settings {
 	}
 	s.ConnectionMode = ParseConnectionMode(string(s.ConnectionMode))
 	s.PingMethod = ParsePingMethod(string(s.PingMethod))
+	switch s.PingHTTPMode {
+	case "default", "double", "keep-alive":
+	default:
+		s.PingHTTPMode = "default"
+	}
 	s.PingTimeoutMs = clamp(s.PingTimeoutMs, 100, 30000)
 	if strings.TrimSpace(s.PingTestURL) == "" {
 		s.PingTestURL = DefaultPingTestURL

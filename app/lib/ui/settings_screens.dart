@@ -5,4 +5,5 @@ export 'settings/diagnostics_settings_screen.dart';
 export 'settings/faq_screen.dart';
 export 'settings/licenses_screen.dart';
 export 'settings/logs_screen.dart';
+export 'settings/routing_settings_screen.dart';
 export 'settings/settings_tab.dart';

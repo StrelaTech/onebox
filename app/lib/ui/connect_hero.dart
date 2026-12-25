@@ -205,7 +205,10 @@ class _BigConnectButtonState extends State<_BigConnectButton>
     } else {
       fill = colors.primary;
     }
-    final contentColor = status.stopped ? colors.onPrimary : Colors.white;
+    final contentColor = _readableForeground(
+      fill,
+      status.stopped ? colors.onPrimary : Colors.white,
+    );
     final label = status.running
         ? s.disconnect
         : status.starting
@@ -307,7 +310,9 @@ class _BigConnectButtonState extends State<_BigConnectButton>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         AnimatedSwitcher(
-                          duration: Motion.of(const Duration(milliseconds: 220)),
+                          duration: Motion.of(
+                            const Duration(milliseconds: 220),
+                          ),
                           transitionBuilder: (child, animation) =>
                               ScaleTransition(
                                 scale: CurvedAnimation(
@@ -354,6 +359,16 @@ class _BigConnectButtonState extends State<_BigConnectButton>
       ),
     );
   }
+}
+
+Color _readableForeground(Color background, Color preferred) {
+  final bg = background.computeLuminance();
+  final fg = preferred.computeLuminance();
+  final hi = bg > fg ? bg : fg;
+  final lo = bg > fg ? fg : bg;
+  final contrast = (hi + 0.05) / (lo + 0.05);
+  if (contrast >= 3.0) return preferred;
+  return bg > 0.5 ? Colors.black : Colors.white;
 }
 
 class _ConnectionStats extends StatefulWidget {

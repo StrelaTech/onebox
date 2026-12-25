@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:sui/sui.dart';
+
 import 'motion.dart';
 
 /// One tab in the floating [BubbleNavigationBar].
@@ -26,12 +27,14 @@ class BubbleNavigationBar extends StatefulWidget {
     required this.selectedIndex,
     required this.onSelected,
     this.tint,
+    this.simplified = false,
   });
 
   final List<BubbleNavEntry> items;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
   final Color? tint;
+  final bool simplified;
 
   @override
   State<BubbleNavigationBar> createState() => _BubbleNavigationBarState();
@@ -74,38 +77,127 @@ class _BubbleNavigationBarState extends State<BubbleNavigationBar>
   @override
   Widget build(BuildContext context) {
     final colors = context.suiColors;
+    if (widget.simplified) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+        child: Container(
+          height: 56,
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: colors.dividerLine.withValues(alpha: 0.85),
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Row(
+            children: [
+              for (var i = 0; i < widget.items.length; i++)
+                Expanded(
+                  child: _SimplifiedNavTab(
+                    entry: widget.items[i],
+                    selected: i == widget.selectedIndex,
+                    onTap: () => widget.onSelected(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
     final tint = widget.tint ?? colors.primary;
     return SizedBox(
       height: 94,
       child: Center(
         child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              for (var i = 0; i < widget.items.length; i++) ...[
-                if (i > 0) const SizedBox(width: 10),
-                AnimatedBuilder(
-                  animation: _float,
-                  builder: (context, child) {
-                    final phase = i * 1.9;
-                    final dy = Motion.enabled
-                        ? math.sin(_float.value * math.pi * 2 + phase) * 4.2
-                        : 0.0;
-                    return Transform.translate(
-                      offset: Offset(0, dy),
-                      child: child,
-                    );
-                  },
-                  child: _BubbleNavButton(
-                    entry: widget.items[i],
-                    selected: i == widget.selectedIndex,
-                    tint: tint,
-                    onTap: () => widget.onSelected(i),
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            for (var i = 0; i < widget.items.length; i++) ...[
+              if (i > 0) const SizedBox(width: 10),
+              AnimatedBuilder(
+                animation: _float,
+                builder: (context, child) {
+                  final phase = i * 1.9;
+                  final dy = Motion.enabled
+                      ? math.sin(_float.value * math.pi * 2 + phase) * 4.2
+                      : 0.0;
+                  return Transform.translate(
+                    offset: Offset(0, dy),
+                    child: child,
+                  );
+                },
+                child: _BubbleNavButton(
+                  entry: widget.items[i],
+                  selected: i == widget.selectedIndex,
+                  tint: tint,
+                  onTap: () => widget.onSelected(i),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SimplifiedNavTab extends StatelessWidget {
+  const _SimplifiedNavTab({
+    required this.entry,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final BubbleNavEntry entry;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.suiColors;
+    final foreground = selected
+        ? colors.onPrimaryContainer
+        : colors.onSurfaceContainerVariant;
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: AnimatedContainer(
+        duration: Motion.of(const Duration(milliseconds: 200)),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected ? colors.primaryContainer : Colors.transparent,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SuiIcon(
+                  selected ? (entry.selectedIcon ?? entry.icon) : entry.icon,
+                  size: 21,
+                  color: foreground,
+                  filled: selected,
+                ),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    entry.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.suiTheme.textStyles.footnote1.copyWith(
+                      color: foreground,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
-            ],
+            ),
           ),
+        ),
       ),
     );
   }

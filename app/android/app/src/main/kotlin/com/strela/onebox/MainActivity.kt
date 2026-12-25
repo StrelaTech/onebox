@@ -71,9 +71,12 @@ class MainActivity : FlutterActivity() {
                     "startVpn" -> {
                         val mtu = call.argument<Int>("mtu") ?: 1500
                         val excluded = call.argument<String>("excludedRoutes") ?: ""
-                        startVpnService(mtu, excluded)
+                        val directApps = call.argument<List<String>>("directApps") ?: emptyList()
+                        val proxyApps = call.argument<List<String>>("proxyApps") ?: emptyList()
+                        startVpnService(mtu, excluded, directApps, proxyApps)
                         result.success(null)
                     }
+                    "listApps" -> listApps(result)
                     "stopVpn" -> {
                         stopService(Intent(this, OneBoxVpnService::class.java))
                         result.success(null)
@@ -139,12 +142,48 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun startVpnService(mtu: Int, excludedRoutes: String) {
+    private fun listApps(result: MethodChannel.Result) {
+        try {
+            val pm = packageManager
+            val intent = Intent(Intent.ACTION_MAIN, null).addCategory(Intent.CATEGORY_LAUNCHER)
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, 0)
+            }
+            val apps = resolved
+                .mapNotNull { info ->
+                    val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
+                    if (pkg == packageName) return@mapNotNull null
+                    val label = try {
+                        info.loadLabel(pm).toString()
+                    } catch (_: Exception) {
+                        pkg
+                    }
+                    mapOf("packageName" to pkg, "label" to label)
+                }
+                .distinctBy { it["packageName"] }
+                .sortedBy { (it["label"] ?: "").lowercase() }
+            result.success(apps)
+        } catch (e: Exception) {
+            result.error("LIST_APPS", e.message, null)
+        }
+    }
+
+    private fun startVpnService(
+        mtu: Int,
+        excludedRoutes: String,
+        directApps: List<String>,
+        proxyApps: List<String>,
+    ) {
         val socket = File(filesDir, "tun.sock").absolutePath
         val intent = Intent(this, OneBoxVpnService::class.java)
             .setAction(OneBoxVpnService.ACTION_START)
             .putExtra(OneBoxVpnService.EXTRA_MTU, mtu)
             .putExtra(OneBoxVpnService.EXTRA_EXCLUDED_ROUTES, excludedRoutes)
+            .putExtra(OneBoxVpnService.EXTRA_DIRECT_APPS, ArrayList(directApps))
+            .putExtra(OneBoxVpnService.EXTRA_PROXY_APPS, ArrayList(proxyApps))
             .putExtra(OneBoxVpnService.EXTRA_TUN_SOCKET, socket)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)

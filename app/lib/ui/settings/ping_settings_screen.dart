@@ -5,7 +5,11 @@ import '../../app_state.dart';
 import '../common.dart';
 
 class PingSettingsScreen extends StatefulWidget {
-  const PingSettingsScreen({super.key, required this.app, required this.onClose});
+  const PingSettingsScreen({
+    super.key,
+    required this.app,
+    required this.onClose,
+  });
   final AppState app;
   final VoidCallback onClose;
 
@@ -49,6 +53,11 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
       ('tcp', s.pingMethodTcp),
       ('icmp', s.pingMethodIcmp),
     ];
+    final httpModeOptions = [
+      ('default', s.pingHttpDefault),
+      ('double', s.pingHttpDouble),
+      ('keep-alive', s.pingHttpKeepAlive),
+    ];
     final presets = [
       (_presets[0].$1, s.pingUrlPresetGoogle),
       (_presets[1].$1, s.pingUrlPresetCloudflare),
@@ -64,10 +73,10 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
     final selectedPresetLabel = _editingCustom
         ? s.pingUrlOther
         : presets
-                .where((p) => p.$1 == st.pingTestUrl)
-                .map((p) => p.$2)
-                .firstOrNull ??
-            st.pingTestUrl;
+                  .where((p) => p.$1 == st.pingTestUrl)
+                  .map((p) => p.$2)
+                  .firstOrNull ??
+              st.pingTestUrl;
 
     return SettingsScaffold(
       title: s.pingScreenTitle,
@@ -81,7 +90,8 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
             child: AppDropdownRow(
               icon: const SuiIcon(SuiIcons.send, size: 19),
               title: s.pingMethod,
-              selectedLabel: methodOptions
+              selectedLabel:
+                  methodOptions
                       .where((o) => o.$1 == st.pingMethod)
                       .map((o) => o.$2)
                       .firstOrNull ??
@@ -90,7 +100,32 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                 for (final o in methodOptions)
                   (
                     o.$2,
-                    () => app.updateSettings((x) => x.copyWith(pingMethod: o.$1)),
+                    () =>
+                        app.updateSettings((x) => x.copyWith(pingMethod: o.$1)),
+                  ),
+              ],
+            ),
+          ),
+          SettingsSection(
+            title: s.pingHttpMode,
+            icon: const SuiIcon(SuiIcons.activity, size: 14),
+            child: AppDropdownRow(
+              icon: const SuiIcon(SuiIcons.activity, size: 19),
+              title: s.pingHttpMode,
+              subtitle: s.pingHttpModeHint,
+              selectedLabel:
+                  httpModeOptions
+                      .where((o) => o.$1 == st.pingHttpMode)
+                      .map((o) => o.$2)
+                      .firstOrNull ??
+                  s.pingHttpDefault,
+              options: [
+                for (final o in httpModeOptions)
+                  (
+                    o.$2,
+                    () => app.updateSettings(
+                      (x) => x.copyWith(pingHttpMode: o.$1),
+                    ),
                   ),
               ],
             ),
@@ -107,7 +142,9 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                 for (final ms in timeoutOptions)
                   (
                     timeoutLabel(ms),
-                    () => app.updateSettings((x) => x.copyWith(pingTimeoutMs: ms)),
+                    () => app.updateSettings(
+                      (x) => x.copyWith(pingTimeoutMs: ms),
+                    ),
                   ),
               ],
             ),
@@ -132,7 +169,9 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                             _editingCustom = false;
                             _customUrl.text = p.$1;
                           });
-                          app.updateSettings((x) => x.copyWith(pingTestUrl: p.$1));
+                          app.updateSettings(
+                            (x) => x.copyWith(pingTestUrl: p.$1),
+                          );
                         },
                       ),
                     (
@@ -143,7 +182,10 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                 ),
                 if (_editingCustom)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
                     child: Row(
                       children: [
                         SuiIconTile(
@@ -159,8 +201,9 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                           child: SuiTextField(
                             controller: _customUrl,
                             placeholder: s.pingUrlLabel,
-                            onChanged: (v) =>
-                                app.updateSettings((x) => x.copyWith(pingTestUrl: v)),
+                            onChanged: (v) => app.updateSettings(
+                              (x) => x.copyWith(pingTestUrl: v),
+                            ),
                           ),
                         ),
                       ],
@@ -170,8 +213,9 @@ class _PingSettingsScreenState extends State<PingSettingsScreen> {
                   padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
                   child: Text(
                     s.pingUrlHint,
-                    style: context.suiTheme.textStyles.footnote2
-                        .copyWith(color: colors.onSurfaceContainerVariant),
+                    style: context.suiTheme.textStyles.footnote2.copyWith(
+                      color: colors.onSurfaceContainerVariant,
+                    ),
                   ),
                 ),
               ],

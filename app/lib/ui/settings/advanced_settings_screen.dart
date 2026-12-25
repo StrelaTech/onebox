@@ -53,14 +53,7 @@ class AdvancedSettingsScreen extends StatelessWidget {
                     final v = int.tryParse(raw);
                     if (v != null) {
                       app.updateSettings((st) => st.copyWith(
-                          network: NetworkOptions(
-                        mtu: st.network.mtu,
-                        ipType: st.network.ipType,
-                        fragment: st.network.fragment,
-                        mux: st.network.mux,
-                        idleTimeoutSec: v,
-                        excludedRoutes: st.network.excludedRoutes,
-                      )));
+                          network: st.network.copyWith(idleTimeoutSec: v)));
                     }
                   },
                 ),
@@ -74,18 +67,13 @@ class AdvancedSettingsScreen extends StatelessWidget {
                     final v = int.tryParse(raw);
                     if (v != null) {
                       app.updateSettings((st) => st.copyWith(
-                          network: NetworkOptions(
-                        mtu: st.network.mtu,
-                        ipType: st.network.ipType,
-                        fragment: st.network.fragment,
-                        mux: MuxOptions(
-                          enabled: st.network.mux.enabled,
-                          concurrency: v,
-                          xudpConcurrency: st.network.mux.xudpConcurrency,
-                        ),
-                        idleTimeoutSec: st.network.idleTimeoutSec,
-                        excludedRoutes: st.network.excludedRoutes,
-                      )));
+                          network: st.network.copyWith(
+                            mux: MuxOptions(
+                              enabled: st.network.mux.enabled,
+                              concurrency: v,
+                              xudpConcurrency: st.network.mux.xudpConcurrency,
+                            ),
+                          )));
                     }
                   },
                 ),
@@ -99,18 +87,13 @@ class AdvancedSettingsScreen extends StatelessWidget {
                     final v = int.tryParse(raw);
                     if (v != null) {
                       app.updateSettings((st) => st.copyWith(
-                          network: NetworkOptions(
-                        mtu: st.network.mtu,
-                        ipType: st.network.ipType,
-                        fragment: st.network.fragment,
-                        mux: MuxOptions(
-                          enabled: st.network.mux.enabled,
-                          concurrency: st.network.mux.concurrency,
-                          xudpConcurrency: v,
-                        ),
-                        idleTimeoutSec: st.network.idleTimeoutSec,
-                        excludedRoutes: st.network.excludedRoutes,
-                      )));
+                          network: st.network.copyWith(
+                            mux: MuxOptions(
+                              enabled: st.network.mux.enabled,
+                              concurrency: st.network.mux.concurrency,
+                              xudpConcurrency: v,
+                            ),
+                          )));
                     }
                   },
                 ),
@@ -150,14 +133,7 @@ class AdvancedSettingsScreen extends StatelessWidget {
               multiline: true,
               onChanged: (v) {
                 app.updateSettings((st) => st.copyWith(
-                    network: NetworkOptions(
-                  mtu: st.network.mtu,
-                  ipType: st.network.ipType,
-                  fragment: st.network.fragment,
-                  mux: st.network.mux,
-                  idleTimeoutSec: st.network.idleTimeoutSec,
-                  excludedRoutes: v,
-                )));
+                    network: st.network.copyWith(excludedRoutes: v)));
               },
             ),
           ),

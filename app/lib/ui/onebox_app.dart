@@ -27,6 +27,7 @@ enum _Overlay {
   appearance,
   connection,
   advanced,
+  routing,
   network,
   subscriptions,
   diagnostics,
@@ -92,10 +93,14 @@ class _OneBoxAppState extends State<OneBoxApp> {
       // Desktop: share_plus cannot attach files on Linux and is unreliable on
       // older Windows versions, so save the log through a file dialog.
       final ok = await saveTextFile(name, content.isEmpty ? '\n' : content);
-      if (mounted) showToast(context, ok ? app.s.logsSaved : app.s.logsSaveFailed);
+      if (mounted)
+        showToast(context, ok ? app.s.logsSaved : app.s.logsSaveFailed);
     } catch (_) {
       if (mounted) {
-        showToast(context, Platform.isAndroid ? app.s.errorNetwork : app.s.logsSaveFailed);
+        showToast(
+          context,
+          Platform.isAndroid ? app.s.errorNetwork : app.s.logsSaveFailed,
+        );
       }
     }
   }
@@ -106,9 +111,10 @@ class _OneBoxAppState extends State<OneBoxApp> {
       animation: app,
       builder: (context, _) {
         final s = app.s;
+        final colors = context.suiColors;
         final overlay = _overlays.isEmpty ? null : _overlays.last;
         final stateTint = app.status.stopped
-            ? context.suiColors.primary
+            ? colors.primary
             : statusColor(app.status.state);
         return AppShellScope(
           openSubscriptions: _openServers,
@@ -121,92 +127,99 @@ class _OneBoxAppState extends State<OneBoxApp> {
               fit: StackFit.expand,
               children: [
                 Scaffold(
-                  backgroundColor: context.suiColors.background,
-                  body: Stack(
+                  backgroundColor: colors.background,
+                  body: Column(
                     children: [
-                      Column(
-                        children: [
-                        SuiSmallTopAppBar(
-                          title: '',
-                          titleWidget: AnimatedSwitcher(
-                            duration: Motion.of(const Duration(milliseconds: 240)),
-                            transitionBuilder: (child, animation) {
-                              final curved = CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeOutCubic,
-                              );
-                              return FadeTransition(
-                                opacity: curved,
-                                child: SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, 0.35),
-                                    end: Offset.zero,
-                                  ).animate(curved),
-                                  child: child,
-                                ),
-                              );
+                      SuiSmallTopAppBar(
+                        title: '',
+                        titleWidget: AnimatedSwitcher(
+                          duration: Motion.of(
+                            const Duration(milliseconds: 240),
+                          ),
+                          transitionBuilder: (child, animation) {
+                            final curved = CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            );
+                            return FadeTransition(
+                              opacity: curved,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.35),
+                                  end: Offset.zero,
+                                ).animate(curved),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: Text(
+                            switch (_tab) {
+                              MainTab.main => s.tabMain,
+                              MainTab.servers => s.tabServer,
+                              MainTab.settings => s.tabSettings,
                             },
-                            child: Text(
-                              switch (_tab) {
-                                MainTab.main => s.tabMain,
-                                MainTab.servers => s.tabServer,
-                                MainTab.settings => s.tabSettings,
-                              },
-                              key: ValueKey(_tab),
-                              style: context.suiTheme.textStyles.headline2
-                                  .copyWith(
-                                    color: context.suiColors.onBackground,
-                                  ),
-                            ),
-                          ),
-                          navigationIcon: Padding(
-                            padding: const EdgeInsets.only(left: 16),
-                            child: Text(
-                              'OneBox',
-                              style: context.suiTheme.textStyles.headline1
-                                  .copyWith(
-                                    color: context.suiColors.onBackground,
-                                  ),
-                            ),
-                          ),
-                          actions: Padding(
-                            padding: const EdgeInsets.only(right: 12),
-                            child: StatusPill(status: app.status, s: s),
-                          ),
-                        ),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 22),
-                            child: _AnimatedTabStack(
-                              index: _tab.index,
-                              children: [
-                                ConnectScreen(app: app),
-                                ServersTab(app: app),
-                                SettingsTab(
-                                  app: app,
-                                  onOpenAppearance: () => _open(_Overlay.appearance),
-                                  onOpenConnection: () => _open(_Overlay.connection),
-                                  onOpenAdvanced: () => _open(_Overlay.advanced),
-                                  onOpenSubscriptions: () => _open(_Overlay.subscriptions),
-                                  onOpenDiagnostics: () => _open(_Overlay.diagnostics),
-                                  onOpenFaq: () => _open(_Overlay.faq),
-                                  onOpenAbout: () => _open(_Overlay.about),
+                            key: ValueKey(_tab),
+                            style: context.suiTheme.textStyles.headline2
+                                .copyWith(
+                                  color: context.suiColors.onBackground,
                                 ),
-                              ],
-                            ),
                           ),
                         ),
-                        ],
+                        navigationIcon: Padding(
+                          padding: const EdgeInsets.only(left: 16),
+                          child: Text(
+                            'OneBox',
+                            style: context.suiTheme.textStyles.headline1
+                                .copyWith(
+                                  color: context.suiColors.onBackground,
+                                ),
+                          ),
+                        ),
+                        actions: Padding(
+                          padding: const EdgeInsets.only(right: 12),
+                          child: StatusPill(status: app.status, s: s),
+                        ),
                       ),
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 22),
+                          child: _AnimatedTabStack(
+                            index: _tab.index,
+                            children: [
+                              ConnectScreen(app: app),
+                              ServersTab(app: app),
+                              SettingsTab(
+                                app: app,
+                                onOpenAppearance: () =>
+                                    _open(_Overlay.appearance),
+                                onOpenConnection: () =>
+                                    _open(_Overlay.connection),
+                                onOpenAdvanced: () => _open(_Overlay.advanced),
+                                onOpenRouting: () => _open(_Overlay.routing),
+                                onOpenSubscriptions: () =>
+                                    _open(_Overlay.subscriptions),
+                                onOpenDiagnostics: () =>
+                                    _open(_Overlay.diagnostics),
+                                onOpenFaq: () => _open(_Overlay.faq),
+                                onOpenAbout: () => _open(_Overlay.about),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainer,
+                          border: Border(
+                            top: BorderSide(color: colors.dividerLine),
+                          ),
+                        ),
                         child: SafeArea(
                           top: false,
                           child: BubbleNavigationBar(
                             selectedIndex: _tab.index,
                             tint: stateTint,
+                            simplified: app.settings.simplifiedBottomBar,
                             onSelected: (index) =>
                                 setState(() => _tab = MainTab.values[index]),
                             items: [
@@ -318,8 +331,10 @@ class _OverlayScreen extends StatelessWidget {
         onClose: onClose,
         onOpenPing: () => onOpen(_Overlay.ping),
         onOpenNetwork: () => onOpen(_Overlay.network),
+        onOpenRouting: () => onOpen(_Overlay.routing),
       ),
       _Overlay.advanced => AdvancedSettingsScreen(app: app, onClose: onClose),
+      _Overlay.routing => RoutingSettingsScreen(app: app, onClose: onClose),
       _Overlay.network => NetworkSettingsScreen(app: app, onClose: onClose),
       _Overlay.subscriptions => SubscriptionSettingsScreen(
         app: app,

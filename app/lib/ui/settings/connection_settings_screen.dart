@@ -11,12 +11,14 @@ class ConnectionSettingsScreen extends StatelessWidget {
     required this.onClose,
     required this.onOpenPing,
     required this.onOpenNetwork,
+    required this.onOpenRouting,
   });
 
   final AppState app;
   final VoidCallback onClose;
   final VoidCallback onOpenPing;
   final VoidCallback onOpenNetwork;
+  final VoidCallback onOpenRouting;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +46,8 @@ class ConnectionSettingsScreen extends StatelessWidget {
                     icon: const SuiIcon(SuiIcons.zap, size: 19),
                     title: s.connectionMode,
                     subtitle: s.connectionModeHint,
-                    selectedLabel: modeOptions
+                    selectedLabel:
+                        modeOptions
                             .where((o) => o.$1 == st.connectionMode)
                             .map((o) => o.$2)
                             .firstOrNull ??
@@ -53,7 +56,9 @@ class ConnectionSettingsScreen extends StatelessWidget {
                       for (final o in modeOptions)
                         (
                           o.$2,
-                          () => app.updateSettings((x) => x.copyWith(connectionMode: o.$1)),
+                          () => app.updateSettings(
+                            (x) => x.copyWith(connectionMode: o.$1),
+                          ),
                         ),
                     ],
                   ),
@@ -63,7 +68,8 @@ class ConnectionSettingsScreen extends StatelessWidget {
                     title: s.blockAds,
                     subtitle: s.blockAdsHint,
                     checked: st.blockAds,
-                    onChanged: (v) => app.updateSettings((x) => x.copyWith(blockAds: v)),
+                    onChanged: (v) =>
+                        app.updateSettings((x) => x.copyWith(blockAds: v)),
                   ),
                   const SettingsDivider(),
                   ToggleRow(
@@ -71,7 +77,8 @@ class ConnectionSettingsScreen extends StatelessWidget {
                     title: s.autoConnect,
                     subtitle: s.autoConnectHint,
                     checked: st.autoConnect,
-                    onChanged: (v) => app.updateSettings((x) => x.copyWith(autoConnect: v)),
+                    onChanged: (v) =>
+                        app.updateSettings((x) => x.copyWith(autoConnect: v)),
                   ),
                   const SettingsDivider(),
                   ToggleRow(
@@ -79,7 +86,9 @@ class ConnectionSettingsScreen extends StatelessWidget {
                     title: s.autoConnectOnBoot,
                     subtitle: s.autoConnectOnBootHint,
                     checked: st.autoConnectOnBoot,
-                    onChanged: (v) => app.updateSettings((x) => x.copyWith(autoConnectOnBoot: v)),
+                    onChanged: (v) => app.updateSettings(
+                      (x) => x.copyWith(autoConnectOnBoot: v),
+                    ),
                   ),
                   const SettingsDivider(),
                   ToggleRow(
@@ -88,6 +97,13 @@ class ConnectionSettingsScreen extends StatelessWidget {
                     subtitle: s.killSwitchHint,
                     checked: st.killSwitch,
                     onChanged: (v) => app.setKillSwitch(v),
+                  ),
+                  const SettingsDivider(),
+                  ActionRow(
+                    icon: const SuiIcon(SuiIcons.globe, size: 19),
+                    title: s.routing,
+                    subtitle: s.routingHint,
+                    onTap: onOpenRouting,
                   ),
                   const SettingsDivider(),
                   ActionRow(

@@ -55,6 +55,11 @@ class NetworkOptions {
     MuxOptions? mux,
     this.idleTimeoutSec = 300,
     this.excludedRoutes = '',
+    this.directDomains = '',
+    this.proxyDomains = '',
+    this.proxyIps = '',
+    this.directApps = const [],
+    this.proxyApps = const [],
   })  : fragment = fragment ?? FragmentOptions(),
         mux = mux ?? MuxOptions();
 
@@ -64,6 +69,11 @@ class NetworkOptions {
   final MuxOptions mux;
   final int idleTimeoutSec;
   final String excludedRoutes;
+  final String directDomains;
+  final String proxyDomains;
+  final String proxyIps;
+  final List<String> directApps;
+  final List<String> proxyApps;
 
   factory NetworkOptions.fromJson(Map<String, dynamic>? j) {
     j ??= const {};
@@ -76,6 +86,11 @@ class NetworkOptions {
           j['mux'] is Map ? Map<String, dynamic>.from(j['mux'] as Map) : null),
       idleTimeoutSec: asInt(j['idleTimeoutSec'], 300),
       excludedRoutes: asString(j['excludedRoutes']),
+      directDomains: asString(j['directDomains']),
+      proxyDomains: asString(j['proxyDomains']),
+      proxyIps: asString(j['proxyIps']),
+      directApps: _stringList(j['directApps']),
+      proxyApps: _stringList(j['proxyApps']),
     );
   }
 
@@ -86,7 +101,39 @@ class NetworkOptions {
         'mux': mux.toJson(),
         'idleTimeoutSec': idleTimeoutSec,
         'excludedRoutes': excludedRoutes,
+        'directDomains': directDomains,
+        'proxyDomains': proxyDomains,
+        'proxyIps': proxyIps,
+        'directApps': directApps,
+        'proxyApps': proxyApps,
       };
+
+  NetworkOptions copyWith({
+    int? mtu,
+    String? ipType,
+    FragmentOptions? fragment,
+    MuxOptions? mux,
+    int? idleTimeoutSec,
+    String? excludedRoutes,
+    String? directDomains,
+    String? proxyDomains,
+    String? proxyIps,
+    List<String>? directApps,
+    List<String>? proxyApps,
+  }) =>
+      NetworkOptions(
+        mtu: mtu ?? this.mtu,
+        ipType: ipType ?? this.ipType,
+        fragment: fragment ?? this.fragment,
+        mux: mux ?? this.mux,
+        idleTimeoutSec: idleTimeoutSec ?? this.idleTimeoutSec,
+        excludedRoutes: excludedRoutes ?? this.excludedRoutes,
+        directDomains: directDomains ?? this.directDomains,
+        proxyDomains: proxyDomains ?? this.proxyDomains,
+        proxyIps: proxyIps ?? this.proxyIps,
+        directApps: directApps ?? this.directApps,
+        proxyApps: proxyApps ?? this.proxyApps,
+      );
 }
 
 List<String> _stringList(dynamic v) {
@@ -100,12 +147,14 @@ class Settings {
     this.theme = 'system',
     this.fontScale = 1.0,
     this.animations = true,
+    this.simplifiedBottomBar = false,
     this.blockAds = true,
     this.autoConnect = false,
     this.autoConnectOnBoot = false,
     this.killSwitch = false,
     this.connectionMode = 'tun',
     this.pingMethod = 'get',
+    this.pingHttpMode = 'default',
     this.pingTimeoutMs = 5000,
     this.pingTestUrl = 'https://www.gstatic.com/generate_204',
     NetworkOptions? network,
@@ -127,12 +176,14 @@ class Settings {
   final String theme;
   final double fontScale;
   final bool animations;
+  final bool simplifiedBottomBar;
   final bool blockAds;
   final bool autoConnect;
   final bool autoConnectOnBoot;
   final bool killSwitch;
   final String connectionMode;
   final String pingMethod;
+  final String pingHttpMode;
   final int pingTimeoutMs;
   final String pingTestUrl;
   final NetworkOptions network;
@@ -156,12 +207,14 @@ class Settings {
         theme: asString(j['theme'], 'system'),
         fontScale: asDouble(j['fontScale'], 1.0),
         animations: asBool(j['animations'], true),
+        simplifiedBottomBar: asBool(j['simplifiedBottomBar']),
         blockAds: asBool(j['blockAds'], true),
         autoConnect: asBool(j['autoConnect']),
         autoConnectOnBoot: asBool(j['autoConnectOnBoot']),
         killSwitch: asBool(j['killSwitch']),
         connectionMode: asString(j['connectionMode'], 'tun'),
         pingMethod: asString(j['pingMethod'], 'get'),
+        pingHttpMode: asString(j['pingHttpMode'], 'default'),
         pingTimeoutMs: asInt(j['pingTimeoutMs'], 5000),
         pingTestUrl: asString(j['pingTestUrl'], 'https://www.gstatic.com/generate_204'),
         network: NetworkOptions.fromJson(
@@ -185,12 +238,14 @@ class Settings {
         'theme': theme,
         'fontScale': fontScale,
         'animations': animations,
+        'simplifiedBottomBar': simplifiedBottomBar,
         'blockAds': blockAds,
         'autoConnect': autoConnect,
         'autoConnectOnBoot': autoConnectOnBoot,
         'killSwitch': killSwitch,
         'connectionMode': connectionMode,
         'pingMethod': pingMethod,
+        'pingHttpMode': pingHttpMode,
         'pingTimeoutMs': pingTimeoutMs,
         'pingTestUrl': pingTestUrl,
         'network': network.toJson(),
@@ -213,12 +268,14 @@ class Settings {
     String? theme,
     double? fontScale,
     bool? animations,
+    bool? simplifiedBottomBar,
     bool? blockAds,
     bool? autoConnect,
     bool? autoConnectOnBoot,
     bool? killSwitch,
     String? connectionMode,
     String? pingMethod,
+    String? pingHttpMode,
     int? pingTimeoutMs,
     String? pingTestUrl,
     NetworkOptions? network,
@@ -239,12 +296,14 @@ class Settings {
         theme: theme ?? this.theme,
         fontScale: fontScale ?? this.fontScale,
         animations: animations ?? this.animations,
+        simplifiedBottomBar: simplifiedBottomBar ?? this.simplifiedBottomBar,
         blockAds: blockAds ?? this.blockAds,
         autoConnect: autoConnect ?? this.autoConnect,
         autoConnectOnBoot: autoConnectOnBoot ?? this.autoConnectOnBoot,
         killSwitch: killSwitch ?? this.killSwitch,
         connectionMode: connectionMode ?? this.connectionMode,
         pingMethod: pingMethod ?? this.pingMethod,
+        pingHttpMode: pingHttpMode ?? this.pingHttpMode,
         pingTimeoutMs: pingTimeoutMs ?? this.pingTimeoutMs,
         pingTestUrl: pingTestUrl ?? this.pingTestUrl,
         network: network ?? this.network,

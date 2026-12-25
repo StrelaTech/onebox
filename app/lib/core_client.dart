@@ -8,6 +8,17 @@ import 'package:ffi/ffi.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+class AndroidAppInfo {
+  const AndroidAppInfo({required this.packageName, required this.label});
+  final String packageName;
+  final String label;
+
+  factory AndroidAppInfo.fromMap(Map<Object?, Object?> m) => AndroidAppInfo(
+    packageName: '${m['packageName'] ?? ''}',
+    label: '${m['label'] ?? m['packageName'] ?? ''}',
+  );
+}
+
 class CoreRpcError implements Exception {
   CoreRpcError(this.message);
   final String message;
@@ -18,14 +29,24 @@ class CoreRpcError implements Exception {
 // ── C ABI bindings ──────────────────────────────────────────────────────────
 
 typedef _StartNative = Int32 Function(
-    Pointer<Utf8> dataDir, Pointer<Utf8> tunSocket, Pointer<Utf8> xrayBin);
+  Pointer<Utf8> dataDir,
+  Pointer<Utf8> tunSocket,
+  Pointer<Utf8> xrayBin,
+);
 typedef _StartDart = int Function(
-    Pointer<Utf8> dataDir, Pointer<Utf8> tunSocket, Pointer<Utf8> xrayBin);
+  Pointer<Utf8> dataDir,
+  Pointer<Utf8> tunSocket,
+  Pointer<Utf8> xrayBin,
+);
 
 typedef _CallNative = Pointer<Utf8> Function(
-    Pointer<Utf8> method, Pointer<Utf8> params);
+  Pointer<Utf8> method,
+  Pointer<Utf8> params,
+);
 typedef _CallDart = Pointer<Utf8> Function(
-    Pointer<Utf8> method, Pointer<Utf8> params);
+  Pointer<Utf8> method,
+  Pointer<Utf8> params,
+);
 
 typedef _StopNative = Void Function();
 typedef _StopDart = void Function();
@@ -41,7 +62,6 @@ typedef _LastErrorDart = Pointer<Utf8> Function();
 
 typedef _FreeNative = Void Function(Pointer<Void> ptr);
 typedef _FreeDart = void Function(Pointer<Void> ptr);
-
 
 /// Runs one RPC call in a short-lived isolate so the UI isolate never blocks.
 String _callNativeInIsolate(String libPath, String method, String? paramsJson) {
@@ -120,10 +140,15 @@ class CoreClient {
     _libPath = corePath;
     _start = lib.lookupFunction<_StartNative, _StartDart>('onebox_start');
     _stop = lib.lookupFunction<_StopNative, _StopDart>('onebox_stop');
-    _setEventCallback =
-        lib.lookupFunction<_SetEventCbNative, _SetEventCbDart>('onebox_set_event_callback');
-    _pollEvent = lib.lookupFunction<_PollEventNative, _PollEventDart>('onebox_poll_event');
-    _lastError = lib.lookupFunction<_LastErrorNative, _LastErrorDart>('onebox_last_error');
+    _setEventCallback = lib.lookupFunction<_SetEventCbNative, _SetEventCbDart>(
+      'onebox_set_event_callback',
+    );
+    _pollEvent = lib.lookupFunction<_PollEventNative, _PollEventDart>(
+      'onebox_poll_event',
+    );
+    _lastError = lib.lookupFunction<_LastErrorNative, _LastErrorDart>(
+      'onebox_last_error',
+    );
     _free = lib.lookupFunction<_FreeNative, _FreeDart>('onebox_free');
 
     _eventCallable = NativeCallable<Void Function()>.listener(_onCoreSignal);
@@ -145,7 +170,9 @@ class CoreClient {
       _setEventCallback(0);
       _eventCallable?.close();
       _eventCallable = null;
-      throw CoreRpcError('core start failed: ${err.isEmpty ? 'unknown error' : err}');
+      throw CoreRpcError(
+        'core start failed: ${err.isEmpty ? 'unknown error' : err}',
+      );
     }
     _started = true;
   }
@@ -168,10 +195,7 @@ class CoreClient {
           if (msg is Map) {
             final map = Map<String, dynamic>.from(msg);
             if (!_events.isClosed) {
-              _events.add({
-                'event': map['event'],
-                'data': map['data'],
-              });
+              _events.add({'event': map['event'], 'data': map['data']});
             }
           }
         } catch (_) {}
@@ -195,8 +219,8 @@ class CoreClient {
     final name = Platform.isWindows
         ? 'onebox_core.dll'
         : Platform.isMacOS
-            ? 'libonebox_core.dylib'
-            : 'libonebox_core.so';
+        ? 'libonebox_core.dylib'
+        : 'libonebox_core.so';
     final exeDir = File(Platform.resolvedExecutable).parent.path;
     final candidates = <String>[
       if (Platform.environment['ONEBOX_CORE_LIBRARY'] != null)
@@ -239,11 +263,15 @@ class CoreClient {
     }
     final libPath = _libPath!;
     final paramsJson = params == null ? null : jsonEncode(params);
-    final raw = await Isolate.run(
-      () => _callNativeInIsolate(libPath, method, paramsJson),
-    ).timeout(const Duration(seconds: 120), onTimeout: () {
-      throw CoreRpcError('$method timed out');
-    });
+    final raw =
+        await Isolate.run(
+          () => _callNativeInIsolate(libPath, method, paramsJson),
+        ).timeout(
+          const Duration(seconds: 120),
+          onTimeout: () {
+            throw CoreRpcError('$method timed out');
+          },
+        );
     Map<String, dynamic> map;
     try {
       final decoded = jsonDecode(raw);
@@ -284,12 +312,30 @@ class CoreClient {
     }
   }
 
-  Future<void> startAndroidVpn({int? mtu, String? excludedRoutes}) async {
+  Future<void> startAndroidVpn({
+    int? mtu,
+    String? excludedRoutes,
+    List<String>? directApps,
+    List<String>? proxyApps,
+  }) async {
     if (!Platform.isAndroid) return;
     await _vpnChannel.invokeMethod('startVpn', {
       'mtu': mtu ?? 1500,
       'excludedRoutes': excludedRoutes ?? '',
+      'directApps': directApps ?? const <String>[],
+      'proxyApps': proxyApps ?? const <String>[],
     });
+  }
+
+  Future<List<AndroidAppInfo>> listAndroidApps() async {
+    if (!Platform.isAndroid) return const [];
+    final raw = await _vpnChannel.invokeMethod<List<dynamic>>('listApps');
+    if (raw == null) return const [];
+    return raw
+        .whereType<Map>()
+        .map((e) => AndroidAppInfo.fromMap(e))
+        .where((e) => e.packageName.isNotEmpty)
+        .toList();
   }
 
   Future<void> stopAndroidVpn() async {
@@ -297,7 +343,11 @@ class CoreClient {
     await _vpnChannel.invokeMethod('stopVpn');
   }
 
-  Future<void> updateAndroidNotification(String title, String text, {bool active = true}) async {
+  Future<void> updateAndroidNotification(
+    String title,
+    String text, {
+    bool active = true,
+  }) async {
     if (!Platform.isAndroid) return;
     try {
       await _vpnChannel.invokeMethod('updateNotification', {

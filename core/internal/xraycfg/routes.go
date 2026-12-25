@@ -70,3 +70,42 @@ func normalizeRoute(token string) (string, bool) {
 	}
 	return address + "/" + strconv.Itoa(prefix), true
 }
+
+// splitRouteTokens splits user-entered domain/IP lists on common separators.
+func splitRouteTokens(raw string) []string {
+	fields := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ';' || r == '\n' || r == '\r' || r == '\t' || r == ' '
+	})
+	out := make([]string, 0, len(fields))
+	for _, token := range fields {
+		token = strings.TrimSpace(token)
+		if token != "" {
+			out = append(out, token)
+		}
+	}
+	return out
+}
+
+// NormalizeDomainRules converts a user list of domains into xray domain rule
+// entries. IP/CIDR tokens are returned separately so callers can put them into
+// the ip field.
+func NormalizeDomainRules(raw string) (domains []string, ips []string) {
+	for _, token := range splitRouteTokens(raw) {
+		lower := strings.ToLower(token)
+		if strings.HasPrefix(lower, "domain:") || strings.HasPrefix(lower, "full:") ||
+			strings.HasPrefix(lower, "regexp:") || strings.HasPrefix(lower, "geosite:") ||
+			strings.HasPrefix(lower, "ext:") {
+			domains = append(domains, token)
+			continue
+		}
+		if norm, ok := normalizeRoute(strings.TrimSuffix(token, "/")); ok {
+			ips = append(ips, norm)
+			continue
+		}
+		host := strings.TrimSuffix(strings.TrimPrefix(token, "."), ".")
+		if host != "" {
+			domains = append(domains, "domain:"+host)
+		}
+	}
+	return domains, ips
+}

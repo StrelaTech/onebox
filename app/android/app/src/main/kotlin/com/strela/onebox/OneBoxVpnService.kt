@@ -31,14 +31,18 @@ class OneBoxVpnService : VpnService() {
             ACTION_START -> {
                 val mtu = intent.getIntExtra(EXTRA_MTU, 1500)
                 val excluded = intent.getStringExtra(EXTRA_EXCLUDED_ROUTES).orEmpty()
+                val directApps = intent.getStringArrayListExtra(EXTRA_DIRECT_APPS) ?: arrayListOf()
+                val proxyApps = intent.getStringArrayListExtra(EXTRA_PROXY_APPS) ?: arrayListOf()
                 val socketPath = intent.getStringExtra(EXTRA_TUN_SOCKET)
                     ?: File(filesDir, "tun.sock").absolutePath
                 startForegroundCompat(buildNotification(notificationTitle, notificationText))
-                startTunnel(mtu, excluded, socketPath)
+                startTunnel(mtu, excluded, socketPath, directApps, proxyApps)
             }
             ACTION_BOOT -> {
                 val mtu = intent.getIntExtra(EXTRA_MTU, 1500)
                 val excluded = intent.getStringExtra(EXTRA_EXCLUDED_ROUTES).orEmpty()
+                val directApps = intent.getStringArrayListExtra(EXTRA_DIRECT_APPS) ?: arrayListOf()
+                val proxyApps = intent.getStringArrayListExtra(EXTRA_PROXY_APPS) ?: arrayListOf()
                 val socketPath = intent.getStringExtra(EXTRA_TUN_SOCKET)
                     ?: File(filesDir, "tun.sock").absolutePath
                 startForegroundCompat(buildNotification(notificationTitle, notificationText))
@@ -50,7 +54,7 @@ class OneBoxVpnService : VpnService() {
                         stopSelf()
                     }
                 }.start()
-                startTunnel(mtu, excluded, socketPath)
+                startTunnel(mtu, excluded, socketPath, directApps, proxyApps)
             }
             ACTION_STOP -> {
                 stopSelf()
@@ -59,7 +63,13 @@ class OneBoxVpnService : VpnService() {
         return START_NOT_STICKY
     }
 
-    private fun startTunnel(mtu: Int, excludedRoutesRaw: String, socketPath: String) {
+    private fun startTunnel(
+        mtu: Int,
+        excludedRoutesRaw: String,
+        socketPath: String,
+        directApps: List<String>,
+        proxyApps: List<String>,
+    ) {
         val builder = Builder()
             .setSession("OneBox")
             .addAddress("172.19.0.1", 32)
@@ -68,11 +78,31 @@ class OneBoxVpnService : VpnService() {
             .addDnsServer("8.8.8.8")
             .addDnsServer("1.1.1.1")
             .setMtu(mtu.coerceIn(576, 65535))
-        try {
-            // Own app (and the Go core it spawns) must bypass the tunnel.
-            builder.addDisallowedApplication(packageName)
-        } catch (e: Exception) {
-            Log.w(TAG, "addDisallowedApplication failed", e)
+        if (proxyApps.isNotEmpty()) {
+            // Allowlist mode: only selected apps go through the tunnel.
+            for (pkg in proxyApps) {
+                if (pkg.isEmpty() || pkg == packageName) continue
+                try {
+                    builder.addAllowedApplication(pkg)
+                } catch (e: Exception) {
+                    Log.w(TAG, "addAllowedApplication failed: $pkg", e)
+                }
+            }
+        } else {
+            try {
+                // Own app (and the Go core it spawns) must bypass the tunnel.
+                builder.addDisallowedApplication(packageName)
+            } catch (e: Exception) {
+                Log.w(TAG, "addDisallowedApplication failed", e)
+            }
+            for (pkg in directApps) {
+                if (pkg.isEmpty() || pkg == packageName) continue
+                try {
+                    builder.addDisallowedApplication(pkg)
+                } catch (e: Exception) {
+                    Log.w(TAG, "addDisallowedApplication failed: $pkg", e)
+                }
+            }
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             for (route in excludedRoutesRaw.split(Regex("[\\s,;]+"))) {
@@ -250,6 +280,8 @@ class OneBoxVpnService : VpnService() {
         const val ACTION_STOP = "com.strela.onebox.vpn.STOP"
         const val EXTRA_MTU = "mtu"
         const val EXTRA_EXCLUDED_ROUTES = "excludedRoutes"
+        const val EXTRA_DIRECT_APPS = "directApps"
+        const val EXTRA_PROXY_APPS = "proxyApps"
         const val EXTRA_TUN_SOCKET = "tunSocket"
         private const val CHANNEL_ID = "onebox_vpn"
         private const val NOTIFICATION_ID = 1

@@ -5,7 +5,11 @@ import '../../app_state.dart';
 import '../common.dart';
 
 class AppearanceSettingsScreen extends StatelessWidget {
-  const AppearanceSettingsScreen({super.key, required this.app, required this.onClose});
+  const AppearanceSettingsScreen({
+    super.key,
+    required this.app,
+    required this.onClose,
+  });
   final AppState app;
   final VoidCallback onClose;
 
@@ -52,7 +56,8 @@ class AppearanceSettingsScreen extends StatelessWidget {
                     icon: const SuiIcon(SuiIcons.sun, size: 19),
                     title: s.themeTitle,
                     subtitle: s.settingsHint,
-                    selectedLabel: themeOptions
+                    selectedLabel:
+                        themeOptions
                             .where((o) => o.$1 == theme)
                             .map((o) => o.$2)
                             .firstOrNull ??
@@ -61,7 +66,9 @@ class AppearanceSettingsScreen extends StatelessWidget {
                       for (final o in themeOptions)
                         (
                           o.$2,
-                          () => app.updateSettings((st) => st.copyWith(theme: o.$1)),
+                          () => app.updateSettings(
+                            (st) => st.copyWith(theme: o.$1),
+                          ),
                         ),
                     ],
                   ),
@@ -70,7 +77,8 @@ class AppearanceSettingsScreen extends StatelessWidget {
                     icon: const SuiIcon(SuiIcons.resize, size: 19),
                     title: s.textSize,
                     subtitle: s.textSizeHint,
-                    selectedLabel: textSizes
+                    selectedLabel:
+                        textSizes
                             .where((o) => (o.$1 - fonts).abs() < 0.01)
                             .map((o) => o.$2)
                             .firstOrNull ??
@@ -79,7 +87,9 @@ class AppearanceSettingsScreen extends StatelessWidget {
                       for (final o in textSizes)
                         (
                           o.$2,
-                          () => app.updateSettings((st) => st.copyWith(fontScale: o.$1)),
+                          () => app.updateSettings(
+                            (st) => st.copyWith(fontScale: o.$1),
+                          ),
                         ),
                     ],
                   ),
@@ -88,7 +98,8 @@ class AppearanceSettingsScreen extends StatelessWidget {
                     icon: const SuiIcon(SuiIcons.chat, size: 19),
                     title: s.language,
                     subtitle: s.languageHint,
-                    selectedLabel: languageOptions
+                    selectedLabel:
+                        languageOptions
                             .where((o) => o.$1 == lang)
                             .map((o) => o.$2)
                             .firstOrNull ??
@@ -97,7 +108,9 @@ class AppearanceSettingsScreen extends StatelessWidget {
                       for (final o in languageOptions)
                         (
                           o.$2,
-                          () => app.updateSettings((st) => st.copyWith(language: o.$1)),
+                          () => app.updateSettings(
+                            (st) => st.copyWith(language: o.$1),
+                          ),
                         ),
                     ],
                   ),
@@ -107,8 +120,17 @@ class AppearanceSettingsScreen extends StatelessWidget {
                     title: s.animations,
                     subtitle: s.animationsHint,
                     checked: app.settings.animations,
+                    onChanged: (v) =>
+                        app.updateSettings((st) => st.copyWith(animations: v)),
+                  ),
+                  const SettingsDivider(startIndent: 18),
+                  ToggleRow(
+                    icon: const SuiIcon(SuiIcons.home, size: 19),
+                    title: s.simplifiedBottomBar,
+                    subtitle: s.simplifiedBottomBarHint,
+                    checked: app.settings.simplifiedBottomBar,
                     onChanged: (v) => app.updateSettings(
-                      (st) => st.copyWith(animations: v),
+                      (st) => st.copyWith(simplifiedBottomBar: v),
                     ),
                   ),
                 ],

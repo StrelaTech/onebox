@@ -270,11 +270,17 @@ func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model
 	if err != nil {
 		return 0, err
 	}
+	httpMode := strings.ToLower(strings.TrimSpace(st.PingHTTPMode))
+	attempts := 1
+	if httpMode == "double" {
+		attempts = 2
+	}
+	keepAlive := httpMode == "keep-alive"
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	transport := &http.Transport{
 		ForceAttemptHTTP2: true,
-		DisableKeepAlives: true,
+		DisableKeepAlives: !keepAlive,
 		DialContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
 			if cd, ok := dialer.(proxy.ContextDialer); ok {
 				return cd.DialContext(ctx, network, addr)
@@ -282,6 +288,7 @@ func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model
 			return dialer.Dial(network, addr)
 		},
 	}
+	defer transport.CloseIdleConnections()
 	client := &http.Client{
 		Transport: transport,
 		Timeout:   timeout,
@@ -289,17 +296,26 @@ func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model
 			return http.ErrUseLastResponse
 		},
 	}
-	req, err := http.NewRequestWithContext(ctx, httpMethod, probe, nil)
-	if err != nil {
-		return 0, err
+	best := int64(-1)
+	for i := 0; i < attempts; i++ {
+		req, err := http.NewRequestWithContext(ctx, httpMethod, probe, nil)
+		if err != nil {
+			return 0, err
+		}
+		start := time.Now()
+		resp, err := client.Do(req)
+		elapsed := time.Since(start).Milliseconds()
+		if err != nil {
+			return 0, err
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		if best < 0 || elapsed < best {
+			best = elapsed
+		}
 	}
-	start := time.Now()
-	resp, err := client.Do(req)
-	elapsed := time.Since(start).Milliseconds()
-	if err != nil {
-		return 0, err
+	if best < 0 {
+		best = 0
 	}
-	_, _ = io.Copy(io.Discard, resp.Body)
-	resp.Body.Close()
-	return elapsed, nil
+	return best, nil
 }

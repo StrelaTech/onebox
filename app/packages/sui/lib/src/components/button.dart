@@ -16,9 +16,9 @@ class SuiButton extends StatelessWidget {
     this.leading,
     this.trailing,
   }) : assert(
-         label != null || child != null,
-         'SuiButton needs either a label or a child.',
-       );
+          label != null || child != null,
+          'SuiButton needs either a label or a child.',
+        );
 
   final VoidCallback? onPressed;
   final SuiButtonVariant variant;
@@ -39,28 +39,25 @@ class SuiButton extends StatelessWidget {
 
     var (background, foreground) = switch (variant) {
       SuiButtonVariant.primary when enabled => (
-        colors.primary,
-        colors.onPrimary,
-      ),
+          colors.primary,
+          colors.onPrimary,
+        ),
       SuiButtonVariant.primary => (
-        colors.disabledPrimaryButton,
-        colors.disabledOnPrimaryButton,
-      ),
+          colors.disabledPrimaryButton,
+          colors.disabledOnPrimaryButton,
+        ),
       SuiButtonVariant.secondary when enabled => (
-        colors.surfaceContainer,
-        colors.onSurfaceContainer,
-      ),
+          colors.surfaceContainer,
+          colors.onSurfaceContainer,
+        ),
       SuiButtonVariant.secondary => (
-        colors.surfaceContainer,
-        colors.disabledOnPrimaryButton,
-      ),
+          colors.surfaceContainer,
+          colors.disabledOnPrimaryButton,
+        ),
     };
-    if (!enabled && background.computeLuminance() < 0.15) {
-      foreground = Colors.white;
-    }
+    foreground = _readableForeground(background, foreground);
 
-    final content =
-        child ??
+    final content = child ??
         Text(
           label!,
           style: theme.textStyles.button,
@@ -104,6 +101,16 @@ class SuiButton extends StatelessWidget {
       ),
     );
   }
+}
+
+Color _readableForeground(Color background, Color preferred) {
+  final bg = background.computeLuminance();
+  final fg = preferred.computeLuminance();
+  final hi = bg > fg ? bg : fg;
+  final lo = bg > fg ? fg : bg;
+  final contrast = (hi + 0.05) / (lo + 0.05);
+  if (contrast >= 3.0) return preferred;
+  return bg > 0.5 ? Colors.black : Colors.white;
 }
 
 /// Round 40dp icon button.

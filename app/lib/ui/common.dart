@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:sui/sui.dart';
+
 import 'motion.dart';
 
 void showToast(BuildContext context, String text) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
   messenger.hideCurrentSnackBar();
-  messenger.showSnackBar(SnackBar(
-    content: Text(text),
-    behavior: SnackBarBehavior.floating,
-    duration: const Duration(seconds: 2),
-  ));
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(text),
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 2),
+    ),
+  );
 }
 
 class SettingsScaffold extends StatelessWidget {
@@ -57,7 +60,9 @@ class SettingsScaffold extends StatelessWidget {
           Expanded(
             child: scroll
                 ? SingleChildScrollView(
-                    padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                    ),
                     child: body,
                   )
                 : body,
@@ -91,7 +96,10 @@ class SettingsSection extends StatelessWidget {
         const SizedBox(height: 10),
         SuiCard(
           padding: EdgeInsets.zero,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [child]),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [child],
+          ),
         ),
         const SizedBox(height: 24),
       ],
@@ -117,7 +125,7 @@ class ToggleRow extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle = '',
     required this.checked,
     required this.onChanged,
     this.enabled = true,
@@ -138,33 +146,49 @@ class ToggleRow extends StatelessWidget {
       child: Opacity(
         opacity: enabled ? 1 : 0.6,
         child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        child: Row(
-          children: [
-            SuiIconTile(
-              icon: icon,
-              tint: checked ? colors.primary : colors.onSurfaceContainerVariant,
-              background: checked ? colors.primaryContainer : colors.surfaceContainerHigh,
-              size: 38,
-              iconSize: 19,
-              corner: 12,
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(left: 14, right: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: context.suiTheme.textStyles.headline2.copyWith(color: colors.onSurfaceContainer)),
-                    const SizedBox(height: 3),
-                    Text(subtitle, style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.onSurfaceContainerVariant)),
-                  ],
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          child: Row(
+            children: [
+              SuiIconTile(
+                icon: icon,
+                tint: checked
+                    ? colors.primary
+                    : colors.onSurfaceContainerVariant,
+                background: checked
+                    ? colors.primaryContainer
+                    : colors.surfaceContainerHigh,
+                size: 38,
+                iconSize: 19,
+                corner: 12,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 14, right: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: context.suiTheme.textStyles.headline2.copyWith(
+                          color: colors.onSurfaceContainer,
+                        ),
+                      ),
+                      if (subtitle.isNotEmpty) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          style: context.suiTheme.textStyles.footnote2.copyWith(
+                            color: colors.onSurfaceContainerVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SuiSwitch(value: checked, onChanged: enabled ? onChanged : null),
-          ],
-        ),
+              SuiSwitch(value: checked, onChanged: enabled ? onChanged : null),
+            ],
+          ),
         ),
       ),
     );
@@ -216,9 +240,19 @@ class ActionRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: context.suiTheme.textStyles.headline2.copyWith(color: colors.onSurfaceContainer)),
+                    Text(
+                      title,
+                      style: context.suiTheme.textStyles.headline2.copyWith(
+                        color: colors.onSurfaceContainer,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(subtitle, style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.onSurfaceContainerVariant)),
+                    Text(
+                      subtitle,
+                      style: context.suiTheme.textStyles.footnote2.copyWith(
+                        color: colors.onSurfaceContainerVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -226,7 +260,11 @@ class ActionRow extends StatelessWidget {
             if (trailing != null)
               trailing!
             else if (showArrow)
-              SuiIcon(SuiIcons.arrowRight, size: 18, color: colors.onSurfaceContainerVariant),
+              SuiIcon(
+                SuiIcons.arrowRight,
+                size: 18,
+                color: colors.onSurfaceContainerVariant,
+              ),
           ],
         ),
       ),
@@ -235,7 +273,12 @@ class ActionRow extends StatelessWidget {
 }
 
 class InfoRow extends StatelessWidget {
-  const InfoRow({super.key, required this.icon, required this.title, required this.value});
+  const InfoRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.value,
+  });
   final Widget icon;
   final String title;
   final String value;
@@ -258,7 +301,12 @@ class InfoRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.only(left: 14, right: 14),
-              child: Text(title, style: context.suiTheme.textStyles.headline2.copyWith(color: colors.onSurfaceContainer)),
+              child: Text(
+                title,
+                style: context.suiTheme.textStyles.headline2.copyWith(
+                  color: colors.onSurfaceContainer,
+                ),
+              ),
             ),
           ),
           Flexible(
@@ -267,9 +315,9 @@ class InfoRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: context.suiTheme.textStyles.footnote2.copyWith(
-                    color: colors.onSurfaceContainerVariant,
-                    fontFamily: 'monospace',
-                  ),
+                color: colors.onSurfaceContainerVariant,
+                fontFamily: 'monospace',
+              ),
             ),
           ),
         ],
@@ -305,14 +353,17 @@ class TextFieldRow extends StatefulWidget {
 }
 
 class _TextFieldRowState extends State<TextFieldRow> {
-  late final TextEditingController _controller = TextEditingController(text: widget.value);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.value,
+  );
 
   @override
   void didUpdateWidget(covariant TextFieldRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value != widget.value && _controller.text != widget.value) {
       // Do not steal the cursor on every keystroke; only sync external resets.
-      if (!_controller.text.startsWith(widget.value) && widget.value.length < _controller.text.length) {
+      if (!_controller.text.startsWith(widget.value) &&
+          widget.value.length < _controller.text.length) {
         _controller.text = widget.value;
       }
     }
@@ -348,9 +399,19 @@ class _TextFieldRowState extends State<TextFieldRow> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.title, style: context.suiTheme.textStyles.headline2.copyWith(color: colors.onSurfaceContainer)),
+                      Text(
+                        widget.title,
+                        style: context.suiTheme.textStyles.headline2.copyWith(
+                          color: colors.onSurfaceContainer,
+                        ),
+                      ),
                       const SizedBox(height: 3),
-                      Text(widget.subtitle, style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.onSurfaceContainerVariant)),
+                      Text(
+                        widget.subtitle,
+                        style: context.suiTheme.textStyles.footnote2.copyWith(
+                          color: colors.onSurfaceContainerVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -363,7 +424,9 @@ class _TextFieldRowState extends State<TextFieldRow> {
             placeholder: widget.placeholder ?? widget.title,
             maxLines: widget.multiline ? 6 : 1,
             keyboardType: widget.number ? TextInputType.number : null,
-            inputFormatters: widget.number ? [FilteringTextInputFormatter.digitsOnly] : null,
+            inputFormatters: widget.number
+                ? [FilteringTextInputFormatter.digitsOnly]
+                : null,
             onChanged: (v) {
               if (widget.number && !RegExp(r'^\d*$').hasMatch(v)) return;
               widget.onChanged(v);
@@ -393,7 +456,10 @@ class NoticeBar extends StatelessWidget {
                   color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     SuiIcon(SuiIcons.check, size: 14, color: colors.primary),
@@ -401,7 +467,9 @@ class NoticeBar extends StatelessWidget {
                     Expanded(
                       child: Text(
                         notice!,
-                        style: context.suiTheme.textStyles.footnote2.copyWith(color: colors.primary),
+                        style: context.suiTheme.textStyles.footnote2.copyWith(
+                          color: colors.primary,
+                        ),
                       ),
                     ),
                   ],

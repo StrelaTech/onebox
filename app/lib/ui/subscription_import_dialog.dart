@@ -11,7 +11,7 @@ import 'import_messages.dart';
 Future<void> showSubscriptionImportDialog(BuildContext context, AppState app) {
   return showDialog<void>(
     context: context,
-    barrierDismissible: false,
+    barrierDismissible: true,
     builder: (_) => SubscriptionImportDialog(app: app),
   );
 }
@@ -21,7 +21,8 @@ class SubscriptionImportDialog extends StatefulWidget {
   final AppState app;
 
   @override
-  State<SubscriptionImportDialog> createState() => _SubscriptionImportDialogState();
+  State<SubscriptionImportDialog> createState() =>
+      _SubscriptionImportDialogState();
 }
 
 class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
@@ -74,7 +75,8 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
       });
       return;
     }
-    final looksRecognized = text.toLowerCase().startsWith('http') ||
+    final looksRecognized =
+        text.toLowerCase().startsWith('http') ||
         text.contains('://') ||
         text.trimLeft().startsWith('{') ||
         text.trimLeft().startsWith('[') ||
@@ -119,6 +121,7 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
     final colors = context.suiColors;
     return SuiDialog(
       title: s.subscriptionDialogTitle,
+      onClose: () => Navigator.of(context).pop(),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -131,12 +134,20 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
               enabled: !_loading,
               leading: Padding(
                 padding: const EdgeInsets.only(left: 12),
-                child: SuiIcon(SuiIcons.link, size: 20, color: colors.onSurfaceContainerVariant),
+                child: SuiIcon(
+                  SuiIcons.link,
+                  size: 20,
+                  color: colors.onSurfaceContainerVariant,
+                ),
               ),
               trailing: IconButton(
                 onPressed: _loading ? null : _paste,
                 tooltip: s.pasteFromClipboard,
-                icon: SuiIcon(SuiIcons.file, size: 20, color: colors.onSurfaceContainerVariant),
+                icon: SuiIcon(
+                  SuiIcons.file,
+                  size: 20,
+                  color: colors.onSurfaceContainerVariant,
+                ),
               ),
               onChanged: (_) {
                 if (_message != null) setState(() => _message = null);
@@ -177,8 +188,9 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
               const SizedBox(height: 12),
               Text(
                 _message!,
-                style: context.suiTheme.textStyles.footnote2
-                    .copyWith(color: _messageError ? colors.error : colors.primary),
+                style: context.suiTheme.textStyles.footnote2.copyWith(
+                  color: _messageError ? colors.error : colors.primary,
+                ),
               ),
             ],
             if (_loading) ...[
@@ -187,14 +199,20 @@ class _SubscriptionImportDialogState extends State<SubscriptionImportDialog> {
               const SizedBox(height: 8),
               Text(
                 s.importingSubscription,
-                style: context.suiTheme.textStyles.footnote2
-                    .copyWith(color: colors.onSurfaceContainerVariant),
+                style: context.suiTheme.textStyles.footnote2.copyWith(
+                  color: colors.onSurfaceContainerVariant,
+                ),
               ),
             ],
             const SizedBox(height: 18),
             SuiButton(
-              onPressed: (_loading || _controller.text.trim().isEmpty) ? null : () => _submit(_controller.text),
-              child: Text(s.importAction, style: context.suiTheme.textStyles.button),
+              onPressed: (_loading || _controller.text.trim().isEmpty)
+                  ? null
+                  : () => _submit(_controller.text),
+              child: Text(
+                s.importAction,
+                style: context.suiTheme.textStyles.button,
+              ),
             ),
           ],
         ),
@@ -228,7 +246,13 @@ class _DialogAction extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              SuiIcon(icon, size: 18, color: enabled ? colors.primary : colors.onSurfaceContainerVariant),
+              SuiIcon(
+                icon,
+                size: 18,
+                color: enabled
+                    ? colors.primary
+                    : colors.onSurfaceContainerVariant,
+              ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -236,7 +260,9 @@ class _DialogAction extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: context.suiTheme.textStyles.footnote1.copyWith(
-                    color: enabled ? colors.primary : colors.onSurfaceContainerVariant,
+                    color: enabled
+                        ? colors.primary
+                        : colors.onSurfaceContainerVariant,
                   ),
                 ),
               ),

@@ -17,10 +17,12 @@ class SubscriptionSettingsScreen extends StatefulWidget {
   final VoidCallback onClose;
 
   @override
-  State<SubscriptionSettingsScreen> createState() => _SubscriptionSettingsScreenState();
+  State<SubscriptionSettingsScreen> createState() =>
+      _SubscriptionSettingsScreenState();
 }
 
-class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen> {
+class _SubscriptionSettingsScreenState
+    extends State<SubscriptionSettingsScreen> {
   late final TextEditingController _agent = TextEditingController(
     text: widget.app.settings.subscriptionUserAgent,
   );
@@ -71,8 +73,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                       child: Text(
                         s.done,
                         textAlign: TextAlign.center,
-                        style: context.suiTheme.textStyles.footnote2
-                            .copyWith(color: colors.onSurfaceContainerVariant),
+                        style: context.suiTheme.textStyles.footnote2.copyWith(
+                          color: colors.onSurfaceContainerVariant,
+                        ),
                       ),
                     )
                   else
@@ -92,7 +95,10 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                                     }
                                   }),
                                   child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                      vertical: 9,
+                                    ),
                                     child: Row(
                                       children: [
                                         SuiCheckbox(
@@ -109,8 +115,14 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                                         Expanded(
                                           child: Text(
                                             o.$2,
-                                            style: context.suiTheme.textStyles.footnote1
-                                                .copyWith(color: colors.onSurfaceContainer),
+                                            style: context
+                                                .suiTheme
+                                                .textStyles
+                                                .footnote1
+                                                .copyWith(
+                                                  color:
+                                                      colors.onSurfaceContainer,
+                                                ),
                                           ),
                                         ),
                                       ],
@@ -128,7 +140,10 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                       onApply(chosen.toList());
                       Navigator.of(dialogContext).pop();
                     },
-                    child: Text(s.done, style: context.suiTheme.textStyles.button),
+                    child: Text(
+                      s.done,
+                      style: context.suiTheme.textStyles.button,
+                    ),
                   ),
                 ],
               ),
@@ -177,7 +192,8 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
       ('', s.allProviders),
       for (final sub in app.subscriptions) (sub.id, sub.title),
     ];
-    final selectedProviderLabel = providerOptions
+    final selectedProviderLabel =
+        providerOptions
             .where((o) => o.$1 == st.onlySubscriptionId)
             .map((o) => o.$2)
             .firstOrNull ??
@@ -211,7 +227,8 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                     icon: const SuiIcon(SuiIcons.filter, size: 19),
                     title: s.serverSort,
                     subtitle: s.serverSortHint,
-                    selectedLabel: sortOptions
+                    selectedLabel:
+                        sortOptions
                             .where((o) => o.$1 == st.serverSort)
                             .map((o) => o.$2)
                             .firstOrNull ??
@@ -220,7 +237,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                       for (final o in sortOptions)
                         (
                           o.$2,
-                          () => app.updateSettings((x) => x.copyWith(serverSort: o.$1)),
+                          () => app.updateSettings(
+                            (x) => x.copyWith(serverSort: o.$1),
+                          ),
                         ),
                     ],
                   ),
@@ -232,7 +251,8 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                     icon: const SuiIcon(SuiIcons.clock, size: 19),
                     title: s.updateInterval,
                     subtitle: s.updateIntervalHint,
-                    selectedLabel: intervalOptions
+                    selectedLabel:
+                        intervalOptions
                             .where((o) => o.$1 == st.updateInterval)
                             .map((o) => o.$2)
                             .firstOrNull ??
@@ -241,7 +261,9 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                       for (final o in intervalOptions)
                         (
                           o.$2,
-                          () => app.updateSettings((x) => x.copyWith(updateInterval: o.$1)),
+                          () => app.updateSettings(
+                            (x) => x.copyWith(updateInterval: o.$1),
+                          ),
                         ),
                     ],
                   ),
@@ -293,7 +315,8 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                           onTap: () => _pickExclusions(
                             title: s.excludedProviders,
                             options: [
-                              for (final sub in app.subscriptions) (sub.id, sub.title),
+                              for (final sub in app.subscriptions)
+                                (sub.id, sub.title),
                             ],
                             selected: st.excludedSubscriptions.toSet(),
                             onApply: (ids) => app.updateSettings(
@@ -355,14 +378,25 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                                   children: [
                                     Text(
                                       s.userAgent,
-                                      style: context.suiTheme.textStyles.headline2
-                                          .copyWith(color: colors.onSurfaceContainer),
+                                      style: context
+                                          .suiTheme
+                                          .textStyles
+                                          .headline2
+                                          .copyWith(
+                                            color: colors.onSurfaceContainer,
+                                          ),
                                     ),
                                     const SizedBox(height: 3),
                                     Text(
                                       s.userAgentHint,
-                                      style: context.suiTheme.textStyles.footnote2
-                                          .copyWith(color: colors.onSurfaceContainerVariant),
+                                      style: context
+                                          .suiTheme
+                                          .textStyles
+                                          .footnote2
+                                          .copyWith(
+                                            color: colors
+                                                .onSurfaceContainerVariant,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -375,14 +409,17 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                           controller: _agent,
                           placeholder: defaultAgent,
                           onChanged: (v) {
-                            app.updateSettings((x) => x.copyWith(subscriptionUserAgent: v));
+                            app.updateSettings(
+                              (x) => x.copyWith(subscriptionUserAgent: v),
+                            );
                           },
                         ),
                         const SizedBox(height: 8),
                         Text(
                           defaultAgent,
-                          style: context.suiTheme.textStyles.footnote2
-                              .copyWith(color: colors.onSurfaceContainerVariant),
+                          style: context.suiTheme.textStyles.footnote2.copyWith(
+                            color: colors.onSurfaceContainerVariant,
+                          ),
                         ),
                       ],
                     ),
@@ -399,19 +436,23 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                         subtitle: s.pretendHappHint,
                         checked: st.happMode,
                         onChanged: (v) => app.updateSettings(
-                          (x) => x.copyWith(happMode: v, sendHwid: v ? true : x.sendHwid),
+                          (x) => x.copyWith(
+                            happMode: v,
+                            sendHwid: v ? true : x.sendHwid,
+                          ),
                         ),
                       ),
                       const SettingsDivider(),
                       ToggleRow(
                         icon: const SuiIcon(SuiIcons.key, size: 19),
                         title: s.sendHwid,
-                        subtitle: st.happMode ? s.sendHwidForced : s.sendHwidHint,
+                        subtitle: st.happMode
+                            ? s.sendHwidForced
+                            : s.sendHwidHint,
                         checked: st.happMode || st.sendHwid,
                         enabled: !st.happMode,
-                        onChanged: (v) => app.updateSettings(
-                          (x) => x.copyWith(sendHwid: v),
-                        ),
+                        onChanged: (v) =>
+                            app.updateSettings((x) => x.copyWith(sendHwid: v)),
                       ),
                     ],
                   ),
@@ -420,15 +461,26 @@ class _SubscriptionSettingsScreenState extends State<SubscriptionSettingsScreen>
                   title: s.metadataSection,
                   icon: const SuiIcon(SuiIcons.database, size: 15),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                        child: Text(
+                          s.metadataHint,
+                          style: context.suiTheme.textStyles.footnote2.copyWith(
+                            color: colors.onSurfaceContainerVariant,
+                          ),
+                        ),
+                      ),
+                      const SettingsDivider(startIndent: 18),
                       for (var i = 0; i < metadataOptions.length; i++) ...[
                         if (i > 0) const SettingsDivider(),
                         ToggleRow(
                           icon: SuiIcon(metadataOptions[i].$3, size: 19),
                           title: metadataOptions[i].$2,
-                          subtitle: s.metadataHint,
                           checked: !st.ignoresMetadata(metadataOptions[i].$1),
-                          onChanged: (v) => _toggleIgnoredMetadata(metadataOptions[i].$1, v),
+                          onChanged: (v) =>
+                              _toggleIgnoredMetadata(metadataOptions[i].$1, v),
                         ),
                       ],
                     ],

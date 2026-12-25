@@ -117,15 +117,38 @@ func Build(server model.Server, blockAds bool, network model.NetworkOptions) str
 	return string(b)
 }
 
+func anySlice(list []string) []any {
+	out := make([]any, len(list))
+	for i, v := range list {
+		out[i] = v
+	}
+	return out
+}
+
 func routing(blockAds bool, network model.NetworkOptions) map[string]any {
 	rules := []any{}
-	if excluded := NormalizeExcludedRoutes(network.ExcludedRoutes); len(excluded) > 0 {
-		ips := make([]any, len(excluded))
-		for i, r := range excluded {
-			ips[i] = r
-		}
+	proxyDomains, proxyDomainIPs := NormalizeDomainRules(network.ProxyDomains)
+	proxyIPs := append(proxyDomainIPs, NormalizeExcludedRoutes(network.ProxyIPs)...)
+	if len(proxyDomains) > 0 {
 		rules = append(rules, map[string]any{
-			"type": "field", "ip": ips, "outboundTag": "direct",
+			"type": "field", "domain": anySlice(proxyDomains), "outboundTag": "proxy",
+		})
+	}
+	if len(proxyIPs) > 0 {
+		rules = append(rules, map[string]any{
+			"type": "field", "ip": anySlice(proxyIPs), "outboundTag": "proxy",
+		})
+	}
+	directDomains, directDomainIPs := NormalizeDomainRules(network.DirectDomains)
+	if len(directDomains) > 0 {
+		rules = append(rules, map[string]any{
+			"type": "field", "domain": anySlice(directDomains), "outboundTag": "direct",
+		})
+	}
+	directIPs := append(NormalizeExcludedRoutes(network.ExcludedRoutes), directDomainIPs...)
+	if len(directIPs) > 0 {
+		rules = append(rules, map[string]any{
+			"type": "field", "ip": anySlice(directIPs), "outboundTag": "direct",
 		})
 	}
 	rules = append(rules, map[string]any{

@@ -169,11 +169,11 @@ NetworkOptions _copyNet(
   int? idleTimeoutSec,
   String? excludedRoutes,
 }) =>
-    NetworkOptions(
-      mtu: mtu ?? n.mtu,
-      ipType: ipType ?? n.ipType,
-      fragment: fragment ?? n.fragment,
-      mux: mux ?? n.mux,
-      idleTimeoutSec: idleTimeoutSec ?? n.idleTimeoutSec,
-      excludedRoutes: excludedRoutes ?? n.excludedRoutes,
+    n.copyWith(
+      mtu: mtu,
+      ipType: ipType,
+      fragment: fragment,
+      mux: mux,
+      idleTimeoutSec: idleTimeoutSec,
+      excludedRoutes: excludedRoutes,
     );

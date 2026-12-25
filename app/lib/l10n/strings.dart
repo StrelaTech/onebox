@@ -332,6 +332,35 @@ const Map<String, String> _stringsRu = {
   'providerPingTooltip': 'Задержка сервера подписки',
   'reorderHint': 'Зажмите и перетащите подписку, чтобы изменить порядок',
   'licensesFull': 'Полные тексты лицензий',
+  'simplifiedBottomBar': 'Упрощённый нижний бар',
+  'simplifiedBottomBarHint': 'Один компактный блок без свечения',
+  'routing': 'Маршрутизация',
+  'routingHint': 'Что идёт через VPN, а что напрямую',
+  'routingApplyHint': 'Применяется при следующем подключении',
+  'directDomains': 'Домены напрямую',
+  'directDomainsHint': 'В обход VPN: по одному в строке или через запятую',
+  'proxyDomains': 'Домены через VPN',
+  'proxyDomainsHint': 'Всегда через VPN, даже если совпадают с исключениями',
+  'directIps': 'IP напрямую',
+  'directIpsHint': 'IP-адреса и CIDR в обход VPN',
+  'proxyIps': 'IP через VPN',
+  'proxyIpsHint': 'IP-адреса и CIDR, которые всегда идут через VPN',
+  'appsDirect': 'Приложения напрямую',
+  'appsDirectHint': 'Выбранные приложения работают в обход VPN',
+  'appsViaVpn': 'Приложения через VPN',
+  'appsViaVpnHint': 'Через VPN идут только выбранные приложения',
+  'appsPickerTitle': 'Выберите приложения',
+  'appsPickerEmpty': 'Приложения не найдены',
+  'appsLoadFailed': 'Не удалось получить список приложений',
+  'appsSelected': 'Выбрано: {0}',
+  'pingHttpMode': 'HTTP-режим',
+  'pingHttpModeHint': 'Как отправлять запрос при пинге HTTP GET/HEAD',
+  'pingHttpDefault': 'Default',
+  'pingHttpDouble': 'Double',
+  'pingHttpKeepAlive': 'Keep-alive',
+  'faqSearch': 'Поиск по FAQ',
+  'faqNoResults': 'Ничего не найдено',
+  'categoryAll': 'Все',
 };
 
 const Map<String, String> _stringsEn = {
@@ -649,6 +678,35 @@ const Map<String, String> _stringsEn = {
   'providerPingTooltip': 'Subscription host latency',
   'reorderHint': 'Press and drag a subscription to reorder',
   'licensesFull': 'Full license texts',
+  'simplifiedBottomBar': 'Simplified bottom bar',
+  'simplifiedBottomBarHint': 'One compact block without glow',
+  'routing': 'Routing',
+  'routingHint': 'What goes through the VPN and what goes direct',
+  'routingApplyHint': 'Applies on the next connection',
+  'directDomains': 'Direct domains',
+  'directDomainsHint': 'Bypass VPN: one per line or comma-separated',
+  'proxyDomains': 'Domains via VPN',
+  'proxyDomainsHint': 'Always through VPN, even if also excluded',
+  'directIps': 'Direct IPs',
+  'directIpsHint': 'IP addresses and CIDRs that bypass the VPN',
+  'proxyIps': 'IPs via VPN',
+  'proxyIpsHint': 'IP addresses and CIDRs that always go through the VPN',
+  'appsDirect': 'Direct apps',
+  'appsDirectHint': 'Selected apps bypass the VPN',
+  'appsViaVpn': 'Apps via VPN',
+  'appsViaVpnHint': 'Only selected apps go through the VPN',
+  'appsPickerTitle': 'Select apps',
+  'appsPickerEmpty': 'No apps found',
+  'appsLoadFailed': 'Could not load the app list',
+  'appsSelected': 'Selected: {0}',
+  'pingHttpMode': 'HTTP mode',
+  'pingHttpModeHint': 'How to send the request for HTTP GET/HEAD ping',
+  'pingHttpDefault': 'Default',
+  'pingHttpDouble': 'Double',
+  'pingHttpKeepAlive': 'Keep-alive',
+  'faqSearch': 'Search FAQ',
+  'faqNoResults': 'Nothing found',
+  'categoryAll': 'All',
 };
 
 const Map<String, String> _stringsFa = {
@@ -966,6 +1024,35 @@ const Map<String, String> _stringsFa = {
   'providerPingTooltip': 'تأخیر میزبان اشتراک',
   'reorderHint': 'برای تغییر ترتیب، اشتراک را نگه دارید و بکشید',
   'licensesFull': 'متن کامل مجوزها',
+  'simplifiedBottomBar': 'نوار پایین ساده',
+  'simplifiedBottomBarHint': 'یک بلوک فشرده بدون درخشش',
+  'routing': 'مسیریابی',
+  'routingHint': 'چه چیزی از VPN و چه چیزی مستقیم برود',
+  'routingApplyHint': 'در اتصال بعدی اعمال می‌شود',
+  'directDomains': 'دامنه‌ها مستقیم',
+  'directDomainsHint': 'دور از VPN، هر کدام در یک خط یا با کاما',
+  'proxyDomains': 'دامنه‌ها از VPN',
+  'proxyDomainsHint': 'همیشه از VPN عبور کنند',
+  'directIps': 'IP مستقیم',
+  'directIpsHint': 'آدرس‌های IP و CIDR دور از VPN',
+  'proxyIps': 'IP از VPN',
+  'proxyIpsHint': 'آدرس‌های IP و CIDR همیشه از VPN عبور کنند',
+  'appsDirect': 'برنامه‌ها مستقیم',
+  'appsDirectHint': 'برنامه‌های انتخاب‌شده از VPN عبور نکنند',
+  'appsViaVpn': 'برنامه‌ها از VPN',
+  'appsViaVpnHint': 'فقط برنامه‌های انتخاب‌شده از VPN عبور کنند',
+  'appsPickerTitle': 'برنامه‌ها را انتخاب کنید',
+  'appsPickerEmpty': 'برنامه‌ای پیدا نشد',
+  'appsLoadFailed': 'فهرست برنامه‌ها دریافت نشد',
+  'appsSelected': 'انتخاب‌شده: {0}',
+  'pingHttpMode': 'حالت HTTP',
+  'pingHttpModeHint': 'نحوه ارسال درخواست در پینگ HTTP GET/HEAD',
+  'pingHttpDefault': 'Default',
+  'pingHttpDouble': 'Double',
+  'pingHttpKeepAlive': 'Keep-alive',
+  'faqSearch': 'جستجو در FAQ',
+  'faqNoResults': 'چیزی پیدا نشد',
+  'categoryAll': 'همه',
 };
 
 const Map<String, String> _stringsZh = {
@@ -1283,6 +1370,35 @@ const Map<String, String> _stringsZh = {
   'providerPingTooltip': '订阅主机延迟',
   'reorderHint': '长按并拖动订阅以更改顺序',
   'licensesFull': '完整许可证文本',
+  'simplifiedBottomBar': '简化底部栏',
+  'simplifiedBottomBarHint': '单个紧凑块，无光晕',
+  'routing': '路由',
+  'routingHint': '哪些流量走 VPN，哪些直连',
+  'routingApplyHint': '下次连接时生效',
+  'directDomains': '直连域名',
+  'directDomainsHint': '绕过 VPN，每行一个或用逗号分隔',
+  'proxyDomains': 'VPN 域名',
+  'proxyDomainsHint': '始终走 VPN',
+  'directIps': '直连 IP',
+  'directIpsHint': '绕过 VPN 的 IP 和 CIDR',
+  'proxyIps': 'VPN IP',
+  'proxyIpsHint': '始终走 VPN 的 IP 和 CIDR',
+  'appsDirect': '直连应用',
+  'appsDirectHint': '所选应用绕过 VPN',
+  'appsViaVpn': 'VPN 应用',
+  'appsViaVpnHint': '仅所选应用走 VPN',
+  'appsPickerTitle': '选择应用',
+  'appsPickerEmpty': '未找到应用',
+  'appsLoadFailed': '无法获取应用列表',
+  'appsSelected': '已选：{0}',
+  'pingHttpMode': 'HTTP 模式',
+  'pingHttpModeHint': 'HTTP GET/HEAD 探测请求方式',
+  'pingHttpDefault': 'Default',
+  'pingHttpDouble': 'Double',
+  'pingHttpKeepAlive': 'Keep-alive',
+  'faqSearch': '搜索 FAQ',
+  'faqNoResults': '未找到内容',
+  'categoryAll': '全部',
 };
 
 const Map<String, Map<String, String>> _allStrings = {
@@ -1627,6 +1743,35 @@ class OneBoxStrings {
   String get providerPingTooltip => _s['providerPingTooltip']!;
   String get reorderHint => _s['reorderHint']!;
   String get licensesFull => _s['licensesFull']!;
+  String get simplifiedBottomBar => _s['simplifiedBottomBar']!;
+  String get simplifiedBottomBarHint => _s['simplifiedBottomBarHint']!;
+  String get routing => _s['routing']!;
+  String get routingHint => _s['routingHint']!;
+  String get routingApplyHint => _s['routingApplyHint']!;
+  String get directDomains => _s['directDomains']!;
+  String get directDomainsHint => _s['directDomainsHint']!;
+  String get proxyDomains => _s['proxyDomains']!;
+  String get proxyDomainsHint => _s['proxyDomainsHint']!;
+  String get directIps => _s['directIps']!;
+  String get directIpsHint => _s['directIpsHint']!;
+  String get proxyIps => _s['proxyIps']!;
+  String get proxyIpsHint => _s['proxyIpsHint']!;
+  String get appsDirect => _s['appsDirect']!;
+  String get appsDirectHint => _s['appsDirectHint']!;
+  String get appsViaVpn => _s['appsViaVpn']!;
+  String get appsViaVpnHint => _s['appsViaVpnHint']!;
+  String get appsPickerTitle => _s['appsPickerTitle']!;
+  String get appsPickerEmpty => _s['appsPickerEmpty']!;
+  String get appsLoadFailed => _s['appsLoadFailed']!;
+  String get pingHttpMode => _s['pingHttpMode']!;
+  String get pingHttpModeHint => _s['pingHttpModeHint']!;
+  String get pingHttpDefault => _s['pingHttpDefault']!;
+  String get pingHttpDouble => _s['pingHttpDouble']!;
+  String get pingHttpKeepAlive => _s['pingHttpKeepAlive']!;
+  String get faqSearch => _s['faqSearch']!;
+  String get faqNoResults => _s['faqNoResults']!;
+  String get categoryAll => _s['categoryAll']!;
+  String appsSelected(int count) => _fmt(_s['appsSelected']!, [count]);
 
   static const _millisPerHour = 3600000;
 

@@ -23,8 +23,33 @@ class _ServersTabState extends State<ServersTab> {
   final Set<String> _refreshing = {};
   final TextEditingController _search = TextEditingController();
   String _query = '';
+  String _category = 'all';
 
   AppState get app => widget.app;
+
+  bool _matchesCategory(Server srv) {
+    switch (_category) {
+      case 'hysteria':
+        return srv.protocol == 'HYSTERIA2' || srv.protocol == 'HYSTERIA';
+      case 'vless-reality':
+        return srv.protocol == 'VLESS' &&
+            srv.security.toLowerCase() == 'reality';
+      case 'vless-tls':
+        return srv.protocol == 'VLESS' && srv.security.toLowerCase() == 'tls';
+      case 'vless':
+        return srv.protocol == 'VLESS';
+      case 'vmess':
+        return srv.protocol == 'VMESS';
+      case 'trojan':
+        return srv.protocol == 'TROJAN';
+      case 'shadowsocks':
+        return srv.protocol == 'SHADOWSOCKS';
+      case 'socks':
+        return srv.protocol == 'SOCKS';
+      default:
+        return true;
+    }
+  }
 
   @override
   void dispose() {
@@ -36,15 +61,25 @@ class _ServersTabState extends State<ServersTab> {
     final list = List<Server>.from(servers);
     switch (app.settings.serverSort) {
       case 'name':
-        list.sort((a, b) => a.nameWithoutFlag.toLowerCase().compareTo(b.nameWithoutFlag.toLowerCase()));
+        list.sort(
+          (a, b) => a.nameWithoutFlag.toLowerCase().compareTo(
+            b.nameWithoutFlag.toLowerCase(),
+          ),
+        );
         break;
       case 'ping':
         list.sort((a, b) {
-          final pa = app.pings[a.id]?.ok == true ? app.pings[a.id]!.millis : 0x7fffffffffffffff;
-          final pb = app.pings[b.id]?.ok == true ? app.pings[b.id]!.millis : 0x7fffffffffffffff;
+          final pa = app.pings[a.id]?.ok == true
+              ? app.pings[a.id]!.millis
+              : 0x7fffffffffffffff;
+          final pb = app.pings[b.id]?.ok == true
+              ? app.pings[b.id]!.millis
+              : 0x7fffffffffffffff;
           final c = pa.compareTo(pb);
           if (c != 0) return c;
-          return a.nameWithoutFlag.toLowerCase().compareTo(b.nameWithoutFlag.toLowerCase());
+          return a.nameWithoutFlag.toLowerCase().compareTo(
+            b.nameWithoutFlag.toLowerCase(),
+          );
         });
         break;
     }
@@ -66,6 +101,16 @@ class _ServersTabState extends State<ServersTab> {
         srv.sni.toLowerCase().contains(q) ||
         srv.host.toLowerCase().contains(q) ||
         srv.rawUrl.toLowerCase().contains(q);
+  }
+
+  List<Server> _filteredServers(Subscription sub, String q, bool searching) {
+    final subMatches = searching && _subMatches(sub, q);
+    return [
+      for (final srv in sub.servers)
+        if (_matchesCategory(srv) &&
+            (!searching || subMatches || _serverMatches(srv, q)))
+          srv,
+    ];
   }
 
   Future<void> _refresh(Subscription sub) async {
@@ -234,19 +279,54 @@ class _ServersTabState extends State<ServersTab> {
             padding: const EdgeInsets.only(bottom: 12, left: 2, right: 2),
             child: Row(
               children: [
-                SuiIcon(SuiIcons.filter, size: 13, color: colors.onSurfaceContainerVariant),
+                SuiIcon(
+                  SuiIcons.filter,
+                  size: 13,
+                  color: colors.onSurfaceContainerVariant,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     s.reorderHint,
-                    style: context.suiTheme.textStyles.footnote2
-                        .copyWith(color: colors.onSurfaceContainerVariant),
+                    style: context.suiTheme.textStyles.footnote2.copyWith(
+                      color: colors.onSurfaceContainerVariant,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildCategoryBar(BuildContext context, OneBoxStrings s) {
+    final categories = [
+      ('all', s.categoryAll),
+      ('hysteria', 'Hysteria'),
+      ('vless-reality', 'VLESS + Reality'),
+      ('vless-tls', 'VLESS + TLS'),
+      ('vless', 'VLESS'),
+      ('vmess', 'VMess'),
+      ('trojan', 'Trojan'),
+      ('shadowsocks', 'Shadowsocks'),
+      ('socks', 'SOCKS'),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          for (final c in categories) ...[
+            _CategoryChip(
+              label: c.$2,
+              selected: _category == c.$1,
+              onTap: () => setState(() => _category = c.$1),
+            ),
+            if (c != categories.last) const SizedBox(width: 8),
+          ],
+        ],
+      ),
     );
   }
 
@@ -258,7 +338,10 @@ class _ServersTabState extends State<ServersTab> {
         SuiButton(
           onPressed: () => showSubscriptionImportDialog(context, app),
           leading: const SuiIcon(SuiIcons.plus, size: 19),
-          child: Text(s.addSubscriptionAction, style: context.suiTheme.textStyles.button),
+          child: Text(
+            s.addSubscriptionAction,
+            style: context.suiTheme.textStyles.button,
+          ),
         ),
         const SizedBox(height: 10),
         Row(
@@ -289,7 +372,10 @@ class _ServersTabState extends State<ServersTab> {
     final colors = context.suiColors;
     final s = app.s;
     final allSubs = app.subscriptions;
-    final totalServers = allSubs.fold<int>(0, (sum, sub) => sum + sub.servers.length);
+    final totalServers = allSubs.fold<int>(
+      0,
+      (sum, sub) => sum + sub.servers.length,
+    );
 
     if (allSubs.isEmpty) {
       return SingleChildScrollView(
@@ -312,15 +398,17 @@ class _ServersTabState extends State<ServersTab> {
                   const SizedBox(height: 12),
                   Text(
                     s.noSubscriptions,
-                    style: context.suiTheme.textStyles.headline1
-                        .copyWith(color: colors.onSurfaceContainer),
+                    style: context.suiTheme.textStyles.headline1.copyWith(
+                      color: colors.onSurfaceContainer,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     s.noSubscriptionsHint,
                     textAlign: TextAlign.center,
-                    style: context.suiTheme.textStyles.body2
-                        .copyWith(color: colors.onSurfaceContainerVariant),
+                    style: context.suiTheme.textStyles.body2.copyWith(
+                      color: colors.onSurfaceContainerVariant,
+                    ),
                   ),
                 ],
               ),
@@ -333,17 +421,14 @@ class _ServersTabState extends State<ServersTab> {
     }
 
     final searching = _query.trim().isNotEmpty;
+    final categoryFilter = _category != 'all';
+    final filtering = searching || categoryFilter;
     final q = _query.trim().toLowerCase();
-    final filtered = searching
+    final filtered = filtering
         ? [
             for (final sub in allSubs)
-              if (_subMatches(sub, q))
-                (sub, _sortServers(sub.servers))
-              else if (sub.servers.any((srv) => _serverMatches(srv, q)))
-                (
-                  sub,
-                  _sortServers(sub.servers.where((srv) => _serverMatches(srv, q)).toList()),
-                ),
+              if (_filteredServers(sub, q, searching).isNotEmpty)
+                (sub, _sortServers(_filteredServers(sub, q, searching))),
           ]
         : const <(Subscription, List<Server>)>[];
 
@@ -358,7 +443,11 @@ class _ServersTabState extends State<ServersTab> {
             onChanged: (v) => setState(() => _query = v),
             leading: Padding(
               padding: const EdgeInsets.only(left: 12),
-              child: SuiIcon(SuiIcons.search, size: 20, color: colors.onSurfaceContainerVariant),
+              child: SuiIcon(
+                SuiIcons.search,
+                size: 20,
+                color: colors.onSurfaceContainerVariant,
+              ),
             ),
             trailing: _query.isEmpty
                 ? null
@@ -367,16 +456,27 @@ class _ServersTabState extends State<ServersTab> {
                       _search.clear();
                       setState(() => _query = '');
                     },
-                    icon: SuiIcon(SuiIcons.close, size: 20, color: colors.onSurfaceContainerVariant),
+                    icon: SuiIcon(
+                      SuiIcons.close,
+                      size: 20,
+                      color: colors.onSurfaceContainerVariant,
+                    ),
                   ),
           ),
         ),
+        _buildCategoryBar(context, s),
         Expanded(
-          child: searching
+          child: filtering
               ? ListView(
                   padding: const EdgeInsets.only(bottom: 8),
                   children: [
-                    _buildHeader(context, s, allSubs.length, totalServers, showReorderHint: false),
+                    _buildHeader(
+                      context,
+                      s,
+                      allSubs.length,
+                      totalServers,
+                      showReorderHint: false,
+                    ),
                     if (filtered.isEmpty)
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 32),
@@ -384,8 +484,9 @@ class _ServersTabState extends State<ServersTab> {
                           child: Text(
                             s.serversNoResults,
                             textAlign: TextAlign.center,
-                            style: context.suiTheme.textStyles.body2
-                                .copyWith(color: colors.onSurfaceContainerVariant),
+                            style: context.suiTheme.textStyles.body2.copyWith(
+                              color: colors.onSurfaceContainerVariant,
+                            ),
                           ),
                         ),
                       )
@@ -393,7 +494,12 @@ class _ServersTabState extends State<ServersTab> {
                       for (final item in filtered)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 14),
-                          child: _buildCard(context, item.$1, item.$2, expand: true),
+                          child: _buildCard(
+                            context,
+                            item.$1,
+                            item.$2,
+                            expand: true,
+                          ),
                         ),
                     const SizedBox(height: 14),
                     _buildFooter(context, s),
@@ -404,7 +510,12 @@ class _ServersTabState extends State<ServersTab> {
                   buildDefaultDragHandles: false,
                   onReorderItem: _onReorder,
                   itemCount: allSubs.length,
-                  header: _buildHeader(context, s, allSubs.length, totalServers),
+                  header: _buildHeader(
+                    context,
+                    s,
+                    allSubs.length,
+                    totalServers,
+                  ),
                   footer: _buildFooter(context, s),
                   itemBuilder: (context, index) {
                     final sub = allSubs[index];
@@ -415,13 +526,54 @@ class _ServersTabState extends State<ServersTab> {
                         context,
                         sub,
                         _sortServers(sub.servers),
-                        dragHandle: _DragHandle(index: index, tooltip: s.reorderHint),
+                        dragHandle: _DragHandle(
+                          index: index,
+                          tooltip: s.reorderHint,
+                        ),
                       ),
                     );
                   },
                 ),
         ),
       ],
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.suiColors;
+    return Material(
+      color: selected ? colors.primary : colors.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: context.suiTheme.textStyles.footnote1.copyWith(
+              color: selected
+                  ? colors.onPrimary
+                  : colors.onSurfaceContainerVariant,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -452,7 +604,11 @@ class _DragHandle extends StatelessWidget {
 }
 
 class _SecondaryAction extends StatelessWidget {
-  const _SecondaryAction({required this.icon, required this.label, required this.onTap});
+  const _SecondaryAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final String icon;
   final String label;
   final VoidCallback onTap;
@@ -478,7 +634,9 @@ class _SecondaryAction extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.suiTheme.textStyles.footnote1.copyWith(color: colors.primary),
+                  style: context.suiTheme.textStyles.footnote1.copyWith(
+                    color: colors.primary,
+                  ),
                 ),
               ),
             ],
