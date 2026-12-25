@@ -94,7 +94,7 @@ func (s *Service) Connect() error {
 	}
 	if settings.ConnectionMode == model.ModeProxy {
 		full := xraycfg.WithSocks(cfg)
-		if err := s.Engine.Start(full, -1); err != nil {
+		if err := s.Engine.Start(full, -1, settings); err != nil {
 			s.Log.E("vpn: proxy start failed: %v", err)
 			return err
 		}
@@ -120,7 +120,7 @@ func (s *Service) Connect() error {
 	}
 	withSocks := settings.ConnectionMode == model.ModeTUNPlusProxy
 	full := xraycfg.WithTun(cfg, opts.TunName, opts.MTU, withSocks)
-	if err := s.Engine.Start(full, fd); err != nil {
+	if err := s.Engine.Start(full, fd, settings); err != nil {
 		s.Log.E("vpn: engine start failed: %v", err)
 		s.VPN.Close(false)
 		return err

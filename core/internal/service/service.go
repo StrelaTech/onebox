@@ -168,6 +168,11 @@ func (s *Service) UpdateSettings(st model.Settings) model.Settings {
 	return saved
 }
 
+// RefreshGeoIP re-downloads the GeoIP dataset selected in settings.
+func (s *Service) RefreshGeoIP() error {
+	return s.Engine.RefreshGeoIP(s.Store.Settings())
+}
+
 // ResetSettings resets settings to defaults.
 func (s *Service) ResetSettings() model.Settings {
 	saved := s.Store.ResetSettings()

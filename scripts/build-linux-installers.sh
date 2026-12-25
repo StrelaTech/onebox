@@ -70,10 +70,11 @@ write_desktop() {
 Type=Application
 Name=OneBox
 Comment=VPN-клиент OneBox (xray)
-Exec=$exec_path
+Exec=$exec_path %u
 Icon=onebox
 Terminal=false
 Categories=Network;Security;
+MimeType=x-scheme-handler/onebox;
 DESKTOP
 }
 

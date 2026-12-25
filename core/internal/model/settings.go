@@ -144,6 +144,19 @@ func DefaultNetworkOptions() NetworkOptions {
 	}.Normalize()
 }
 
+// GeoIPSource is a user-defined geoip.dat URL.
+type GeoIPSource struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	URL  string `json:"url"`
+}
+
+// Built-in GeoIP dataset identifiers.
+const (
+	GeoIPV2Fly        = "v2fly"
+	GeoIPLoyalsoldier = "loyalsoldier"
+)
+
 // Settings is the complete persistent application configuration.
 type Settings struct {
 	Language              string         `json:"language"`
@@ -172,6 +185,8 @@ type Settings struct {
 	ExcludedServers       []string       `json:"excludedServers"`
 	SendHwid              bool           `json:"sendHwid"`
 	IgnoredMetadata       []string       `json:"ignoredMetadata"`
+	GeoIPProvider         string         `json:"geoipProvider"`
+	GeoIPCustom           []GeoIPSource  `json:"geoipCustom"`
 	UserConfig            string         `json:"userConfig,omitempty"`
 }
 
@@ -208,6 +223,7 @@ func DefaultSettings() Settings {
 		UpdateInterval:   defaultUpdateInterval,
 		AutoSelectServer: true,
 		SendHwid:         true,
+		GeoIPProvider:    GeoIPV2Fly,
 	}
 }
 
@@ -293,7 +309,75 @@ func (s Settings) Normalize() Settings {
 		ignored = append(ignored, k)
 	}
 	s.IgnoredMetadata = ignored
+	s.GeoIPProvider = strings.TrimSpace(s.GeoIPProvider)
+	custom := make([]GeoIPSource, 0, len(s.GeoIPCustom))
+	seenIDs := map[string]bool{}
+	seenURLs := map[string]bool{}
+	for _, src := range s.GeoIPCustom {
+		src.ID = strings.TrimSpace(src.ID)
+		src.Name = strings.TrimSpace(src.Name)
+		src.URL = strings.TrimSpace(src.URL)
+		if src.URL == "" || seenURLs[src.URL] {
+			continue
+		}
+		if src.ID == "" || seenIDs[src.ID] {
+			src.ID = customGeoID(src.URL, seenIDs)
+		}
+		if src.Name == "" {
+			src.Name = src.URL
+		}
+		seenIDs[src.ID] = true
+		seenURLs[src.URL] = true
+		custom = append(custom, src)
+	}
+	s.GeoIPCustom = custom
+	if s.GeoIPProvider != GeoIPV2Fly && s.GeoIPProvider != GeoIPLoyalsoldier {
+		found := false
+		for _, src := range custom {
+			if src.ID == s.GeoIPProvider {
+				found = true
+				break
+			}
+		}
+		if !found {
+			s.GeoIPProvider = GeoIPV2Fly
+		}
+	}
 	return s
+}
+
+func customGeoID(url string, seen map[string]bool) string {
+	// Stable, short identifier derived from the URL.
+	const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+	var hash uint32 = 2166136261
+	for i := 0; i < len(url); i++ {
+		hash ^= uint32(url[i])
+		hash *= 16777619
+	}
+	base := "custom-"
+	for i := 0; i < 6; i++ {
+		base += string(alphabet[hash%uint32(len(alphabet))])
+		hash /= uint32(len(alphabet))
+	}
+	id := base
+	for n := 2; seen[id]; n++ {
+		id = base + "-" + strconvItoa(n)
+	}
+	return id
+}
+
+func strconvItoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	var buf [20]byte
+	i := len(buf)
+	for n > 0 {
+		i--
+		buf[i] = byte('0' + n%10)
+		n /= 10
+	}
+	return string(buf[i:])
 }
 
 func trimUnique(in []string) []string {

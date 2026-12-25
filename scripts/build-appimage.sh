@@ -43,10 +43,11 @@ cat > "$APPDIR/onebox.desktop" <<EOF
 Type=Application
 Name=OneBox
 Comment=VPN-клиент OneBox (xray)
-Exec=onebox
+Exec=onebox %u
 Icon=onebox
 Terminal=false
 Categories=Network;Security;
+MimeType=x-scheme-handler/onebox;
 X-AppImage-Version=${VERSION}
 EOF
 

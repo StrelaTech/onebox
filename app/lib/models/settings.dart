@@ -1,7 +1,12 @@
 import 'json_utils.dart';
 
 class FragmentOptions {
-  FragmentOptions({this.enabled = false, this.packets = 'tlshello', this.length = '100-200', this.interval = '10-20'});
+  FragmentOptions({
+    this.enabled = false,
+    this.packets = 'tlshello',
+    this.length = '100-200',
+    this.interval = '10-20',
+  });
   final bool enabled;
   final String packets;
   final String length;
@@ -18,15 +23,19 @@ class FragmentOptions {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'packets': packets,
-        'length': length,
-        'interval': interval,
-      };
+    'enabled': enabled,
+    'packets': packets,
+    'length': length,
+    'interval': interval,
+  };
 }
 
 class MuxOptions {
-  MuxOptions({this.enabled = false, this.concurrency = 8, this.xudpConcurrency = 16});
+  MuxOptions({
+    this.enabled = false,
+    this.concurrency = 8,
+    this.xudpConcurrency = 16,
+  });
   final bool enabled;
   final int concurrency;
   final int xudpConcurrency;
@@ -41,10 +50,10 @@ class MuxOptions {
   }
 
   Map<String, dynamic> toJson() => {
-        'enabled': enabled,
-        'concurrency': concurrency,
-        'xudpConcurrency': xudpConcurrency,
-      };
+    'enabled': enabled,
+    'concurrency': concurrency,
+    'xudpConcurrency': xudpConcurrency,
+  };
 }
 
 class NetworkOptions {
@@ -60,8 +69,8 @@ class NetworkOptions {
     this.proxyIps = '',
     this.directApps = const [],
     this.proxyApps = const [],
-  })  : fragment = fragment ?? FragmentOptions(),
-        mux = mux ?? MuxOptions();
+  }) : fragment = fragment ?? FragmentOptions(),
+       mux = mux ?? MuxOptions();
 
   final int mtu;
   final String ipType;
@@ -81,9 +90,13 @@ class NetworkOptions {
       mtu: asInt(j['mtu'], 1500),
       ipType: asString(j['ipType'], 'auto'),
       fragment: FragmentOptions.fromJson(
-          j['fragment'] is Map ? Map<String, dynamic>.from(j['fragment'] as Map) : null),
+        j['fragment'] is Map
+            ? Map<String, dynamic>.from(j['fragment'] as Map)
+            : null,
+      ),
       mux: MuxOptions.fromJson(
-          j['mux'] is Map ? Map<String, dynamic>.from(j['mux'] as Map) : null),
+        j['mux'] is Map ? Map<String, dynamic>.from(j['mux'] as Map) : null,
+      ),
       idleTimeoutSec: asInt(j['idleTimeoutSec'], 300),
       excludedRoutes: asString(j['excludedRoutes']),
       directDomains: asString(j['directDomains']),
@@ -95,18 +108,18 @@ class NetworkOptions {
   }
 
   Map<String, dynamic> toJson() => {
-        'mtu': mtu,
-        'ipType': ipType,
-        'fragment': fragment.toJson(),
-        'mux': mux.toJson(),
-        'idleTimeoutSec': idleTimeoutSec,
-        'excludedRoutes': excludedRoutes,
-        'directDomains': directDomains,
-        'proxyDomains': proxyDomains,
-        'proxyIps': proxyIps,
-        'directApps': directApps,
-        'proxyApps': proxyApps,
-      };
+    'mtu': mtu,
+    'ipType': ipType,
+    'fragment': fragment.toJson(),
+    'mux': mux.toJson(),
+    'idleTimeoutSec': idleTimeoutSec,
+    'excludedRoutes': excludedRoutes,
+    'directDomains': directDomains,
+    'proxyDomains': proxyDomains,
+    'proxyIps': proxyIps,
+    'directApps': directApps,
+    'proxyApps': proxyApps,
+  };
 
   NetworkOptions copyWith({
     int? mtu,
@@ -120,25 +133,58 @@ class NetworkOptions {
     String? proxyIps,
     List<String>? directApps,
     List<String>? proxyApps,
-  }) =>
-      NetworkOptions(
-        mtu: mtu ?? this.mtu,
-        ipType: ipType ?? this.ipType,
-        fragment: fragment ?? this.fragment,
-        mux: mux ?? this.mux,
-        idleTimeoutSec: idleTimeoutSec ?? this.idleTimeoutSec,
-        excludedRoutes: excludedRoutes ?? this.excludedRoutes,
-        directDomains: directDomains ?? this.directDomains,
-        proxyDomains: proxyDomains ?? this.proxyDomains,
-        proxyIps: proxyIps ?? this.proxyIps,
-        directApps: directApps ?? this.directApps,
-        proxyApps: proxyApps ?? this.proxyApps,
-      );
+  }) => NetworkOptions(
+    mtu: mtu ?? this.mtu,
+    ipType: ipType ?? this.ipType,
+    fragment: fragment ?? this.fragment,
+    mux: mux ?? this.mux,
+    idleTimeoutSec: idleTimeoutSec ?? this.idleTimeoutSec,
+    excludedRoutes: excludedRoutes ?? this.excludedRoutes,
+    directDomains: directDomains ?? this.directDomains,
+    proxyDomains: proxyDomains ?? this.proxyDomains,
+    proxyIps: proxyIps ?? this.proxyIps,
+    directApps: directApps ?? this.directApps,
+    proxyApps: proxyApps ?? this.proxyApps,
+  );
 }
 
 List<String> _stringList(dynamic v) {
   if (v is! List) return const [];
   return v.map((e) => '$e'.trim()).where((e) => e.isNotEmpty).toList();
+}
+
+class GeoIPSource {
+  const GeoIPSource({required this.id, required this.name, required this.url});
+  final String id;
+  final String name;
+  final String url;
+
+  factory GeoIPSource.fromJson(Map<String, dynamic> j) => GeoIPSource(
+    id: asString(j['id']),
+    name: asString(j['name']),
+    url: asString(j['url']),
+  );
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'url': url};
+}
+
+List<GeoIPSource> _geoipList(dynamic v) {
+  if (v is! List) return const [];
+  final out = <GeoIPSource>[];
+  final seenUrls = <String>{};
+  for (final e in v) {
+    if (e is! Map) continue;
+    final src = GeoIPSource.fromJson(Map<String, dynamic>.from(e));
+    if (src.url.trim().isEmpty || !seenUrls.add(src.url.trim())) continue;
+    out.add(
+      GeoIPSource(
+        id: src.id.trim(),
+        name: src.name.trim().isEmpty ? src.url.trim() : src.name.trim(),
+        url: src.url.trim(),
+      ),
+    );
+  }
+  return out;
 }
 
 class Settings {
@@ -169,6 +215,8 @@ class Settings {
     this.excludedServers = const [],
     this.sendHwid = true,
     this.ignoredMetadata = const [],
+    this.geoipProvider = 'v2fly',
+    this.geoipCustom = const [],
     this.userConfig = '',
   }) : network = network ?? NetworkOptions();
 
@@ -198,70 +246,82 @@ class Settings {
   final List<String> excludedServers;
   final bool sendHwid;
   final List<String> ignoredMetadata;
+  final String geoipProvider;
+  final List<GeoIPSource> geoipCustom;
   final String userConfig;
 
   bool ignoresMetadata(String key) => ignoredMetadata.contains(key);
 
   factory Settings.fromJson(Map<String, dynamic> j) => Settings(
-        language: asString(j['language'], 'auto'),
-        theme: asString(j['theme'], 'system'),
-        fontScale: asDouble(j['fontScale'], 1.0),
-        animations: asBool(j['animations'], true),
-        simplifiedBottomBar: asBool(j['simplifiedBottomBar']),
-        blockAds: asBool(j['blockAds'], true),
-        autoConnect: asBool(j['autoConnect']),
-        autoConnectOnBoot: asBool(j['autoConnectOnBoot']),
-        killSwitch: asBool(j['killSwitch']),
-        connectionMode: asString(j['connectionMode'], 'tun'),
-        pingMethod: asString(j['pingMethod'], 'get'),
-        pingHttpMode: asString(j['pingHttpMode'], 'default'),
-        pingTimeoutMs: asInt(j['pingTimeoutMs'], 5000),
-        pingTestUrl: asString(j['pingTestUrl'], 'https://www.gstatic.com/generate_204'),
-        network: NetworkOptions.fromJson(
-            j['network'] is Map ? Map<String, dynamic>.from(j['network'] as Map) : null),
-        logRetention: asString(j['logRetention'], '7d'),
-        subscriptionUserAgent: asString(j['subscriptionUserAgent']),
-        happMode: asBool(j['happMode'], true),
-        serverSort: asString(j['serverSort'], 'subscription'),
-        updateInterval: asString(j['updateInterval'], '6h'),
-        autoSelectServer: asBool(j['autoSelectServer'], true),
-        onlySubscriptionId: asString(j['onlySubscriptionId']),
-        excludedSubscriptions: _stringList(j['excludedSubscriptions']),
-        excludedServers: _stringList(j['excludedServers']),
-        sendHwid: asBool(j['sendHwid'], true) || asBool(j['happMode'], true),
-        ignoredMetadata: _stringList(j['ignoredMetadata']),
-        userConfig: asString(j['userConfig']),
-      );
+    language: asString(j['language'], 'auto'),
+    theme: asString(j['theme'], 'system'),
+    fontScale: asDouble(j['fontScale'], 1.0),
+    animations: asBool(j['animations'], true),
+    simplifiedBottomBar: asBool(j['simplifiedBottomBar']),
+    blockAds: asBool(j['blockAds'], true),
+    autoConnect: asBool(j['autoConnect']),
+    autoConnectOnBoot: asBool(j['autoConnectOnBoot']),
+    killSwitch: asBool(j['killSwitch']),
+    connectionMode: asString(j['connectionMode'], 'tun'),
+    pingMethod: asString(j['pingMethod'], 'get'),
+    pingHttpMode: asString(j['pingHttpMode'], 'default'),
+    pingTimeoutMs: asInt(j['pingTimeoutMs'], 5000),
+    pingTestUrl: asString(
+      j['pingTestUrl'],
+      'https://www.gstatic.com/generate_204',
+    ),
+    network: NetworkOptions.fromJson(
+      j['network'] is Map
+          ? Map<String, dynamic>.from(j['network'] as Map)
+          : null,
+    ),
+    logRetention: asString(j['logRetention'], '7d'),
+    subscriptionUserAgent: asString(j['subscriptionUserAgent']),
+    happMode: asBool(j['happMode'], true),
+    serverSort: asString(j['serverSort'], 'subscription'),
+    updateInterval: asString(j['updateInterval'], '6h'),
+    autoSelectServer: asBool(j['autoSelectServer'], true),
+    onlySubscriptionId: asString(j['onlySubscriptionId']),
+    excludedSubscriptions: _stringList(j['excludedSubscriptions']),
+    excludedServers: _stringList(j['excludedServers']),
+    sendHwid: asBool(j['sendHwid'], true) || asBool(j['happMode'], true),
+    ignoredMetadata: _stringList(j['ignoredMetadata']),
+    geoipProvider: asString(j['geoipProvider'], 'v2fly'),
+    geoipCustom: _geoipList(j['geoipCustom']),
+    userConfig: asString(j['userConfig']),
+  );
 
   Map<String, dynamic> toJson() => {
-        'language': language,
-        'theme': theme,
-        'fontScale': fontScale,
-        'animations': animations,
-        'simplifiedBottomBar': simplifiedBottomBar,
-        'blockAds': blockAds,
-        'autoConnect': autoConnect,
-        'autoConnectOnBoot': autoConnectOnBoot,
-        'killSwitch': killSwitch,
-        'connectionMode': connectionMode,
-        'pingMethod': pingMethod,
-        'pingHttpMode': pingHttpMode,
-        'pingTimeoutMs': pingTimeoutMs,
-        'pingTestUrl': pingTestUrl,
-        'network': network.toJson(),
-        'logRetention': logRetention,
-        'subscriptionUserAgent': subscriptionUserAgent,
-        'happMode': happMode,
-        'serverSort': serverSort,
-        'updateInterval': updateInterval,
-        'autoSelectServer': autoSelectServer,
-        'onlySubscriptionId': onlySubscriptionId,
-        'excludedSubscriptions': excludedSubscriptions,
-        'excludedServers': excludedServers,
-        'sendHwid': sendHwid || happMode,
-        'ignoredMetadata': ignoredMetadata,
-        if (userConfig.isNotEmpty) 'userConfig': userConfig,
-      };
+    'language': language,
+    'theme': theme,
+    'fontScale': fontScale,
+    'animations': animations,
+    'simplifiedBottomBar': simplifiedBottomBar,
+    'blockAds': blockAds,
+    'autoConnect': autoConnect,
+    'autoConnectOnBoot': autoConnectOnBoot,
+    'killSwitch': killSwitch,
+    'connectionMode': connectionMode,
+    'pingMethod': pingMethod,
+    'pingHttpMode': pingHttpMode,
+    'pingTimeoutMs': pingTimeoutMs,
+    'pingTestUrl': pingTestUrl,
+    'network': network.toJson(),
+    'logRetention': logRetention,
+    'subscriptionUserAgent': subscriptionUserAgent,
+    'happMode': happMode,
+    'serverSort': serverSort,
+    'updateInterval': updateInterval,
+    'autoSelectServer': autoSelectServer,
+    'onlySubscriptionId': onlySubscriptionId,
+    'excludedSubscriptions': excludedSubscriptions,
+    'excludedServers': excludedServers,
+    'sendHwid': sendHwid || happMode,
+    'ignoredMetadata': ignoredMetadata,
+    'geoipProvider': geoipProvider,
+    'geoipCustom': geoipCustom.map((e) => e.toJson()).toList(),
+    if (userConfig.isNotEmpty) 'userConfig': userConfig,
+  };
 
   Settings copyWith({
     String? language,
@@ -290,34 +350,37 @@ class Settings {
     List<String>? excludedServers,
     bool? sendHwid,
     List<String>? ignoredMetadata,
-  }) =>
-      Settings(
-        language: language ?? this.language,
-        theme: theme ?? this.theme,
-        fontScale: fontScale ?? this.fontScale,
-        animations: animations ?? this.animations,
-        simplifiedBottomBar: simplifiedBottomBar ?? this.simplifiedBottomBar,
-        blockAds: blockAds ?? this.blockAds,
-        autoConnect: autoConnect ?? this.autoConnect,
-        autoConnectOnBoot: autoConnectOnBoot ?? this.autoConnectOnBoot,
-        killSwitch: killSwitch ?? this.killSwitch,
-        connectionMode: connectionMode ?? this.connectionMode,
-        pingMethod: pingMethod ?? this.pingMethod,
-        pingHttpMode: pingHttpMode ?? this.pingHttpMode,
-        pingTimeoutMs: pingTimeoutMs ?? this.pingTimeoutMs,
-        pingTestUrl: pingTestUrl ?? this.pingTestUrl,
-        network: network ?? this.network,
-        logRetention: logRetention ?? this.logRetention,
-        subscriptionUserAgent: subscriptionUserAgent ?? this.subscriptionUserAgent,
-        happMode: happMode ?? this.happMode,
-        serverSort: serverSort ?? this.serverSort,
-        updateInterval: updateInterval ?? this.updateInterval,
-        autoSelectServer: autoSelectServer ?? this.autoSelectServer,
-        onlySubscriptionId: onlySubscriptionId ?? this.onlySubscriptionId,
-        excludedSubscriptions: excludedSubscriptions ?? this.excludedSubscriptions,
-        excludedServers: excludedServers ?? this.excludedServers,
-        sendHwid: sendHwid ?? this.sendHwid,
-        ignoredMetadata: ignoredMetadata ?? this.ignoredMetadata,
-        userConfig: userConfig,
-      );
+    String? geoipProvider,
+    List<GeoIPSource>? geoipCustom,
+  }) => Settings(
+    language: language ?? this.language,
+    theme: theme ?? this.theme,
+    fontScale: fontScale ?? this.fontScale,
+    animations: animations ?? this.animations,
+    simplifiedBottomBar: simplifiedBottomBar ?? this.simplifiedBottomBar,
+    blockAds: blockAds ?? this.blockAds,
+    autoConnect: autoConnect ?? this.autoConnect,
+    autoConnectOnBoot: autoConnectOnBoot ?? this.autoConnectOnBoot,
+    killSwitch: killSwitch ?? this.killSwitch,
+    connectionMode: connectionMode ?? this.connectionMode,
+    pingMethod: pingMethod ?? this.pingMethod,
+    pingHttpMode: pingHttpMode ?? this.pingHttpMode,
+    pingTimeoutMs: pingTimeoutMs ?? this.pingTimeoutMs,
+    pingTestUrl: pingTestUrl ?? this.pingTestUrl,
+    network: network ?? this.network,
+    logRetention: logRetention ?? this.logRetention,
+    subscriptionUserAgent: subscriptionUserAgent ?? this.subscriptionUserAgent,
+    happMode: happMode ?? this.happMode,
+    serverSort: serverSort ?? this.serverSort,
+    updateInterval: updateInterval ?? this.updateInterval,
+    autoSelectServer: autoSelectServer ?? this.autoSelectServer,
+    onlySubscriptionId: onlySubscriptionId ?? this.onlySubscriptionId,
+    excludedSubscriptions: excludedSubscriptions ?? this.excludedSubscriptions,
+    excludedServers: excludedServers ?? this.excludedServers,
+    sendHwid: sendHwid ?? this.sendHwid,
+    ignoredMetadata: ignoredMetadata ?? this.ignoredMetadata,
+    geoipProvider: geoipProvider ?? this.geoipProvider,
+    geoipCustom: geoipCustom ?? this.geoipCustom,
+    userConfig: userConfig,
+  );
 }

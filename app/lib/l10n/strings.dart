@@ -2,17 +2,29 @@
 import 'dart:math' as math;
 
 enum AppLanguage {
-  auto('auto'), ru('ru'), en('en'), fa('fa'), zh('zh');
+  auto('auto'),
+  ru('ru'),
+  en('en'),
+  fa('fa'),
+  zh('zh');
+
   const AppLanguage(this.code);
   final String code;
-  static AppLanguage fromCode(String? code) => AppLanguage.values.firstWhere((e) => e.code == code, orElse: () => AppLanguage.auto);
+  static AppLanguage fromCode(String? code) => AppLanguage.values.firstWhere(
+    (e) => e.code == code,
+    orElse: () => AppLanguage.auto,
+  );
   static AppLanguage resolve(AppLanguage language, String? systemLang) {
     if (language != AppLanguage.auto) return language;
     switch ((systemLang ?? '').toLowerCase()) {
-      case 'ru': return AppLanguage.ru;
-      case 'fa': return AppLanguage.fa;
-      case 'zh': return AppLanguage.zh;
-      default: return AppLanguage.en;
+      case 'ru':
+        return AppLanguage.ru;
+      case 'fa':
+        return AppLanguage.fa;
+      case 'zh':
+        return AppLanguage.zh;
+      default:
+        return AppLanguage.en;
     }
   }
 }
@@ -102,7 +114,8 @@ const Map<String, String> _stringsRu = {
   'ipv4': 'IPv4',
   'ipv6': 'IPv6',
   'fragmentation': 'Фрагментация TLS',
-  'fragmentationHint': 'Дробить TLS-хендшейк для обхода DPI (VLESS/VMess/Trojan)',
+  'fragmentationHint':
+      'Дробить TLS-хендшейк для обхода DPI (VLESS/VMess/Trojan)',
   'fragmentPackets': 'Фрагментируемые пакеты',
   'fragmentPacketsHint': 'tlshello или диапазон, например 1-3',
   'fragmentLength': 'Длина фрагмента',
@@ -119,11 +132,14 @@ const Map<String, String> _stringsRu = {
   'advancedHint': 'Тайм-аут простоя, лимиты соединений, логи и маршруты',
   'advancedConnections': 'Соединения',
   'idleTimeout': 'Тайм-аут простоя',
-  'idleTimeoutHint': 'Закрывать неактивные соединения, секунды (0 — без ограничения)',
+  'idleTimeoutHint':
+      'Закрывать неактивные соединения, секунды (0 — без ограничения)',
   'maxTcpConnections': 'Максимум TCP-соединений',
-  'maxTcpConnectionsHint': 'Одновременных TCP в одном mux-канале (при включённом MUX)',
+  'maxTcpConnectionsHint':
+      'Одновременных TCP в одном mux-канале (при включённом MUX)',
   'maxUdpConnections': 'Максимум UDP-соединений',
-  'maxUdpConnectionsHint': 'Одновременных UDP в одном mux-канале (при включённом MUX)',
+  'maxUdpConnectionsHint':
+      'Одновременных UDP в одном mux-канале (при включённом MUX)',
   'logsStorage': 'Хранение логов',
   'logRetention': 'Срок хранения',
   'logRetentionHint': 'Сколько времени хранить записи журнала',
@@ -134,7 +150,8 @@ const Map<String, String> _stringsRu = {
   'retention14d': '14 дней',
   'retention30d': '30 дней',
   'excludedRoutes': 'Исключённые маршруты',
-  'excludedRoutesHint': 'IP-диапазоны (CIDR) вне туннеля, по одному в строке или через запятую',
+  'excludedRoutesHint':
+      'IP-диапазоны (CIDR) вне туннеля, по одному в строке или через запятую',
   'excludedRoutesPlaceholder': '192.168.0.0/16\n10.0.0.0/8',
   'advancedApplyHint': 'Применяется при следующем подключении',
   'diagnostics': 'Диагностика',
@@ -174,7 +191,8 @@ const Map<String, String> _stringsRu = {
   'resetDone': 'Настройки сброшены',
   'addedServers': 'Добавлено серверов: {0}',
   'noNewServers': 'Новых серверов не найдено: дубликаты или ошибка разбора',
-  'unrecognizedInput': 'Не удалось распознать формат: вставьте ссылки, JSON или base64',
+  'unrecognizedInput':
+      'Не удалось распознать формат: вставьте ссылки, JSON или base64',
   'allSubscriptions': 'Все подписки',
   'subscriptionsServersBadge': 'подп. {0} · серв. {1}',
   'importAction': 'Импортировать',
@@ -198,7 +216,8 @@ const Map<String, String> _stringsRu = {
   'sortPing': 'По пингу',
   'sortName': 'По имени',
   'updateInterval': 'Интервал обновления',
-  'updateIntervalHint': 'Интервал по умолчанию (6 ч); интервал провайдера имеет приоритет',
+  'updateIntervalHint':
+      'Интервал по умолчанию (6 ч); интервал провайдера имеет приоритет',
   'intervalNever': 'Никогда',
   'interval30m': '30 минут',
   'interval60m': '60 минут',
@@ -229,8 +248,10 @@ const Map<String, String> _stringsRu = {
   'galleryQrAction': 'QR из галереи',
   'qrImageNoCode': 'В изображении не найден QR-код',
   'importConfigs': 'Импорт конфигов',
-  'importConfigsHint': 'Выгрузить выбранные конфиги в файл или импортировать файл',
-  'configsDialogHint': 'Выберите серверы и JSON-подписки для выгрузки одним массивом.',
+  'importConfigsHint':
+      'Выгрузить выбранные конфиги в файл или импортировать файл',
+  'configsDialogHint':
+      'Выберите серверы и JSON-подписки для выгрузки одним массивом.',
   'configsNoServers': 'Нет серверов или JSON-подписок для выгрузки',
   'configsNothingSelected': 'Ничего не выбрано',
   'selectAll': 'Выбрать все',
@@ -258,7 +279,8 @@ const Map<String, String> _stringsRu = {
   'importingSubscription': 'Загрузка подписки…',
   'subscriptionAdded': 'Подписка «{0}» добавлена: серверов {1}',
   'subscriptionUpdated': 'Подписка «{0}» обновлена: серверов {1}',
-  'errorInsecureConnection': 'Небезопасное соединение: разрешены только ссылки https://',
+  'errorInsecureConnection':
+      'Небезопасное соединение: разрешены только ссылки https://',
   'errorInvalidUrl': 'Некорректный формат ссылки',
   'errorNetwork': 'Ошибка сети: не удалось скачать подписку',
   'errorNoServersInSubscription': 'В подписке не найдено серверов',
@@ -356,6 +378,26 @@ const Map<String, String> _stringsRu = {
   'appsPickerEmpty': 'Приложения не найдены',
   'appsLoadFailed': 'Не удалось получить список приложений',
   'appsSelected': 'Выбрано: {0}',
+  'geoipSource': 'Источник GeoIP',
+  'geoipSourceHint': 'Набор geoip.dat для правил geoip: в конфигурации',
+  'geoipV2fly': 'v2fly (стандартный)',
+  'geoipV2flyHint': 'Официальный geoip.dat от v2fly',
+  'geoipLoyalsoldier': 'Loyalsoldier (расширенный)',
+  'geoipLoyalsoldierHint': 'Расширенный список, включая geoip:telegram',
+  'geoipCustomSources': 'Свои источники',
+  'geoipAddCustom': 'Добавить свой источник',
+  'geoipAddCustomHint': 'Название и прямая ссылка на geoip.dat',
+  'geoipName': 'Название',
+  'geoipUrl': 'URL geoip.dat',
+  'geoipEmptyCustom': 'Свои источники пока не добавлены',
+  'geoipDelete': 'Удалить источник',
+  'geoipRefresh': 'Обновить geoip.dat',
+  'geoipAdded': 'Источник GeoIP добавлен',
+  'geoipSelected': 'Источник GeoIP выбран',
+  'geoipInvalid': 'Укажите название и http(s)-ссылку на geoip.dat',
+  'geoipDownloading': 'Скачивание geoip.dat…',
+  'geoipDownloaded': 'geoip.dat обновлён',
+  'geoipDownloadFailed': 'Не удалось скачать geoip.dat',
   'pingHttpMode': 'HTTP-режим',
   'pingHttpModeHint': 'Как отправлять запрос при пинге HTTP GET/HEAD',
   'pingHttpDefault': 'Default',
@@ -451,7 +493,8 @@ const Map<String, String> _stringsEn = {
   'ipv4': 'IPv4',
   'ipv6': 'IPv6',
   'fragmentation': 'TLS fragmentation',
-  'fragmentationHint': 'Split the TLS handshake to bypass DPI (VLESS/VMess/Trojan)',
+  'fragmentationHint':
+      'Split the TLS handshake to bypass DPI (VLESS/VMess/Trojan)',
   'fragmentPackets': 'Packets to fragment',
   'fragmentPacketsHint': 'tlshello or a range such as 1-3',
   'fragmentLength': 'Fragment length',
@@ -468,7 +511,8 @@ const Map<String, String> _stringsEn = {
   'advancedHint': 'Idle timeout, connection limits, logs and routes',
   'advancedConnections': 'Connections',
   'idleTimeout': 'Idle timeout',
-  'idleTimeoutHint': 'Close inactive connections after N seconds (0 — no limit)',
+  'idleTimeoutHint':
+      'Close inactive connections after N seconds (0 — no limit)',
   'maxTcpConnections': 'Max TCP connections',
   'maxTcpConnectionsHint': 'Concurrent TCP per mux channel (when MUX is on)',
   'maxUdpConnections': 'Max UDP connections',
@@ -483,7 +527,8 @@ const Map<String, String> _stringsEn = {
   'retention14d': '14 days',
   'retention30d': '30 days',
   'excludedRoutes': 'Excluded routes',
-  'excludedRoutesHint': 'IP ranges (CIDR) outside the tunnel, one per line or comma-separated',
+  'excludedRoutesHint':
+      'IP ranges (CIDR) outside the tunnel, one per line or comma-separated',
   'excludedRoutesPlaceholder': '192.168.0.0/16\n10.0.0.0/8',
   'advancedApplyHint': 'Applies on the next connection',
   'diagnostics': 'Diagnostics',
@@ -523,7 +568,8 @@ const Map<String, String> _stringsEn = {
   'resetDone': 'Settings reset',
   'addedServers': 'Servers added: {0}',
   'noNewServers': 'No new servers found: duplicates or a parse error',
-  'unrecognizedInput': 'Could not detect the format: paste links, JSON, or base64',
+  'unrecognizedInput':
+      'Could not detect the format: paste links, JSON, or base64',
   'allSubscriptions': 'All subscriptions',
   'subscriptionsServersBadge': 'sub. {0} · srv. {1}',
   'importAction': 'Import',
@@ -547,7 +593,8 @@ const Map<String, String> _stringsEn = {
   'sortPing': 'By ping',
   'sortName': 'By name',
   'updateInterval': 'Update interval',
-  'updateIntervalHint': 'Default interval (6h); provider interval takes priority',
+  'updateIntervalHint':
+      'Default interval (6h); provider interval takes priority',
   'intervalNever': 'Never',
   'interval30m': '30 minutes',
   'interval60m': '60 minutes',
@@ -567,7 +614,8 @@ const Map<String, String> _stringsEn = {
   'shareImported': 'Subscriptions added: {0}, servers: {1}',
   'shareImportPartial': 'Subscriptions added: {0}, servers: {1}; errors: {2}',
   'shareNothingNew': 'No new subscriptions or servers',
-  'shareImportFailed': 'QR code was not recognized or contains no OneBox subscriptions',
+  'shareImportFailed':
+      'QR code was not recognized or contains no OneBox subscriptions',
   'editServerJson': 'Edit server JSON',
   'serverJsonTitle': 'JSON: {0}',
   'serverJsonHint': 'Full server config. Invalid JSON will not be saved.',
@@ -579,7 +627,8 @@ const Map<String, String> _stringsEn = {
   'qrImageNoCode': 'No QR code found in the image',
   'importConfigs': 'Import configs',
   'importConfigsHint': 'Export selected configs to a file or import a file',
-  'configsDialogHint': 'Select servers and JSON subscriptions to export as one array.',
+  'configsDialogHint':
+      'Select servers and JSON subscriptions to export as one array.',
   'configsNoServers': 'No servers or JSON subscriptions to export',
   'configsNothingSelected': 'Nothing selected',
   'selectAll': 'Select all',
@@ -607,7 +656,8 @@ const Map<String, String> _stringsEn = {
   'importingSubscription': 'Downloading subscription…',
   'subscriptionAdded': 'Subscription “{0}” added: {1} servers',
   'subscriptionUpdated': 'Subscription “{0}” updated: {1} servers',
-  'errorInsecureConnection': 'Insecure connection: only https:// links are allowed',
+  'errorInsecureConnection':
+      'Insecure connection: only https:// links are allowed',
   'errorInvalidUrl': 'Invalid link format',
   'errorNetwork': 'Network error: could not download the subscription',
   'errorNoServersInSubscription': 'No servers found in the subscription',
@@ -705,6 +755,26 @@ const Map<String, String> _stringsEn = {
   'appsPickerEmpty': 'No apps found',
   'appsLoadFailed': 'Could not load the app list',
   'appsSelected': 'Selected: {0}',
+  'geoipSource': 'GeoIP source',
+  'geoipSourceHint': 'geoip.dat dataset used for geoip: rules in the config',
+  'geoipV2fly': 'v2fly (standard)',
+  'geoipV2flyHint': 'Official v2fly geoip.dat',
+  'geoipLoyalsoldier': 'Loyalsoldier (extended)',
+  'geoipLoyalsoldierHint': 'Extended list including geoip:telegram',
+  'geoipCustomSources': 'Custom sources',
+  'geoipAddCustom': 'Add custom source',
+  'geoipAddCustomHint': 'Name and direct link to geoip.dat',
+  'geoipName': 'Name',
+  'geoipUrl': 'geoip.dat URL',
+  'geoipEmptyCustom': 'No custom sources yet',
+  'geoipDelete': 'Delete source',
+  'geoipRefresh': 'Refresh geoip.dat',
+  'geoipAdded': 'GeoIP source added',
+  'geoipSelected': 'GeoIP source selected',
+  'geoipInvalid': 'Enter a name and an http(s) URL to geoip.dat',
+  'geoipDownloading': 'Downloading geoip.dat…',
+  'geoipDownloaded': 'geoip.dat updated',
+  'geoipDownloadFailed': 'Could not download geoip.dat',
   'pingHttpMode': 'HTTP mode',
   'pingHttpModeHint': 'How to send the request for HTTP GET/HEAD ping',
   'pingHttpDefault': 'Default',
@@ -726,7 +796,8 @@ const Map<String, String> _stringsFa = {
   'statusRunningTitle': 'VPN روشن است',
   'statusRunningDescription': 'ترافیک با تونل محافظت می‌شود',
   'statusErrorTitle': 'خطا',
-  'statusErrorDescription': 'پیکربندی را بررسی کنید و گزارش‌ها را به اشتراک بگذارید',
+  'statusErrorDescription':
+      'پیکربندی را بررسی کنید و گزارش‌ها را به اشتراک بگذارید',
   'statusStoppedShort': 'خاموش',
   'statusStartingShort': 'اتصال',
   'statusRunningShort': 'روشن',
@@ -800,7 +871,8 @@ const Map<String, String> _stringsFa = {
   'ipv4': 'IPv4',
   'ipv6': 'IPv6',
   'fragmentation': 'تکه‌سازی TLS',
-  'fragmentationHint': 'تقسیم دست‌دهی TLS برای دور زدن DPI (VLESS/VMess/Trojan)',
+  'fragmentationHint':
+      'تقسیم دست‌دهی TLS برای دور زدن DPI (VLESS/VMess/Trojan)',
   'fragmentPackets': 'بسته‌های تکه‌شده',
   'fragmentPacketsHint': 'tlshello یا یک بازه، مثلاً 1-3',
   'fragmentLength': 'طول قطعه',
@@ -817,7 +889,8 @@ const Map<String, String> _stringsFa = {
   'advancedHint': 'زمان انتظار بی‌کاری، محدودیت اتصال‌ها، گزارش‌ها و مسیرها',
   'advancedConnections': 'اتصال‌ها',
   'idleTimeout': 'زمان انتظار بی‌کاری',
-  'idleTimeoutHint': 'بستن اتصال‌های غیرفعال پس از چند ثانیه (۰ — بدون محدودیت)',
+  'idleTimeoutHint':
+      'بستن اتصال‌های غیرفعال پس از چند ثانیه (۰ — بدون محدودیت)',
   'maxTcpConnections': 'حداکثر اتصال‌های TCP',
   'maxTcpConnectionsHint': 'TCP هم‌زمان در هر کانال mux (با MUX روشن)',
   'maxUdpConnections': 'حداکثر اتصال‌های UDP',
@@ -832,7 +905,8 @@ const Map<String, String> _stringsFa = {
   'retention14d': '۱۴ روز',
   'retention30d': '۳۰ روز',
   'excludedRoutes': 'مسیرهای مستثنی',
-  'excludedRoutesHint': 'محدوده‌های IP (CIDR) خارج از تونل، هر کدام در یک خط یا با کاما',
+  'excludedRoutesHint':
+      'محدوده‌های IP (CIDR) خارج از تونل، هر کدام در یک خط یا با کاما',
   'excludedRoutesPlaceholder': '192.168.0.0/16\n10.0.0.0/8',
   'advancedApplyHint': 'در اتصال بعدی اعمال می‌شود',
   'diagnostics': 'عیب‌یابی',
@@ -927,8 +1001,10 @@ const Map<String, String> _stringsFa = {
   'galleryQrAction': 'QR از گالری',
   'qrImageNoCode': 'در تصویر کد QR پیدا نشد',
   'importConfigs': 'ورود پیکربندی‌ها',
-  'importConfigsHint': 'پیکربندی‌های انتخابی را در فایل ذخیره یا فایل را وارد کنید',
-  'configsDialogHint': 'سرورها و اشتراک‌های JSON را برای خروجی در یک آرایه انتخاب کنید.',
+  'importConfigsHint':
+      'پیکربندی‌های انتخابی را در فایل ذخیره یا فایل را وارد کنید',
+  'configsDialogHint':
+      'سرورها و اشتراک‌های JSON را برای خروجی در یک آرایه انتخاب کنید.',
   'configsNoServers': 'سرور یا اشتراک JSON برای خروجی نیست',
   'configsNothingSelected': 'چیزی انتخاب نشده',
   'selectAll': 'انتخاب همه',
@@ -1054,6 +1130,26 @@ const Map<String, String> _stringsFa = {
   'appsPickerEmpty': 'برنامه‌ای پیدا نشد',
   'appsLoadFailed': 'فهرست برنامه‌ها دریافت نشد',
   'appsSelected': 'انتخاب‌شده: {0}',
+  'geoipSource': 'منبع GeoIP',
+  'geoipSourceHint': 'مجموعه geoip.dat برای قوانین geoip: در پیکربندی',
+  'geoipV2fly': 'v2fly (استاندارد)',
+  'geoipV2flyHint': 'geoip.dat رسمی از v2fly',
+  'geoipLoyalsoldier': 'Loyalsoldier (گسترده)',
+  'geoipLoyalsoldierHint': 'فهرست گسترده شامل geoip:telegram',
+  'geoipCustomSources': 'منابع سفارشی',
+  'geoipAddCustom': 'افزودن منبع سفارشی',
+  'geoipAddCustomHint': 'نام و پیوند مستقیم به geoip.dat',
+  'geoipName': 'نام',
+  'geoipUrl': 'نشانی geoip.dat',
+  'geoipEmptyCustom': 'هنوز منبع سفارشی اضافه نشده است',
+  'geoipDelete': 'حذف منبع',
+  'geoipRefresh': 'به‌روزرسانی geoip.dat',
+  'geoipAdded': 'منبع GeoIP اضافه شد',
+  'geoipSelected': 'منبع GeoIP انتخاب شد',
+  'geoipInvalid': 'نام و نشانی http(s) برای geoip.dat را وارد کنید',
+  'geoipDownloading': 'در حال دانلود geoip.dat…',
+  'geoipDownloaded': 'geoip.dat به‌روزرسانی شد',
+  'geoipDownloadFailed': 'دانلود geoip.dat ناموفق بود',
   'pingHttpMode': 'حالت HTTP',
   'pingHttpModeHint': 'نحوه ارسال درخواست در پینگ HTTP GET/HEAD',
   'pingHttpDefault': 'Default',
@@ -1238,7 +1334,8 @@ const Map<String, String> _stringsZh = {
   'userAgent': 'User-Agent',
   'userAgentHint': '向订阅服务器发送请求时的标头',
   'pretendHapp': '伪装为 Happ',
-  'pretendHappHint': '使用 Happ/3.26.1 作为 User-Agent、3.26.1 作为 X-App-Version，并始终发送 X-HWID',
+  'pretendHappHint':
+      '使用 Happ/3.26.1 作为 User-Agent、3.26.1 作为 X-App-Version，并始终发送 X-HWID',
   'serverSort': '服务器排序',
   'serverSortHint': '订阅内服务器的排列顺序',
   'sortSubscription': '按订阅顺序',
@@ -1403,6 +1500,26 @@ const Map<String, String> _stringsZh = {
   'appsPickerEmpty': '未找到应用',
   'appsLoadFailed': '无法获取应用列表',
   'appsSelected': '已选：{0}',
+  'geoipSource': 'GeoIP 来源',
+  'geoipSourceHint': '用于配置中 geoip: 规则的 geoip.dat 数据集',
+  'geoipV2fly': 'v2fly（标准）',
+  'geoipV2flyHint': 'v2fly 官方 geoip.dat',
+  'geoipLoyalsoldier': 'Loyalsoldier（扩展）',
+  'geoipLoyalsoldierHint': '扩展列表，包含 geoip:telegram',
+  'geoipCustomSources': '自定义来源',
+  'geoipAddCustom': '添加自定义来源',
+  'geoipAddCustomHint': '名称和 geoip.dat 直链',
+  'geoipName': '名称',
+  'geoipUrl': 'geoip.dat URL',
+  'geoipEmptyCustom': '尚未添加自定义来源',
+  'geoipDelete': '删除来源',
+  'geoipRefresh': '刷新 geoip.dat',
+  'geoipAdded': '已添加 GeoIP 来源',
+  'geoipSelected': '已选择 GeoIP 来源',
+  'geoipInvalid': '请输入名称和 geoip.dat 的 http(s) 链接',
+  'geoipDownloading': '正在下载 geoip.dat…',
+  'geoipDownloaded': 'geoip.dat 已更新',
+  'geoipDownloadFailed': '无法下载 geoip.dat',
   'pingHttpMode': 'HTTP 模式',
   'pingHttpModeHint': 'HTTP GET/HEAD 探测请求方式',
   'pingHttpDefault': 'Default',
@@ -1429,7 +1546,10 @@ class OneBoxStrings {
 
   static OneBoxStrings forLanguage(AppLanguage language, {String? systemLang}) {
     final resolved = AppLanguage.resolve(language, systemLang);
-    return OneBoxStrings._(resolved.code, _allStrings[resolved.code] ?? _stringsEn);
+    return OneBoxStrings._(
+      resolved.code,
+      _allStrings[resolved.code] ?? _stringsEn,
+    );
   }
 
   String _fmt(String template, List<Object?> args) {
@@ -1598,7 +1718,8 @@ class OneBoxStrings {
   String get noNewServers => _s['noNewServers']!;
   String get unrecognizedInput => _s['unrecognizedInput']!;
   String get allSubscriptions => _s['allSubscriptions']!;
-  String subscriptionsServersBadge(int subscriptions, int servers) => _fmt(_s['subscriptionsServersBadge']!, [subscriptions, servers]);
+  String subscriptionsServersBadge(int subscriptions, int servers) =>
+      _fmt(_s['subscriptionsServersBadge']!, [subscriptions, servers]);
   String get importAction => _s['importAction']!;
   String get active => _s['active']!;
   String get showServers => _s['showServers']!;
@@ -1606,7 +1727,8 @@ class OneBoxStrings {
   String get noServersInSubscription => _s['noServersInSubscription']!;
   String get noSubscriptions => _s['noSubscriptions']!;
   String get noSubscriptionsHint => _s['noSubscriptionsHint']!;
-  String deleteSubscription(String name) => _fmt(_s['deleteSubscription']!, [name]);
+  String deleteSubscription(String name) =>
+      _fmt(_s['deleteSubscription']!, [name]);
   String get refreshSubscription => _s['refreshSubscription']!;
   String get subscriptionSettings => _s['subscriptionSettings']!;
   String get subscriptionSettingsHint => _s['subscriptionSettingsHint']!;
@@ -1637,8 +1759,10 @@ class OneBoxStrings {
   String get shareScanAction => _s['shareScanAction']!;
   String get shareScanPrompt => _s['shareScanPrompt']!;
   String get shareImporting => _s['shareImporting']!;
-  String shareImported(int subscriptions, int servers) => _fmt(_s['shareImported']!, [subscriptions, servers]);
-  String shareImportPartial(int subscriptions, int servers, int failed) => _fmt(_s['shareImportPartial']!, [subscriptions, servers, failed]);
+  String shareImported(int subscriptions, int servers) =>
+      _fmt(_s['shareImported']!, [subscriptions, servers]);
+  String shareImportPartial(int subscriptions, int servers, int failed) =>
+      _fmt(_s['shareImportPartial']!, [subscriptions, servers, failed]);
   String get shareNothingNew => _s['shareNothingNew']!;
   String get shareImportFailed => _s['shareImportFailed']!;
   String get editServerJson => _s['editServerJson']!;
@@ -1666,8 +1790,10 @@ class OneBoxStrings {
   String expiresLeft(int millis) => _formatRemaining(millis);
   String get expiredShort => _s['expiredShort']!;
   String get noExpiry => _s['noExpiry']!;
-  String trafficUsed(String used, String limit) => _fmt(_s['trafficUsed']!, [used, limit]);
-  String trafficUsedNoLimit(String value) => _fmt(_s['trafficUsedNoLimit']!, [value]);
+  String trafficUsed(String used, String limit) =>
+      _fmt(_s['trafficUsed']!, [used, limit]);
+  String trafficUsedNoLimit(String value) =>
+      _fmt(_s['trafficUsedNoLimit']!, [value]);
   String formatBytes(int bytes) => _formatBytes(bytes);
   String get addSubscriptionAction => _s['addSubscriptionAction']!;
   String get subscriptionDialogTitle => _s['subscriptionDialogTitle']!;
@@ -1678,12 +1804,15 @@ class OneBoxStrings {
   String get scanQrPrompt => _s['scanQrPrompt']!;
   String get clipboardNoHttpsUrl => _s['clipboardNoHttpsUrl']!;
   String get importingSubscription => _s['importingSubscription']!;
-  String subscriptionAdded(String name, int servers) => _fmt(_s['subscriptionAdded']!, [name, servers]);
-  String subscriptionUpdated(String name, int servers) => _fmt(_s['subscriptionUpdated']!, [name, servers]);
+  String subscriptionAdded(String name, int servers) =>
+      _fmt(_s['subscriptionAdded']!, [name, servers]);
+  String subscriptionUpdated(String name, int servers) =>
+      _fmt(_s['subscriptionUpdated']!, [name, servers]);
   String get errorInsecureConnection => _s['errorInsecureConnection']!;
   String get errorInvalidUrl => _s['errorInvalidUrl']!;
   String get errorNetwork => _s['errorNetwork']!;
-  String get errorNoServersInSubscription => _s['errorNoServersInSubscription']!;
+  String get errorNoServersInSubscription =>
+      _s['errorNoServersInSubscription']!;
   String get errorBadResponse => _s['errorBadResponse']!;
   String get serversSubscriptionTitle => _s['serversSubscriptionTitle']!;
   String deleteServer(String name) => _fmt(_s['deleteServer']!, [name]);
@@ -1709,12 +1838,14 @@ class OneBoxStrings {
   String get pingUrlOther => _s['pingUrlOther']!;
   String get pingUrlLabel => _s['pingUrlLabel']!;
   String get pingUrlHint => _s['pingUrlHint']!;
-  String defaultSubscriptionName(int count) => _fmt(_s['defaultSubscriptionName']!, [count]);
+  String defaultSubscriptionName(int count) =>
+      _fmt(_s['defaultSubscriptionName']!, [count]);
   String get close => _s['close']!;
   String get vpnActiveNotification => _s['vpnActiveNotification']!;
   String get notificationConnectingTitle => _s['notificationConnectingTitle']!;
   String get notificationRunning => _s['notificationRunning']!;
-  String notificationServer(String name) => _fmt(_s['notificationServer']!, [name]);
+  String notificationServer(String name) =>
+      _fmt(_s['notificationServer']!, [name]);
   String notificationPing(String name) => _fmt(_s['notificationPing']!, [name]);
   String get notificationPingNa => _s['notificationPingNa']!;
   String get notificationModeTun => _s['notificationModeTun']!;
@@ -1787,6 +1918,26 @@ class OneBoxStrings {
   String get faqNoResults => _s['faqNoResults']!;
   String get categoryAll => _s['categoryAll']!;
   String appsSelected(int count) => _fmt(_s['appsSelected']!, [count]);
+  String get geoipSource => _s['geoipSource']!;
+  String get geoipSourceHint => _s['geoipSourceHint']!;
+  String get geoipV2fly => _s['geoipV2fly']!;
+  String get geoipV2flyHint => _s['geoipV2flyHint']!;
+  String get geoipLoyalsoldier => _s['geoipLoyalsoldier']!;
+  String get geoipLoyalsoldierHint => _s['geoipLoyalsoldierHint']!;
+  String get geoipCustomSources => _s['geoipCustomSources']!;
+  String get geoipAddCustom => _s['geoipAddCustom']!;
+  String get geoipAddCustomHint => _s['geoipAddCustomHint']!;
+  String get geoipName => _s['geoipName']!;
+  String get geoipUrl => _s['geoipUrl']!;
+  String get geoipEmptyCustom => _s['geoipEmptyCustom']!;
+  String get geoipDelete => _s['geoipDelete']!;
+  String get geoipRefresh => _s['geoipRefresh']!;
+  String get geoipAdded => _s['geoipAdded']!;
+  String get geoipSelected => _s['geoipSelected']!;
+  String get geoipInvalid => _s['geoipInvalid']!;
+  String get geoipDownloading => _s['geoipDownloading']!;
+  String get geoipDownloaded => _s['geoipDownloaded']!;
+  String get geoipDownloadFailed => _s['geoipDownloadFailed']!;
 
   static const _millisPerHour = 3600000;
 
@@ -1808,28 +1959,40 @@ class OneBoxStrings {
       unit = _remainingUnits[2];
     }
     switch (_lang) {
-      case 'ru': return 'Осталось $count $unit';
-      case 'fa': return 'باقی‌مانده $count $unit';
-      case 'zh': return '剩余 $count $unit';
-      default: return '$count $unit left';
+      case 'ru':
+        return 'Осталось $count $unit';
+      case 'fa':
+        return 'باقی‌مانده $count $unit';
+      case 'zh':
+        return '剩余 $count $unit';
+      default:
+        return '$count $unit left';
     }
   }
 
   List<String> get _remainingUnits {
     switch (_lang) {
-      case 'ru': return const ['ч.', 'дн.', 'мес.'];
-      case 'fa': return const ['ساعت', 'روز', 'ماه'];
-      case 'zh': return const ['小时', '天', '个月'];
-      default: return const ['h', 'd', 'mo'];
+      case 'ru':
+        return const ['ч.', 'дн.', 'мес.'];
+      case 'fa':
+        return const ['ساعت', 'روز', 'ماه'];
+      case 'zh':
+        return const ['小时', '天', '个月'];
+      default:
+        return const ['h', 'd', 'mo'];
     }
   }
 
   List<String> get _byteUnits {
     switch (_lang) {
-      case 'ru': return const ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
-      case 'fa': return const ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'];
-      case 'zh': return const ['字节', 'KB', 'MB', 'GB', 'TB'];
-      default: return const ['B', 'KB', 'MB', 'GB', 'TB'];
+      case 'ru':
+        return const ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'];
+      case 'fa':
+        return const ['بایت', 'کیلوبایت', 'مگابایت', 'گیگابایت', 'ترابایت'];
+      case 'zh':
+        return const ['字节', 'KB', 'MB', 'GB', 'TB'];
+      default:
+        return const ['B', 'KB', 'MB', 'GB', 'TB'];
     }
   }
 
@@ -1843,7 +2006,9 @@ class OneBoxStrings {
       index++;
     }
     if (index == 0) return '$bytes ${units[0]}';
-    final text = value % 1.0 == 0.0 ? value.toStringAsFixed(0) : value.toStringAsFixed(1);
+    final text = value % 1.0 == 0.0
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
     return '$text ${units[index]}';
   }
 }

@@ -213,6 +213,12 @@ func (d *Dispatcher) Call(method string, raw json.RawMessage) (any, error) {
 		}
 		return map[string]any{"ok": true, "status": svc.Engine.Status()}, nil
 
+	case "geoip.refresh":
+		if err := svc.RefreshGeoIP(); err != nil {
+			return nil, err
+		}
+		return map[string]any{"ok": true}, nil
+
 	case "vpn.killSwitch":
 		var p struct {
 			Enabled bool `json:"enabled"`

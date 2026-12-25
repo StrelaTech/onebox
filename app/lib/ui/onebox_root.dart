@@ -13,14 +13,18 @@ import 'motion.dart';
 
 /// Root widget: starts the Go core, then shows the shell.
 class OneBoxRoot extends StatefulWidget {
-  const OneBoxRoot({super.key});
+  const OneBoxRoot({super.key, this.initialLink});
+  final String? initialLink;
 
   @override
   State<OneBoxRoot> createState() => _OneBoxRootState();
 }
 
 class _OneBoxRootState extends State<OneBoxRoot> {
-  late final AppState _app = AppState(CoreClient());
+  late final AppState _app = AppState(
+    CoreClient(),
+    initialLink: widget.initialLink,
+  );
 
   @override
   void initState() {
@@ -35,7 +39,8 @@ class _OneBoxRootState extends State<OneBoxRoot> {
   @override
   void dispose() {
     _app.dispose();
-    final keepCore = Platform.isAndroid &&
+    final keepCore =
+        Platform.isAndroid &&
         (_app.status.running ||
             _app.status.starting ||
             _app.killSwitchActive ||
@@ -52,7 +57,8 @@ class _OneBoxRootState extends State<OneBoxRoot> {
         final settings = _app.settings;
         Motion.enabled = settings.animations;
         final systemDark =
-            WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+            Brightness.dark;
         final theme = settings.theme;
         final language = AppLanguage.fromCode(settings.language);
         final resolvedLang = AppLanguage.resolve(
@@ -64,16 +70,23 @@ class _OneBoxRootState extends State<OneBoxRoot> {
           debugShowCheckedModeBanner: false,
           title: 'OneBox',
           locale: Locale(resolvedLang.code),
-          supportedLocales: const [Locale('ru'), Locale('en'), Locale('fa'), Locale('zh')],
+          supportedLocales: const [
+            Locale('ru'),
+            Locale('en'),
+            Locale('fa'),
+            Locale('zh'),
+          ],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: ThemeData(
             brightness: dark ? Brightness.dark : Brightness.light,
-            scaffoldBackgroundColor: resolveColors(theme, systemDark).background,
+            scaffoldBackgroundColor: resolveColors(
+              theme,
+              systemDark,
+            ).background,
           ),
           builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              disableAnimations: !settings.animations,
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(disableAnimations: !settings.animations),
             child: OneBoxTheme(
               theme: theme,
               language: language,
@@ -142,8 +155,9 @@ class _BootstrapMessage extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: context.suiTheme.textStyles.headline1
-                    .copyWith(color: colors.onBackground),
+                style: context.suiTheme.textStyles.headline1.copyWith(
+                  color: colors.onBackground,
+                ),
               ),
               const SizedBox(height: 16),
               if (loading) ...[
@@ -158,14 +172,18 @@ class _BootstrapMessage extends StatelessWidget {
               Text(
                 message,
                 textAlign: TextAlign.center,
-                style: context.suiTheme.textStyles.body2
-                    .copyWith(color: colors.onBackgroundVariant),
+                style: context.suiTheme.textStyles.body2.copyWith(
+                  color: colors.onBackgroundVariant,
+                ),
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 18),
                 SuiButton(
                   onPressed: onAction,
-                  child: Text(actionLabel!, style: context.suiTheme.textStyles.button),
+                  child: Text(
+                    actionLabel!,
+                    style: context.suiTheme.textStyles.button,
+                  ),
                 ),
               ],
             ],

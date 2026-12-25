@@ -22,6 +22,7 @@ import (
 // Engine owns the external xray process.
 type Engine struct {
 	mu       sync.Mutex
+	geoMu    sync.Mutex
 	cmd      *exec.Cmd
 	done     chan struct{}
 	stopping bool
@@ -238,11 +239,11 @@ func (e *Engine) buildCommand(cfgPath string, tunFd int, logOutput bool) (*exec.
 	return cmd, extra, nil
 }
 
-func (e *Engine) startProcessLocked(cfg string, tunFd int) error {
+func (e *Engine) startProcessLocked(cfg string, tunFd int, st model.Settings) error {
 	if e.cmd != nil {
 		return errors.New("xray is already running")
 	}
-	e.EnsureGeo()
+	e.EnsureGeo(st)
 	cfgPath, err := e.writeConfig(cfg)
 	if err != nil {
 		return err
@@ -305,14 +306,14 @@ func (e *Engine) waitProcess(cmd *exec.Cmd, done chan struct{}) {
 
 // Start starts the instance with a complete config. tunFd < 0 means no fd is passed
 // (Windows creates the Wintun adapter itself).
-func (e *Engine) Start(cfg string, tunFd int) error {
+func (e *Engine) Start(cfg string, tunFd int, st model.Settings) error {
 	e.mu.Lock()
 	if e.cmd != nil {
 		e.mu.Unlock()
 		return errors.New("xray is already running")
 	}
 	e.setStatus(model.VpnStatus{State: model.StatusStarting})
-	err := e.startProcessLocked(cfg, tunFd)
+	err := e.startProcessLocked(cfg, tunFd, st)
 	e.mu.Unlock()
 	if err != nil {
 		e.setStatus(model.VpnStatus{State: model.StatusError, Message: err.Error()})

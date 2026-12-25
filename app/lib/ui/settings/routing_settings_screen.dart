@@ -24,6 +24,7 @@ class RoutingSettingsScreen extends StatefulWidget {
 
 class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
   bool _loadingApps = false;
+  bool _refreshingGeoIP = false;
 
   AppState get app => widget.app;
 
@@ -31,6 +32,135 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
     final next = fn(app.settings.network);
     app.updateSettings((st) => st.copyWith(network: next));
     return next;
+  }
+
+  void _selectGeoIP(String provider, String label) {
+    app.updateSettings((st) => st.copyWith(geoipProvider: provider));
+    if (mounted) showToast(context, '${app.s.geoipSelected}: $label');
+  }
+
+  Future<void> _refreshGeoIP() async {
+    if (_refreshingGeoIP) return;
+    final s = app.s;
+    setState(() => _refreshingGeoIP = true);
+    try {
+      await app.refreshGeoIP();
+      if (mounted) showToast(context, s.geoipDownloaded);
+    } catch (_) {
+      if (mounted) showToast(context, s.geoipDownloadFailed);
+    } finally {
+      if (mounted) setState(() => _refreshingGeoIP = false);
+    }
+  }
+
+  Future<void> _addCustomGeoIP() async {
+    final s = app.s;
+    final colors = context.suiColors;
+    final nameCtrl = TextEditingController();
+    final urlCtrl = TextEditingController();
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (dialogContext) {
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            void submit() {
+              final name = nameCtrl.text.trim();
+              final url = urlCtrl.text.trim();
+              final uri = Uri.tryParse(url);
+              if (name.isEmpty ||
+                  url.isEmpty ||
+                  uri == null ||
+                  uri.host.isEmpty ||
+                  (uri.scheme != 'http' && uri.scheme != 'https')) {
+                setDialogState(() => error = s.geoipInvalid);
+                return;
+              }
+              Navigator.of(dialogContext).pop((name, url));
+            }
+
+            return SuiDialog(
+              title: s.geoipAddCustom,
+              onClose: () => Navigator.of(dialogContext).pop(),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SuiTextField(
+                    controller: nameCtrl,
+                    placeholder: s.geoipName,
+                    onChanged: (_) {
+                      if (error != null) setDialogState(() => error = null);
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  SuiTextField(
+                    controller: urlCtrl,
+                    placeholder: s.geoipUrl,
+                    leading: Padding(
+                      padding: const EdgeInsets.only(left: 12),
+                      child: SuiIcon(
+                        SuiIcons.link,
+                        size: 20,
+                        color: colors.onSurfaceContainerVariant,
+                      ),
+                    ),
+                    onChanged: (_) {
+                      if (error != null) setDialogState(() => error = null);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    s.geoipAddCustomHint,
+                    style: context.suiTheme.textStyles.footnote2.copyWith(
+                      color: colors.onSurfaceContainerVariant,
+                    ),
+                  ),
+                  if (error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      error!,
+                      style: context.suiTheme.textStyles.footnote2.copyWith(
+                        color: colors.error,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  SuiButton(
+                    onPressed: submit,
+                    child: Text(
+                      s.addSubscriptionAction,
+                      style: context.suiTheme.textStyles.button,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+    nameCtrl.dispose();
+    urlCtrl.dispose();
+    if (result == null) return;
+    final (name, url) = result;
+    app.updateSettings((st) {
+      final list = List<GeoIPSource>.from(st.geoipCustom);
+      final existing = list.indexWhere((e) => e.url == url);
+      if (existing >= 0) {
+        return st.copyWith(geoipProvider: list[existing].id);
+      }
+      var id =
+          'custom-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+      var suffix = 2;
+      while (list.any((e) => e.id == id)) {
+        id = '$id-$suffix';
+        suffix++;
+      }
+      list.add(GeoIPSource(id: id, name: name, url: url));
+      return st.copyWith(geoipCustom: list, geoipProvider: id);
+    });
+    if (mounted) showToast(context, s.geoipAdded);
   }
 
   Future<void> _pickApps({
@@ -219,6 +349,17 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
     final colors = context.suiColors;
     final net = app.settings.network;
     final android = Platform.isAndroid;
+    final selectedGeoProvider = app.settings.geoipProvider;
+    final selectedGeoLabel = switch (selectedGeoProvider) {
+      'loyalsoldier' => s.geoipLoyalsoldier,
+      'v2fly' => s.geoipV2fly,
+      _ =>
+        app.settings.geoipCustom
+                .where((e) => e.id == selectedGeoProvider)
+                .map((e) => e.name)
+                .firstOrNull ??
+            s.geoipV2fly,
+    };
 
     return SettingsScaffold(
       title: s.routing,
@@ -236,6 +377,114 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          SettingsSection(
+            title: s.geoipSource,
+            icon: const SuiIcon(SuiIcons.globe, size: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppDropdownRow(
+                  icon: const SuiIcon(SuiIcons.globe, size: 19),
+                  title: s.geoipSource,
+                  subtitle: s.geoipSourceHint,
+                  selectedLabel: selectedGeoLabel,
+                  options: [
+                    (s.geoipV2fly, () => _selectGeoIP('v2fly', s.geoipV2fly)),
+                    (
+                      s.geoipLoyalsoldier,
+                      () => _selectGeoIP('loyalsoldier', s.geoipLoyalsoldier),
+                    ),
+                    for (final src in app.settings.geoipCustom)
+                      (src.name, () => _selectGeoIP(src.id, src.name)),
+                  ],
+                ),
+                SettingsDivider(startIndent: 18),
+                ActionRow(
+                  icon: const SuiIcon(SuiIcons.refresh, size: 19),
+                  title: s.geoipRefresh,
+                  subtitle: selectedGeoLabel,
+                  showArrow: false,
+                  trailing: _refreshingGeoIP
+                      ? Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: SuiCircularProgressIndicator(
+                            size: 20,
+                            strokeWidth: 2,
+                            fillColor: colors.primary,
+                            trackColor: colors.surfaceContainerHigh,
+                          ),
+                        )
+                      : null,
+                  onTap: _refreshGeoIP,
+                ),
+              ],
+            ),
+          ),
+          SettingsSection(
+            title: s.geoipCustomSources,
+            icon: const SuiIcon(SuiIcons.database, size: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (app.settings.geoipCustom.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                    child: Text(
+                      s.geoipEmptyCustom,
+                      style: context.suiTheme.textStyles.footnote2.copyWith(
+                        color: colors.onSurfaceContainerVariant,
+                      ),
+                    ),
+                  )
+                else
+                  for (var i = 0; i < app.settings.geoipCustom.length; i++) ...[
+                    if (i > 0) const SettingsDivider(),
+                    ActionRow(
+                      icon: const SuiIcon(SuiIcons.link, size: 19),
+                      title: app.settings.geoipCustom[i].name,
+                      subtitle: app.settings.geoipCustom[i].url,
+                      showArrow: false,
+                      onTap: () {
+                        final src = app.settings.geoipCustom[i];
+                        _selectGeoIP(src.id, src.name);
+                      },
+                      trailing: SuiIconButton(
+                        onPressed: () {
+                          final src = app.settings.geoipCustom[i];
+                          app.updateSettings((st) {
+                            final list = st.geoipCustom
+                                .where((e) => e.id != src.id)
+                                .toList();
+                            return st.copyWith(
+                              geoipCustom: list,
+                              geoipProvider: st.geoipProvider == src.id
+                                  ? 'v2fly'
+                                  : st.geoipProvider,
+                            );
+                          });
+                        },
+                        tooltip: s.geoipDelete,
+                        icon: SuiIcon(
+                          SuiIcons.trash,
+                          size: 19,
+                          color: colors.onSurfaceContainerVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                const SettingsDivider(),
+                ActionRow(
+                  icon: const SuiIcon(SuiIcons.plus, size: 19),
+                  title: s.geoipAddCustom,
+                  subtitle: s.geoipAddCustomHint,
+                  onTap: _addCustomGeoIP,
+                ),
+              ],
+            ),
+          ),
           SettingsSection(
             title: s.directDomains,
             icon: const SuiIcon(SuiIcons.globe, size: 14),

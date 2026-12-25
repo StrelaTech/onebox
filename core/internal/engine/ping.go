@@ -186,8 +186,8 @@ func freeLocalPort() (int, error) {
 }
 
 // startTempProcess launches a short-lived xray process for a ping probe.
-func (e *Engine) startTempProcess(cfg string) (*exec.Cmd, string, error) {
-	e.EnsureGeo()
+func (e *Engine) startTempProcess(cfg string, st model.Settings) (*exec.Cmd, string, error) {
+	e.EnsureGeo(st)
 	cfgPath, err := e.writeConfig(cfg)
 	if err != nil {
 		return nil, "", err
@@ -220,7 +220,7 @@ func (e *Engine) httpPing(method model.PingMethod, server model.Server, st model
 		return 0, err
 	}
 	cfg := xraycfg.WithSocksOn(xraycfg.Build(server, st.BlockAds, st.Network), port)
-	cmd, cfgPath, err := e.startTempProcess(cfg)
+	cmd, cfgPath, err := e.startTempProcess(cfg, st)
 	if err != nil {
 		return 0, err
 	}

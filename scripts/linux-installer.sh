@@ -109,10 +109,11 @@ cat > "$APPS_DIR/onebox.desktop" <<DESKTOP
 Type=Application
 Name=OneBox
 Comment=VPN-клиент OneBox (xray)
-Exec=$BIN_DIR/onebox
+Exec=$BIN_DIR/onebox %u
 Icon=onebox
 Terminal=false
 Categories=Network;Security;
+MimeType=x-scheme-handler/onebox;
 DESKTOP
 
 # Отдельный деинсталлятор, чтобы не зависеть от исходного .run.

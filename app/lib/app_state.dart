@@ -11,7 +11,7 @@ import 'models.dart';
 import 'platform_autostart.dart';
 
 class AppState extends ChangeNotifier {
-  AppState(this.client);
+  AppState(this.client, {String? initialLink}) : _deferredLink = initialLink;
 
   final CoreClient client;
 
@@ -113,27 +113,8 @@ class AppState extends ChangeNotifier {
           break;
         case 'import':
           if (arg.isEmpty) return;
-          var payload = arg;
-          try {
-            payload = Uri.decodeComponent(payload);
-          } catch (_) {}
-          final normalized = payload
-              .replaceAll('-', '+')
-              .replaceAll('_', '/')
-              .replaceAll('\n', '')
-              .replaceAll('\r', '')
-              .replaceAll(' ', '');
-          final padded = normalized.padRight(
-            (normalized.length + 3) ~/ 4 * 4,
-            '=',
-          );
-          try {
-            final decoded = utf8.decode(
-              base64.decode(padded),
-              allowMalformed: true,
-            );
-            await addText(decoded);
-          } catch (_) {}
+          final decoded = _decodeDeepLinkBase64(arg);
+          if (decoded != null) await addText(decoded);
           break;
         case 'add':
           if (arg.isEmpty) return;
@@ -143,8 +124,175 @@ class AppState extends ChangeNotifier {
           } catch (_) {}
           await addText(target);
           break;
+        case 'routing':
+          if (arg.isEmpty) return;
+          final subSlash = arg.indexOf('/');
+          final subAction = (subSlash < 0 ? arg : arg.substring(0, subSlash))
+              .toLowerCase();
+          final payloadArg = subSlash < 0 ? '' : arg.substring(subSlash + 1);
+          if (subAction == 'add' || subAction == 'onadd') {
+            _addGeoIPFromDeepLink(payloadArg, select: subAction == 'onadd');
+          }
+          break;
       }
     } catch (_) {}
+  }
+
+  String? _decodeDeepLinkBase64(String arg) {
+    var payload = arg.trim();
+    if (payload.isEmpty) return null;
+    try {
+      payload = Uri.decodeComponent(payload);
+    } catch (_) {}
+    payload = payload.replaceAll(RegExp(r'\s+'), '');
+    final normalized = payload.replaceAll('-', '+').replaceAll('_', '/');
+    final padded = normalized.padRight((normalized.length + 3) ~/ 4 * 4, '=');
+    try {
+      final decoded = utf8
+          .decode(base64.decode(padded), allowMalformed: true)
+          .trim();
+      return decoded.isEmpty ? null : decoded;
+    } catch (_) {
+      // Also accept a plain URL not wrapped in base64.
+      if (payload.toLowerCase().startsWith('http://') ||
+          payload.toLowerCase().startsWith('https://')) {
+        return payload;
+      }
+      return null;
+    }
+  }
+
+  void _addGeoIPFromDeepLink(String arg, {required bool select}) {
+    final decoded = _decodeDeepLinkBase64(arg);
+    if (decoded == null) return;
+    final parsed = _parseGeoIPPayload(decoded);
+    if (parsed == null) return;
+    final url = parsed.$2;
+    final providedName = parsed.$1.trim();
+    updateSettings((st) {
+      final list = List<GeoIPSource>.from(st.geoipCustom);
+      final existingIndex = list.indexWhere((e) => e.url == url);
+      GeoIPSource source;
+      if (existingIndex >= 0) {
+        source = list[existingIndex];
+      } else {
+        var id =
+            'custom-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+        var suffix = 2;
+        while (list.any((e) => e.id == id)) {
+          id = '$id-$suffix';
+          suffix++;
+        }
+        final name = providedName.isNotEmpty
+            ? providedName
+            : _geoIPNameFromUrl(url);
+        source = GeoIPSource(id: id, name: name, url: url);
+        list.add(source);
+      }
+      return st.copyWith(
+        geoipCustom: list,
+        geoipProvider: select ? source.id : st.geoipProvider,
+      );
+    });
+  }
+
+  (String name, String url)? _parseGeoIPPayload(String payload) {
+    var text = payload.trim();
+    if (text.isEmpty) return null;
+
+    dynamic decoded;
+    var isJson = false;
+    try {
+      decoded = jsonDecode(text);
+      isJson = true;
+    } catch (_) {}
+
+    String? name;
+    String? url;
+    if (isJson) {
+      dynamic node = decoded;
+      for (var depth = 0; depth < 4 && node != null; depth++) {
+        if (node is List) {
+          node = node.isEmpty ? null : node.first;
+          continue;
+        }
+        if (node is String) {
+          text = node.trim();
+          break;
+        }
+        if (node is! Map) break;
+        final map = Map<String, dynamic>.from(node);
+        String? pick(List<String> keys) {
+          for (final key in keys) {
+            final value = map[key];
+            if (value is String && value.trim().isNotEmpty) return value.trim();
+          }
+          return null;
+        }
+
+        url ??= pick(const [
+          'url',
+          'link',
+          'uri',
+          'href',
+          'source',
+          'src',
+          'geoipUrl',
+          'geoip_url',
+        ]);
+        name ??= pick(const [
+          'name',
+          'title',
+          'label',
+          'geoipName',
+          'geoip_name',
+        ]);
+        if (url != null) {
+          text = url;
+          break;
+        }
+        dynamic next;
+        for (final key in const ['geoip', 'source', 'data', 'item', 'items']) {
+          if (map[key] != null) {
+            next = map[key];
+            break;
+          }
+        }
+        node = next;
+      }
+    }
+
+    if (url == null) {
+      final match = RegExp(r'''https?://[^\s|,;<>"']+''').firstMatch(text);
+      if (match == null) return null;
+      url = match.group(0)!;
+      final rest =
+          (text.substring(0, match.start) + ' ' + text.substring(match.end))
+              .replaceAll(RegExp(r'[|,;]+'), ' ')
+              .trim();
+      if (rest.isNotEmpty && rest.length <= 80) name = rest;
+    }
+
+    final normalizedUrl = url.trim().replaceAll(RegExp(r'[),.;]+$'), '');
+    final uri = Uri.tryParse(normalizedUrl);
+    if (uri == null ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
+      return null;
+    }
+    return (name?.trim() ?? '', normalizedUrl);
+  }
+
+  String _geoIPNameFromUrl(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return url;
+    final host = uri.host.trim();
+    if (host.isNotEmpty) return host;
+    return url;
+  }
+
+  Future<void> refreshGeoIP() async {
+    await client.call('geoip.refresh');
   }
 
   // ── Scheduled subscription updates ───────────────────────────────────────
