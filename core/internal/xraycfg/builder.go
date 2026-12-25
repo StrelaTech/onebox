@@ -98,7 +98,7 @@ func Build(server model.Server, blockAds bool, network model.NetworkOptions) str
 		"log":       map[string]any{"loglevel": "warning"},
 		"outbounds": outbounds,
 		"dns": map[string]any{
-			"servers":       []any{"1.1.1.1", "8.8.8.8"},
+			"servers":       defaultDNSServers(),
 			"queryStrategy": network.QueryStrategy(),
 		},
 		"routing": routing(blockAds, network),

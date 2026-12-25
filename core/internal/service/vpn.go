@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"runtime"
 	"strings"
 	"time"
 
@@ -119,7 +120,11 @@ func (s *Service) Connect() error {
 		return err
 	}
 	withSocks := settings.ConnectionMode == model.ModeTUNPlusProxy
-	full := xraycfg.WithTun(cfg, opts.TunName, opts.MTU, withSocks)
+	var mark uint32
+	if runtime.GOOS == "linux" {
+		mark = xraycfg.TunMark
+	}
+	full := xraycfg.WithTunMarked(cfg, opts.TunName, opts.MTU, withSocks, mark)
 	if err := s.Engine.Start(full, fd, settings); err != nil {
 		s.Log.E("vpn: engine start failed: %v", err)
 		s.VPN.Close(false)

@@ -111,3 +111,58 @@ func TestWithInbounds(t *testing.T) {
 		t.Fatalf("with inbounds: %s", out)
 	}
 }
+
+func TestWithTunInterceptsDNS(t *testing.T) {
+	raw := `{"outbounds":[{"tag":"proxy","protocol":"vless"},{"tag":"direct","protocol":"freedom"}],"dns":{"servers":[{"address":"https://1.1.1.1/dns-query"}]},"routing":{"rules":[{"type":"field","ip":["1.1.1.1"],"outboundTag":"proxy"}]}}`
+	out := WithTunMarked(raw, "onebox0", 1500, false, TunMark)
+	var cfg map[string]any
+	if err := json.Unmarshal([]byte(out), &cfg); err != nil {
+		t.Fatalf("invalid config: %v", err)
+	}
+	seenDNSOut := false
+	for _, item := range cfg["outbounds"].([]any) {
+		ob := item.(map[string]any)
+		if ob["tag"] == "dns-out" && ob["protocol"] == "dns" {
+			seenDNSOut = true
+		}
+	}
+	if !seenDNSOut {
+		t.Fatalf("missing dns-out outbound: %s", out)
+	}
+	for _, item := range cfg["outbounds"].([]any) {
+		ob := item.(map[string]any)
+		if ob["tag"] == "dns-out" {
+			continue
+		}
+		stream, _ := ob["streamSettings"].(map[string]any)
+		sockopt, _ := stream["sockopt"].(map[string]any)
+		if sockopt["mark"] != float64(TunMark) {
+			t.Fatalf("outbound %v mark = %v, want %d", ob["tag"], sockopt["mark"], TunMark)
+		}
+	}
+	rules := cfg["routing"].(map[string]any)["rules"].([]any)
+	if len(rules) != 2 {
+		t.Fatalf("rules = %+v", rules)
+	}
+	first := rules[0].(map[string]any)
+	if first["port"] != "53" || first["outboundTag"] != "dns-out" {
+		t.Fatalf("first rule = %+v", first)
+	}
+	// Existing dns-out outbound/rule must not be duplicated.
+	again := WithTunMarked(out, "onebox0", 1500, false, TunMark)
+	var cfg2 map[string]any
+	_ = json.Unmarshal([]byte(again), &cfg2)
+	count := 0
+	for _, item := range cfg2["outbounds"].([]any) {
+		if item.(map[string]any)["tag"] == "dns-out" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("dns-out outbounds = %d", count)
+	}
+	rules2 := cfg2["routing"].(map[string]any)["rules"].([]any)
+	if len(rules2) != 2 {
+		t.Fatalf("duplicate dns rule: %+v", rules2)
+	}
+}
