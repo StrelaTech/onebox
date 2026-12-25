@@ -173,6 +173,11 @@ func (s *Service) RefreshGeoIP() error {
 	return s.Engine.RefreshGeoIP(s.Store.Settings())
 }
 
+// RefreshGeoSite re-downloads the GeoSite dataset selected in settings.
+func (s *Service) RefreshGeoSite() error {
+	return s.Engine.RefreshGeoSite(s.Store.Settings())
+}
+
 // ResetSettings resets settings to defaults.
 func (s *Service) ResetSettings() model.Settings {
 	saved := s.Store.ResetSettings()

@@ -165,125 +165,252 @@ class AppState extends ChangeNotifier {
   void _addGeoIPFromDeepLink(String arg, {required bool select}) {
     final decoded = _decodeDeepLinkBase64(arg);
     if (decoded == null) return;
-    final parsed = _parseGeoIPPayload(decoded);
-    if (parsed == null) return;
-    final url = parsed.$2;
-    final providedName = parsed.$1.trim();
+    final entries = _parseGeoPayloads(decoded);
+    if (entries.isEmpty) return;
     updateSettings((st) {
-      final list = List<GeoIPSource>.from(st.geoipCustom);
-      final existingIndex = list.indexWhere((e) => e.url == url);
-      GeoIPSource source;
-      if (existingIndex >= 0) {
-        source = list[existingIndex];
-      } else {
-        var id =
-            'custom-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
-        var suffix = 2;
-        while (list.any((e) => e.id == id)) {
-          id = '$id-$suffix';
-          suffix++;
+      var geoipList = List<GeoIPSource>.from(st.geoipCustom);
+      var geositeList = List<GeoIPSource>.from(st.geositeCustom);
+      var geoipProvider = st.geoipProvider;
+      var geositeProvider = st.geositeProvider;
+      for (final entry in entries) {
+        final isGeoSite = entry.$1 == 'geosite';
+        final list = isGeoSite ? geositeList : geoipList;
+        final url = entry.$3;
+        final providedName = entry.$2.trim();
+        final existingIndex = list.indexWhere((e) => e.url == url);
+        GeoIPSource source;
+        if (existingIndex >= 0) {
+          source = list[existingIndex];
+        } else {
+          var id =
+              'custom-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
+          var suffix = 2;
+          while (list.any((e) => e.id == id)) {
+            id = '$id-$suffix';
+            suffix++;
+          }
+          final name = providedName.isNotEmpty
+              ? providedName
+              : _geoSourceNameFromUrl(url);
+          source = GeoIPSource(id: id, name: name, url: url);
+          list.add(source);
         }
-        final name = providedName.isNotEmpty
-            ? providedName
-            : _geoIPNameFromUrl(url);
-        source = GeoIPSource(id: id, name: name, url: url);
-        list.add(source);
+        if (isGeoSite) {
+          geositeList = list;
+          if (select) geositeProvider = source.id;
+        } else {
+          geoipList = list;
+          if (select) geoipProvider = source.id;
+        }
       }
       return st.copyWith(
-        geoipCustom: list,
-        geoipProvider: select ? source.id : st.geoipProvider,
+        geoipCustom: geoipList,
+        geositeCustom: geositeList,
+        geoipProvider: geoipProvider,
+        geositeProvider: geositeProvider,
       );
     });
   }
 
-  (String name, String url)? _parseGeoIPPayload(String payload) {
-    var text = payload.trim();
-    if (text.isEmpty) return null;
+  List<(String kind, String name, String url)> _parseGeoPayloads(
+    String payload,
+  ) {
+    final results = <(String kind, String name, String url)>[];
+    final seen = <String>{};
 
-    dynamic decoded;
-    var isJson = false;
-    try {
-      decoded = jsonDecode(text);
-      isJson = true;
-    } catch (_) {}
-
-    String? name;
-    String? url;
-    if (isJson) {
-      dynamic node = decoded;
-      for (var depth = 0; depth < 4 && node != null; depth++) {
-        if (node is List) {
-          node = node.isEmpty ? null : node.first;
-          continue;
-        }
-        if (node is String) {
-          text = node.trim();
-          break;
-        }
-        if (node is! Map) break;
-        final map = Map<String, dynamic>.from(node);
-        String? pick(List<String> keys) {
-          for (final key in keys) {
-            final value = map[key];
-            if (value is String && value.trim().isNotEmpty) return value.trim();
-          }
-          return null;
-        }
-
-        url ??= pick(const [
-          'url',
-          'link',
-          'uri',
-          'href',
-          'source',
-          'src',
-          'geoipUrl',
-          'geoip_url',
-        ]);
-        name ??= pick(const [
-          'name',
-          'title',
-          'label',
-          'geoipName',
-          'geoip_name',
-        ]);
-        if (url != null) {
-          text = url;
-          break;
-        }
-        dynamic next;
-        for (final key in const ['geoip', 'source', 'data', 'item', 'items']) {
-          if (map[key] != null) {
-            next = map[key];
-            break;
-          }
-        }
-        node = next;
+    String? pickString(Map<String, dynamic> map, List<String> keys) {
+      for (final key in keys) {
+        final value = map[key];
+        if (value is String && value.trim().isNotEmpty) return value.trim();
       }
-    }
-
-    if (url == null) {
-      final match = RegExp(r'''https?://[^\s|,;<>"']+''').firstMatch(text);
-      if (match == null) return null;
-      url = match.group(0)!;
-      final rest =
-          (text.substring(0, match.start) + ' ' + text.substring(match.end))
-              .replaceAll(RegExp(r'[|,;]+'), ' ')
-              .trim();
-      if (rest.isNotEmpty && rest.length <= 80) name = rest;
-    }
-
-    final normalizedUrl = url.trim().replaceAll(RegExp(r'[),.;]+$'), '');
-    final uri = Uri.tryParse(normalizedUrl);
-    if (uri == null ||
-        uri.host.isEmpty ||
-        (uri.scheme != 'http' && uri.scheme != 'https')) {
       return null;
     }
-    return (name?.trim() ?? '', normalizedUrl);
+
+    String? normalizeUrl(String raw) {
+      final normalized = raw.trim().replaceAll(RegExp(r'[),.;]+$'), '');
+      final uri = Uri.tryParse(normalized);
+      if (uri == null ||
+          uri.host.isEmpty ||
+          (uri.scheme != 'http' && uri.scheme != 'https')) {
+        return null;
+      }
+      return normalized;
+    }
+
+    String inferKind(String? value) {
+      final lower = (value ?? '').toLowerCase();
+      if (lower.contains('geosite') ||
+          lower.contains('domain-list') ||
+          lower.contains('dlc.dat')) {
+        return 'geosite';
+      }
+      return 'geoip';
+    }
+
+    void addEntry(String kind, String? name, String? rawUrl) {
+      if (rawUrl == null || rawUrl.trim().isEmpty) return;
+      final url = normalizeUrl(rawUrl);
+      if (url == null) return;
+      final resolvedKind = kind == 'geosite' ? 'geosite' : 'geoip';
+      if (!seen.add('$resolvedKind|$url')) return;
+      results.add((resolvedKind, name?.trim() ?? '', url));
+    }
+
+    late void Function(
+      dynamic node,
+      String? inheritedKind,
+      String? inheritedName,
+      int depth,
+    )
+    parseNode;
+
+    void parsePlain(String text, String? inheritedKind, String? inheritedName) {
+      var raw = text.trim();
+      if (raw.isEmpty) return;
+      final match = RegExp(r'''https?://[^\s|,;<>"']+''').firstMatch(raw);
+      if (match == null) return;
+      final url = match.group(0)!;
+      var rest =
+          (raw.substring(0, match.start) + ' ' + raw.substring(match.end))
+              .replaceAll(RegExp(r'[|,;]+'), ' ')
+              .trim();
+      var kind = inheritedKind;
+      if (kind == null) {
+        final lowerRest = rest.toLowerCase();
+        if (lowerRest.startsWith('geosite')) {
+          kind = 'geosite';
+          rest = rest.substring(7).replaceAll(RegExp(r'^[:\s-]+'), '').trim();
+        } else if (lowerRest.startsWith('geoip')) {
+          kind = 'geoip';
+          rest = rest.substring(5).replaceAll(RegExp(r'^[:\s-]+'), '').trim();
+        } else {
+          kind = inferKind('$rest $url');
+        }
+      }
+      var name = rest.isNotEmpty && rest.length <= 80 ? rest : inheritedName;
+      if (name == null || name.trim().isEmpty) {
+        final uri = Uri.tryParse(url);
+        name = uri?.host ?? url;
+      }
+      addEntry(kind, name, url);
+    }
+
+    parseNode =
+        (
+          dynamic node,
+          String? inheritedKind,
+          String? inheritedName,
+          int depth,
+        ) {
+          if (node == null || depth > 5) return;
+          if (node is List) {
+            for (final item in node) {
+              parseNode(item, inheritedKind, inheritedName, depth + 1);
+            }
+            return;
+          }
+          if (node is String) {
+            final s = node.trim();
+            if ((s.startsWith('{') && s.endsWith('}')) ||
+                (s.startsWith('[') && s.endsWith(']'))) {
+              try {
+                parseNode(
+                  jsonDecode(s),
+                  inheritedKind,
+                  inheritedName,
+                  depth + 1,
+                );
+                return;
+              } catch (_) {}
+            }
+            parsePlain(s, inheritedKind, inheritedName);
+            return;
+          }
+          if (node is! Map) return;
+          final map = Map<String, dynamic>.from(node);
+          final typeText = pickString(map, const [
+            'type',
+            'kind',
+            'target',
+            'category',
+            'sourceType',
+            'source_type',
+          ]);
+          String? kind = inheritedKind;
+          if (typeText != null) {
+            final lower = typeText.toLowerCase();
+            if (lower.contains('site')) {
+              kind = 'geosite';
+            } else if (lower.contains('ip')) {
+              kind = 'geoip';
+            }
+          }
+          final name =
+              pickString(map, const ['name', 'title', 'label']) ??
+              inheritedName;
+
+          var foundExplicit = false;
+          for (final spec in const [
+            ('geoip', ['geoipUrl', 'geoip_url']),
+            ('geosite', ['geositeUrl', 'geosite_url']),
+          ]) {
+            for (final key in [spec.$1, ...spec.$2]) {
+              if (!map.containsKey(key)) continue;
+              final value = map[key];
+              if (value is String && value.trim().isNotEmpty) {
+                foundExplicit = true;
+                addEntry(spec.$1, name, value);
+              } else if (value is Map || value is List) {
+                foundExplicit = true;
+                parseNode(value, spec.$1, name, depth + 1);
+              }
+            }
+          }
+
+          final directUrl = pickString(map, const [
+            'url',
+            'link',
+            'uri',
+            'href',
+            'source',
+            'src',
+            'geoUrl',
+            'geo_url',
+          ]);
+          if (directUrl != null) {
+            addEntry(
+              kind ??
+                  inferKind('${name ?? ''} ${map['type'] ?? ''} $directUrl'),
+              name,
+              directUrl,
+            );
+            return;
+          }
+          if (foundExplicit) return;
+
+          for (final key in const [
+            'data',
+            'item',
+            'items',
+            'value',
+            'source',
+          ]) {
+            if (map[key] != null) {
+              parseNode(map[key], kind, name, depth + 1);
+            }
+          }
+        };
+
+    final trimmed = payload.trim();
+    try {
+      parseNode(jsonDecode(trimmed), null, null, 0);
+    } catch (_) {
+      parsePlain(trimmed, null, null);
+    }
+    return results;
   }
 
-  String _geoIPNameFromUrl(String url) {
+  String _geoSourceNameFromUrl(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null) return url;
     final host = uri.host.trim();
@@ -293,6 +420,10 @@ class AppState extends ChangeNotifier {
 
   Future<void> refreshGeoIP() async {
     await client.call('geoip.refresh');
+  }
+
+  Future<void> refreshGeoSite() async {
+    await client.call('geosite.refresh');
   }
 
   // ── Scheduled subscription updates ───────────────────────────────────────

@@ -398,6 +398,24 @@ const Map<String, String> _stringsRu = {
   'geoipDownloading': 'Скачивание geoip.dat…',
   'geoipDownloaded': 'geoip.dat обновлён',
   'geoipDownloadFailed': 'Не удалось скачать geoip.dat',
+  'geositeSource': 'Источник GeoSite',
+  'geositeSourceHint': 'Набор geosite.dat для правил geosite: в конфигурации',
+  'geositeLoyalsoldier': 'Loyalsoldier (расширенный)',
+  'geositeLoyalsoldierHint': 'Расширенный список доменов от Loyalsoldier',
+  'geositeV2fly': 'v2fly (domain-list-community)',
+  'geositeV2flyHint': 'Официальный список доменов v2fly',
+  'geositeCustomSources': 'Свои источники GeoSite',
+  'geositeAddCustom': 'Добавить свой GeoSite',
+  'geositeAddCustomHint': 'Название и прямая ссылка на geosite.dat',
+  'geositeUrl': 'URL geosite.dat',
+  'geositeEmptyCustom': 'Свои источники GeoSite пока не добавлены',
+  'geositeDelete': 'Удалить источник GeoSite',
+  'geositeRefresh': 'Обновить geosite.dat',
+  'geositeAdded': 'Источник GeoSite добавлен',
+  'geositeSelected': 'Источник GeoSite выбран',
+  'geositeInvalid': 'Укажите название и http(s)-ссылку на geosite.dat',
+  'geositeDownloaded': 'geosite.dat обновлён',
+  'geositeDownloadFailed': 'Не удалось скачать geosite.dat',
   'pingHttpMode': 'HTTP-режим',
   'pingHttpModeHint': 'Как отправлять запрос при пинге HTTP GET/HEAD',
   'pingHttpDefault': 'Default',
@@ -775,6 +793,25 @@ const Map<String, String> _stringsEn = {
   'geoipDownloading': 'Downloading geoip.dat…',
   'geoipDownloaded': 'geoip.dat updated',
   'geoipDownloadFailed': 'Could not download geoip.dat',
+  'geositeSource': 'GeoSite source',
+  'geositeSourceHint':
+      'geosite.dat dataset used for geosite: rules in the config',
+  'geositeLoyalsoldier': 'Loyalsoldier (extended)',
+  'geositeLoyalsoldierHint': 'Extended domain list from Loyalsoldier',
+  'geositeV2fly': 'v2fly (domain-list-community)',
+  'geositeV2flyHint': 'Official v2fly domain list',
+  'geositeCustomSources': 'Custom GeoSite sources',
+  'geositeAddCustom': 'Add custom GeoSite',
+  'geositeAddCustomHint': 'Name and direct link to geosite.dat',
+  'geositeUrl': 'geosite.dat URL',
+  'geositeEmptyCustom': 'No custom GeoSite sources yet',
+  'geositeDelete': 'Delete GeoSite source',
+  'geositeRefresh': 'Refresh geosite.dat',
+  'geositeAdded': 'GeoSite source added',
+  'geositeSelected': 'GeoSite source selected',
+  'geositeInvalid': 'Enter a name and an http(s) URL to geosite.dat',
+  'geositeDownloaded': 'geosite.dat updated',
+  'geositeDownloadFailed': 'Could not download geosite.dat',
   'pingHttpMode': 'HTTP mode',
   'pingHttpModeHint': 'How to send the request for HTTP GET/HEAD ping',
   'pingHttpDefault': 'Default',
@@ -1150,6 +1187,24 @@ const Map<String, String> _stringsFa = {
   'geoipDownloading': 'در حال دانلود geoip.dat…',
   'geoipDownloaded': 'geoip.dat به‌روزرسانی شد',
   'geoipDownloadFailed': 'دانلود geoip.dat ناموفق بود',
+  'geositeSource': 'منبع GeoSite',
+  'geositeSourceHint': 'مجموعه geosite.dat برای قوانین geosite: در پیکربندی',
+  'geositeLoyalsoldier': 'Loyalsoldier (گسترده)',
+  'geositeLoyalsoldierHint': 'فهرست گسترده دامنه‌ها از Loyalsoldier',
+  'geositeV2fly': 'v2fly (domain-list-community)',
+  'geositeV2flyHint': 'فهرست رسمی دامنه‌های v2fly',
+  'geositeCustomSources': 'منابع سفارشی GeoSite',
+  'geositeAddCustom': 'افزودن GeoSite سفارشی',
+  'geositeAddCustomHint': 'نام و پیوند مستقیم به geosite.dat',
+  'geositeUrl': 'نشانی geosite.dat',
+  'geositeEmptyCustom': 'هنوز منبع GeoSite سفارشی اضافه نشده است',
+  'geositeDelete': 'حذف منبع GeoSite',
+  'geositeRefresh': 'به‌روزرسانی geosite.dat',
+  'geositeAdded': 'منبع GeoSite اضافه شد',
+  'geositeSelected': 'منبع GeoSite انتخاب شد',
+  'geositeInvalid': 'نام و نشانی http(s) برای geosite.dat را وارد کنید',
+  'geositeDownloaded': 'geosite.dat به‌روزرسانی شد',
+  'geositeDownloadFailed': 'دانلود geosite.dat ناموفق بود',
   'pingHttpMode': 'حالت HTTP',
   'pingHttpModeHint': 'نحوه ارسال درخواست در پینگ HTTP GET/HEAD',
   'pingHttpDefault': 'Default',
@@ -1520,6 +1575,24 @@ const Map<String, String> _stringsZh = {
   'geoipDownloading': '正在下载 geoip.dat…',
   'geoipDownloaded': 'geoip.dat 已更新',
   'geoipDownloadFailed': '无法下载 geoip.dat',
+  'geositeSource': 'GeoSite 来源',
+  'geositeSourceHint': '用于配置中 geosite: 规则的 geosite.dat 数据集',
+  'geositeLoyalsoldier': 'Loyalsoldier（扩展）',
+  'geositeLoyalsoldierHint': 'Loyalsoldier 扩展域名列表',
+  'geositeV2fly': 'v2fly（domain-list-community）',
+  'geositeV2flyHint': 'v2fly 官方域名列表',
+  'geositeCustomSources': '自定义 GeoSite 来源',
+  'geositeAddCustom': '添加自定义 GeoSite',
+  'geositeAddCustomHint': '名称和 geosite.dat 直链',
+  'geositeUrl': 'geosite.dat URL',
+  'geositeEmptyCustom': '尚未添加自定义 GeoSite 来源',
+  'geositeDelete': '删除 GeoSite 来源',
+  'geositeRefresh': '刷新 geosite.dat',
+  'geositeAdded': '已添加 GeoSite 来源',
+  'geositeSelected': '已选择 GeoSite 来源',
+  'geositeInvalid': '请输入名称和 geosite.dat 的 http(s) 链接',
+  'geositeDownloaded': 'geosite.dat 已更新',
+  'geositeDownloadFailed': '无法下载 geosite.dat',
   'pingHttpMode': 'HTTP 模式',
   'pingHttpModeHint': 'HTTP GET/HEAD 探测请求方式',
   'pingHttpDefault': 'Default',
@@ -1938,6 +2011,24 @@ class OneBoxStrings {
   String get geoipDownloading => _s['geoipDownloading']!;
   String get geoipDownloaded => _s['geoipDownloaded']!;
   String get geoipDownloadFailed => _s['geoipDownloadFailed']!;
+  String get geositeSource => _s['geositeSource']!;
+  String get geositeSourceHint => _s['geositeSourceHint']!;
+  String get geositeLoyalsoldier => _s['geositeLoyalsoldier']!;
+  String get geositeLoyalsoldierHint => _s['geositeLoyalsoldierHint']!;
+  String get geositeV2fly => _s['geositeV2fly']!;
+  String get geositeV2flyHint => _s['geositeV2flyHint']!;
+  String get geositeCustomSources => _s['geositeCustomSources']!;
+  String get geositeAddCustom => _s['geositeAddCustom']!;
+  String get geositeAddCustomHint => _s['geositeAddCustomHint']!;
+  String get geositeUrl => _s['geositeUrl']!;
+  String get geositeEmptyCustom => _s['geositeEmptyCustom']!;
+  String get geositeDelete => _s['geositeDelete']!;
+  String get geositeRefresh => _s['geositeRefresh']!;
+  String get geositeAdded => _s['geositeAdded']!;
+  String get geositeSelected => _s['geositeSelected']!;
+  String get geositeInvalid => _s['geositeInvalid']!;
+  String get geositeDownloaded => _s['geositeDownloaded']!;
+  String get geositeDownloadFailed => _s['geositeDownloadFailed']!;
 
   static const _millisPerHour = 3600000;
 

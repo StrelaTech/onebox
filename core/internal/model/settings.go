@@ -151,10 +151,12 @@ type GeoIPSource struct {
 	URL  string `json:"url"`
 }
 
-// Built-in GeoIP dataset identifiers.
+// Built-in GeoIP/GeoSite dataset identifiers.
 const (
-	GeoIPV2Fly        = "v2fly"
-	GeoIPLoyalsoldier = "loyalsoldier"
+	GeoIPV2Fly          = "v2fly"
+	GeoIPLoyalsoldier   = "loyalsoldier"
+	GeoSiteV2Fly        = "v2fly"
+	GeoSiteLoyalsoldier = "loyalsoldier"
 )
 
 // Settings is the complete persistent application configuration.
@@ -187,6 +189,8 @@ type Settings struct {
 	IgnoredMetadata       []string       `json:"ignoredMetadata"`
 	GeoIPProvider         string         `json:"geoipProvider"`
 	GeoIPCustom           []GeoIPSource  `json:"geoipCustom"`
+	GeoSiteProvider       string         `json:"geositeProvider"`
+	GeoSiteCustom         []GeoIPSource  `json:"geositeCustom"`
 	UserConfig            string         `json:"userConfig,omitempty"`
 }
 
@@ -224,6 +228,7 @@ func DefaultSettings() Settings {
 		AutoSelectServer: true,
 		SendHwid:         true,
 		GeoIPProvider:    GeoIPV2Fly,
+		GeoSiteProvider:  GeoSiteLoyalsoldier,
 	}
 }
 
@@ -309,18 +314,34 @@ func (s Settings) Normalize() Settings {
 		ignored = append(ignored, k)
 	}
 	s.IgnoredMetadata = ignored
-	s.GeoIPProvider = strings.TrimSpace(s.GeoIPProvider)
-	custom := make([]GeoIPSource, 0, len(s.GeoIPCustom))
+	s.GeoIPProvider, s.GeoIPCustom = normalizeGeoSelection(
+		s.GeoIPProvider,
+		s.GeoIPCustom,
+		GeoIPV2Fly,
+		map[string]bool{GeoIPV2Fly: true, GeoIPLoyalsoldier: true},
+	)
+	s.GeoSiteProvider, s.GeoSiteCustom = normalizeGeoSelection(
+		s.GeoSiteProvider,
+		s.GeoSiteCustom,
+		GeoSiteLoyalsoldier,
+		map[string]bool{GeoSiteV2Fly: true, GeoSiteLoyalsoldier: true},
+	)
+	return s
+}
+
+func normalizeGeoSelection(provider string, custom []GeoIPSource, defaultProvider string, builtins map[string]bool) (string, []GeoIPSource) {
+	provider = strings.TrimSpace(provider)
+	out := make([]GeoIPSource, 0, len(custom))
 	seenIDs := map[string]bool{}
 	seenURLs := map[string]bool{}
-	for _, src := range s.GeoIPCustom {
+	for _, src := range custom {
 		src.ID = strings.TrimSpace(src.ID)
 		src.Name = strings.TrimSpace(src.Name)
 		src.URL = strings.TrimSpace(src.URL)
 		if src.URL == "" || seenURLs[src.URL] {
 			continue
 		}
-		if src.ID == "" || seenIDs[src.ID] {
+		if src.ID == "" || seenIDs[src.ID] || builtins[src.ID] {
 			src.ID = customGeoID(src.URL, seenIDs)
 		}
 		if src.Name == "" {
@@ -328,22 +349,21 @@ func (s Settings) Normalize() Settings {
 		}
 		seenIDs[src.ID] = true
 		seenURLs[src.URL] = true
-		custom = append(custom, src)
+		out = append(out, src)
 	}
-	s.GeoIPCustom = custom
-	if s.GeoIPProvider != GeoIPV2Fly && s.GeoIPProvider != GeoIPLoyalsoldier {
+	if !builtins[provider] {
 		found := false
-		for _, src := range custom {
-			if src.ID == s.GeoIPProvider {
+		for _, src := range out {
+			if src.ID == provider {
 				found = true
 				break
 			}
 		}
 		if !found {
-			s.GeoIPProvider = GeoIPV2Fly
+			provider = defaultProvider
 		}
 	}
-	return s
+	return provider, out
 }
 
 func customGeoID(url string, seen map[string]bool) string {

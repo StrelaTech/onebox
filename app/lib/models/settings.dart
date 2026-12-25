@@ -217,6 +217,8 @@ class Settings {
     this.ignoredMetadata = const [],
     this.geoipProvider = 'v2fly',
     this.geoipCustom = const [],
+    this.geositeProvider = 'loyalsoldier',
+    this.geositeCustom = const [],
     this.userConfig = '',
   }) : network = network ?? NetworkOptions();
 
@@ -248,6 +250,8 @@ class Settings {
   final List<String> ignoredMetadata;
   final String geoipProvider;
   final List<GeoIPSource> geoipCustom;
+  final String geositeProvider;
+  final List<GeoIPSource> geositeCustom;
   final String userConfig;
 
   bool ignoresMetadata(String key) => ignoredMetadata.contains(key);
@@ -288,6 +292,8 @@ class Settings {
     ignoredMetadata: _stringList(j['ignoredMetadata']),
     geoipProvider: asString(j['geoipProvider'], 'v2fly'),
     geoipCustom: _geoipList(j['geoipCustom']),
+    geositeProvider: asString(j['geositeProvider'], 'loyalsoldier'),
+    geositeCustom: _geoipList(j['geositeCustom']),
     userConfig: asString(j['userConfig']),
   );
 
@@ -320,6 +326,8 @@ class Settings {
     'ignoredMetadata': ignoredMetadata,
     'geoipProvider': geoipProvider,
     'geoipCustom': geoipCustom.map((e) => e.toJson()).toList(),
+    'geositeProvider': geositeProvider,
+    'geositeCustom': geositeCustom.map((e) => e.toJson()).toList(),
     if (userConfig.isNotEmpty) 'userConfig': userConfig,
   };
 
@@ -352,6 +360,8 @@ class Settings {
     List<String>? ignoredMetadata,
     String? geoipProvider,
     List<GeoIPSource>? geoipCustom,
+    String? geositeProvider,
+    List<GeoIPSource>? geositeCustom,
   }) => Settings(
     language: language ?? this.language,
     theme: theme ?? this.theme,
@@ -381,6 +391,8 @@ class Settings {
     ignoredMetadata: ignoredMetadata ?? this.ignoredMetadata,
     geoipProvider: geoipProvider ?? this.geoipProvider,
     geoipCustom: geoipCustom ?? this.geoipCustom,
+    geositeProvider: geositeProvider ?? this.geositeProvider,
+    geositeCustom: geositeCustom ?? this.geositeCustom,
     userConfig: userConfig,
   );
 }

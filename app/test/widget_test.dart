@@ -77,6 +77,9 @@ void main() {
       expect(s.geoipSource, isNotEmpty);
       expect(s.geoipAddCustom, isNotEmpty);
       expect(s.geoipRefresh, isNotEmpty);
+      expect(s.geositeSource, isNotEmpty);
+      expect(s.geositeAddCustom, isNotEmpty);
+      expect(s.geositeRefresh, isNotEmpty);
     }
   });
 }

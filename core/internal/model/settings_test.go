@@ -13,6 +13,9 @@ func TestGeoIPSettingsNormalize(t *testing.T) {
 	if st.GeoIPProvider != GeoIPV2Fly {
 		t.Fatalf("default provider = %q, want %q", st.GeoIPProvider, GeoIPV2Fly)
 	}
+	if st.GeoSiteProvider != GeoSiteLoyalsoldier {
+		t.Fatalf("default geosite provider = %q, want %q", st.GeoSiteProvider, GeoSiteLoyalsoldier)
+	}
 	st = Settings{
 		GeoIPProvider: "custom-1",
 		GeoIPCustom: []GeoIPSource{
@@ -33,5 +36,18 @@ func TestGeoIPSettingsNormalize(t *testing.T) {
 	st = Settings{GeoIPProvider: "missing"}.Normalize()
 	if st.GeoIPProvider != GeoIPV2Fly {
 		t.Fatalf("missing custom provider = %q, want fallback", st.GeoIPProvider)
+	}
+	st = Settings{
+		GeoSiteProvider: "custom-s",
+		GeoSiteCustom: []GeoIPSource{
+			{ID: "custom-s", Name: "My GeoSite", URL: "https://example.com/geosite.dat"},
+		},
+	}.Normalize()
+	if st.GeoSiteProvider != "custom-s" || len(st.GeoSiteCustom) != 1 {
+		t.Fatalf("geosite custom selection = %q (%d)", st.GeoSiteProvider, len(st.GeoSiteCustom))
+	}
+	st = Settings{GeoSiteProvider: "missing"}.Normalize()
+	if st.GeoSiteProvider != GeoSiteLoyalsoldier {
+		t.Fatalf("missing geosite provider = %q, want fallback", st.GeoSiteProvider)
 	}
 }

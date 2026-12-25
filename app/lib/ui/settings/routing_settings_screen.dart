@@ -25,6 +25,7 @@ class RoutingSettingsScreen extends StatefulWidget {
 class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
   bool _loadingApps = false;
   bool _refreshingGeoIP = false;
+  bool _refreshingGeoSite = false;
 
   AppState get app => widget.app;
 
@@ -37,6 +38,11 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
   void _selectGeoIP(String provider, String label) {
     app.updateSettings((st) => st.copyWith(geoipProvider: provider));
     if (mounted) showToast(context, '${app.s.geoipSelected}: $label');
+  }
+
+  void _selectGeoSite(String provider, String label) {
+    app.updateSettings((st) => st.copyWith(geositeProvider: provider));
+    if (mounted) showToast(context, '${app.s.geositeSelected}: $label');
   }
 
   Future<void> _refreshGeoIP() async {
@@ -53,7 +59,26 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
     }
   }
 
-  Future<void> _addCustomGeoIP() async {
+  Future<void> _refreshGeoSite() async {
+    if (_refreshingGeoSite) return;
+    final s = app.s;
+    setState(() => _refreshingGeoSite = true);
+    try {
+      await app.refreshGeoSite();
+      if (mounted) showToast(context, s.geositeDownloaded);
+    } catch (_) {
+      if (mounted) showToast(context, s.geositeDownloadFailed);
+    } finally {
+      if (mounted) setState(() => _refreshingGeoSite = false);
+    }
+  }
+
+  Future<(String, String)?> _showAddGeoDialog({
+    required String title,
+    required String urlPlaceholder,
+    required String hint,
+    required String invalidText,
+  }) async {
     final s = app.s;
     final colors = context.suiColors;
     final nameCtrl = TextEditingController();
@@ -73,14 +98,14 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
                   uri == null ||
                   uri.host.isEmpty ||
                   (uri.scheme != 'http' && uri.scheme != 'https')) {
-                setDialogState(() => error = s.geoipInvalid);
+                setDialogState(() => error = invalidText);
                 return;
               }
               Navigator.of(dialogContext).pop((name, url));
             }
 
             return SuiDialog(
-              title: s.geoipAddCustom,
+              title: title,
               onClose: () => Navigator.of(dialogContext).pop(),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -96,7 +121,7 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
                   const SizedBox(height: 10),
                   SuiTextField(
                     controller: urlCtrl,
-                    placeholder: s.geoipUrl,
+                    placeholder: urlPlaceholder,
                     leading: Padding(
                       padding: const EdgeInsets.only(left: 12),
                       child: SuiIcon(
@@ -111,7 +136,7 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    s.geoipAddCustomHint,
+                    hint,
                     style: context.suiTheme.textStyles.footnote2.copyWith(
                       color: colors.onSurfaceContainerVariant,
                     ),
@@ -142,13 +167,52 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
     );
     nameCtrl.dispose();
     urlCtrl.dispose();
+    return result;
+  }
+
+  Future<void> _addCustomGeoIP() async {
+    final s = app.s;
+    final result = await _showAddGeoDialog(
+      title: s.geoipAddCustom,
+      urlPlaceholder: s.geoipUrl,
+      hint: s.geoipAddCustomHint,
+      invalidText: s.geoipInvalid,
+    );
     if (result == null) return;
     final (name, url) = result;
+    _storeCustomGeoSource(isGeoSite: false, name: name, url: url);
+    if (mounted) showToast(context, s.geoipAdded);
+  }
+
+  Future<void> _addCustomGeoSite() async {
+    final s = app.s;
+    final result = await _showAddGeoDialog(
+      title: s.geositeAddCustom,
+      urlPlaceholder: s.geositeUrl,
+      hint: s.geositeAddCustomHint,
+      invalidText: s.geositeInvalid,
+    );
+    if (result == null) return;
+    final (name, url) = result;
+    _storeCustomGeoSource(isGeoSite: true, name: name, url: url);
+    if (mounted) showToast(context, s.geositeAdded);
+  }
+
+  void _storeCustomGeoSource({
+    required bool isGeoSite,
+    required String name,
+    required String url,
+  }) {
     app.updateSettings((st) {
-      final list = List<GeoIPSource>.from(st.geoipCustom);
+      final list = List<GeoIPSource>.from(
+        isGeoSite ? st.geositeCustom : st.geoipCustom,
+      );
       final existing = list.indexWhere((e) => e.url == url);
       if (existing >= 0) {
-        return st.copyWith(geoipProvider: list[existing].id);
+        final id = list[existing].id;
+        return isGeoSite
+            ? st.copyWith(geositeProvider: id)
+            : st.copyWith(geoipProvider: id);
       }
       var id =
           'custom-${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
@@ -158,9 +222,10 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
         suffix++;
       }
       list.add(GeoIPSource(id: id, name: name, url: url));
-      return st.copyWith(geoipCustom: list, geoipProvider: id);
+      return isGeoSite
+          ? st.copyWith(geositeCustom: list, geositeProvider: id)
+          : st.copyWith(geoipCustom: list, geoipProvider: id);
     });
-    if (mounted) showToast(context, s.geoipAdded);
   }
 
   Future<void> _pickApps({
@@ -360,6 +425,17 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
                 .firstOrNull ??
             s.geoipV2fly,
     };
+    final selectedGeoSiteProvider = app.settings.geositeProvider;
+    final selectedGeoSiteLabel = switch (selectedGeoSiteProvider) {
+      'loyalsoldier' => s.geositeLoyalsoldier,
+      'v2fly' => s.geositeV2fly,
+      _ =>
+        app.settings.geositeCustom
+                .where((e) => e.id == selectedGeoSiteProvider)
+                .map((e) => e.name)
+                .firstOrNull ??
+            s.geositeLoyalsoldier,
+    };
 
     return SettingsScaffold(
       title: s.routing,
@@ -481,6 +557,122 @@ class _RoutingSettingsScreenState extends State<RoutingSettingsScreen> {
                   title: s.geoipAddCustom,
                   subtitle: s.geoipAddCustomHint,
                   onTap: _addCustomGeoIP,
+                ),
+              ],
+            ),
+          ),
+          SettingsSection(
+            title: s.geositeSource,
+            icon: const SuiIcon(SuiIcons.globe, size: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppDropdownRow(
+                  icon: const SuiIcon(SuiIcons.globe, size: 19),
+                  title: s.geositeSource,
+                  subtitle: s.geositeSourceHint,
+                  selectedLabel: selectedGeoSiteLabel,
+                  options: [
+                    (
+                      s.geositeLoyalsoldier,
+                      () =>
+                          _selectGeoSite('loyalsoldier', s.geositeLoyalsoldier),
+                    ),
+                    (
+                      s.geositeV2fly,
+                      () => _selectGeoSite('v2fly', s.geositeV2fly),
+                    ),
+                    for (final src in app.settings.geositeCustom)
+                      (src.name, () => _selectGeoSite(src.id, src.name)),
+                  ],
+                ),
+                SettingsDivider(startIndent: 18),
+                ActionRow(
+                  icon: const SuiIcon(SuiIcons.refresh, size: 19),
+                  title: s.geositeRefresh,
+                  subtitle: selectedGeoSiteLabel,
+                  showArrow: false,
+                  trailing: _refreshingGeoSite
+                      ? Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: SuiCircularProgressIndicator(
+                            size: 20,
+                            strokeWidth: 2,
+                            fillColor: colors.primary,
+                            trackColor: colors.surfaceContainerHigh,
+                          ),
+                        )
+                      : null,
+                  onTap: _refreshGeoSite,
+                ),
+              ],
+            ),
+          ),
+          SettingsSection(
+            title: s.geositeCustomSources,
+            icon: const SuiIcon(SuiIcons.database, size: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (app.settings.geositeCustom.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 16,
+                    ),
+                    child: Text(
+                      s.geositeEmptyCustom,
+                      style: context.suiTheme.textStyles.footnote2.copyWith(
+                        color: colors.onSurfaceContainerVariant,
+                      ),
+                    ),
+                  )
+                else
+                  for (
+                    var i = 0;
+                    i < app.settings.geositeCustom.length;
+                    i++
+                  ) ...[
+                    if (i > 0) const SettingsDivider(),
+                    ActionRow(
+                      icon: const SuiIcon(SuiIcons.link, size: 19),
+                      title: app.settings.geositeCustom[i].name,
+                      subtitle: app.settings.geositeCustom[i].url,
+                      showArrow: false,
+                      onTap: () {
+                        final src = app.settings.geositeCustom[i];
+                        _selectGeoSite(src.id, src.name);
+                      },
+                      trailing: SuiIconButton(
+                        onPressed: () {
+                          final src = app.settings.geositeCustom[i];
+                          app.updateSettings((st) {
+                            final list = st.geositeCustom
+                                .where((e) => e.id != src.id)
+                                .toList();
+                            return st.copyWith(
+                              geositeCustom: list,
+                              geositeProvider: st.geositeProvider == src.id
+                                  ? 'loyalsoldier'
+                                  : st.geositeProvider,
+                            );
+                          });
+                        },
+                        tooltip: s.geositeDelete,
+                        icon: SuiIcon(
+                          SuiIcons.trash,
+                          size: 19,
+                          color: colors.onSurfaceContainerVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                const SettingsDivider(),
+                ActionRow(
+                  icon: const SuiIcon(SuiIcons.plus, size: 19),
+                  title: s.geositeAddCustom,
+                  subtitle: s.geositeAddCustomHint,
+                  onTap: _addCustomGeoSite,
                 ),
               ],
             ),
