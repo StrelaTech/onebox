@@ -211,19 +211,19 @@ export const faqCategories: FaqCategory[] = [
         id: "linux-run-root",
         question: "Как установить .run от root с настройкой TUN?",
         answer:
-          "chmod +x OneBox-26.1.6-linux-installer.run\nsudo ./OneBox-26.1.6-linux-installer.run\n\nСкрипт создаст /opt/onebox, пропишет абсолютный RUNPATH=/opt/onebox/lib, выдаст cap_net_admin+ep и настроит /etc/sudoers.d/onebox. Проверка:\ngetcap /opt/onebox/onebox\nsudo visudo -cf /etc/sudoers.d/onebox",
+          "chmod +x OneBox-26.1.8-linux-installer.run\nsudo ./OneBox-26.1.8-linux-installer.run\n\nСкрипт создаст /opt/onebox, пропишет абсолютный RUNPATH=/opt/onebox/lib, выдаст cap_net_admin+ep и настроит /etc/sudoers.d/onebox. Проверка:\ngetcap /opt/onebox/onebox\nsudo visudo -cf /etc/sudoers.d/onebox",
       },
       {
         id: "linux-run-user",
         question: "Как настроить TUN для .run от обычного пользователя?",
         answer:
-          "Проще переустановить от root: ~/.local/bin/onebox-uninstall && sudo ./OneBox-26.1.6-linux-installer.run.\n\nЛибо вручную (нужны patchelf и libcap):\nPREFIX=\"$HOME/.local/opt/onebox\"\nsudo patchelf --set-rpath \"$PREFIX/lib\" \"$PREFIX/onebox\"\nsudo setcap cap_net_admin+ep \"$PREFIX/onebox\"\nprintf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\\n' \"$USER\" | sudo tee /etc/sudoers.d/onebox >/dev/null\nsudo chmod 0440 /etc/sudoers.d/onebox\n\nПроверьте, что обёртки $PREFIX/privbin/* указывают на реальные пути утилит (в некоторых дистрибутивах они в /usr/sbin).",
+          "Проще переустановить от root: ~/.local/bin/onebox-uninstall && sudo ./OneBox-26.1.8-linux-installer.run.\n\nЛибо вручную (нужны patchelf и libcap):\nPREFIX=\"$HOME/.local/opt/onebox\"\nsudo patchelf --set-rpath \"$PREFIX/lib\" \"$PREFIX/onebox\"\nsudo setcap cap_net_admin+ep \"$PREFIX/onebox\"\nprintf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\\n' \"$USER\" | sudo tee /etc/sudoers.d/onebox >/dev/null\nsudo chmod 0440 /etc/sudoers.d/onebox\n\nПроверьте, что обёртки $PREFIX/privbin/* указывают на реальные пути утилит (в некоторых дистрибутивах они в /usr/sbin).",
       },
       {
         id: "linux-appimage",
         question: "Как настроить TUN для AppImage?",
         answer:
-          "AppImage монтируется через FUSE и не устанавливает файлы в систему, поэтому setcap на него не сработает. Проще использовать .deb/Arch/RPM или .run от root. Без root доступен Proxy-режим (127.0.0.1:10808).\n\nДля TUN распакуйте AppImage:\n./OneBox-26.1.6-x86_64.AppImage --appimage-extract\nPREFIX=\"$PWD/squashfs-root/usr/onebox\"\nsudo patchelf --set-rpath \"$PREFIX/lib\" \"$PREFIX/onebox\"\nsudo setcap cap_net_admin+ep \"$PREFIX/onebox\"\nprintf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\\n' \"$USER\" | sudo tee /etc/sudoers.d/onebox >/dev/null\nsudo chmod 0440 /etc/sudoers.d/onebox\nPATH=\"$PREFIX/privbin:$PATH\" \"$PREFIX/onebox\"",
+          "AppImage монтируется через FUSE и не устанавливает файлы в систему, поэтому setcap на него не сработает. Проще использовать .deb/Arch/RPM или .run от root. Без root доступен Proxy-режим (127.0.0.1:10808).\n\nДля TUN распакуйте AppImage:\n./OneBox-26.1.8-x86_64.AppImage --appimage-extract\nPREFIX=\"$PWD/squashfs-root/usr/onebox\"\nsudo patchelf --set-rpath \"$PREFIX/lib\" \"$PREFIX/onebox\"\nsudo setcap cap_net_admin+ep \"$PREFIX/onebox\"\nprintf '%s ALL=(root) NOPASSWD: /usr/bin/ip, /usr/bin/nft, /usr/bin/resolvectl\\n' \"$USER\" | sudo tee /etc/sudoers.d/onebox >/dev/null\nsudo chmod 0440 /etc/sudoers.d/onebox\nPATH=\"$PREFIX/privbin:$PATH\" \"$PREFIX/onebox\"",
       },
       {
         id: "linux-tun-stack",

@@ -7,7 +7,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="${VERSION:-26.1.6}"
+VERSION="${VERSION:-26.1.8}"
 APPIMAGE_APPDIR="$ROOT/build/appimage/OneBox.AppDir"
 APP="$APPIMAGE_APPDIR/usr/onebox"
 ICON="$APPIMAGE_APPDIR/onebox.png"
@@ -142,6 +142,7 @@ cat > "$ARCH_ROOT/.INSTALL" <<'INSTALL'
 post_install() {
     chmod 0440 /etc/sudoers.d/onebox 2>/dev/null || true
     setcap cap_net_admin+ep /opt/onebox/onebox 2>/dev/null || true
+    setcap cap_net_admin+ep /opt/onebox/xray 2>/dev/null || true
     update-desktop-database -q /usr/share/applications 2>/dev/null || true
     gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
 }
@@ -196,6 +197,7 @@ cat > "$DEB_ROOT/DEBIAN/postinst" <<'POSTINST'
 set -e
 chmod 0440 /etc/sudoers.d/onebox 2>/dev/null || true
 setcap cap_net_admin+ep /opt/onebox/onebox 2>/dev/null || true
+setcap cap_net_admin+ep /opt/onebox/xray 2>/dev/null || true
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
 exit 0
@@ -274,6 +276,7 @@ cp -a %{stage}/. %{buildroot}/
 %post
 chmod 0440 /etc/sudoers.d/onebox 2>/dev/null || true
 setcap cap_net_admin+ep /opt/onebox/onebox 2>/dev/null || true
+setcap cap_net_admin+ep /opt/onebox/xray 2>/dev/null || true
 update-desktop-database -q /usr/share/applications 2>/dev/null || true
 gtk-update-icon-cache -q -t /usr/share/icons/hicolor 2>/dev/null || true
 

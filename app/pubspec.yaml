@@ -1,7 +1,7 @@
 name: onebox
 description: "OneBox VPN client — Flutter UI over Go core."
 publish_to: 'none'
-version: 26.1.6+260106
+version: 26.1.8+260108
 
 environment:
   sdk: ^3.14.3

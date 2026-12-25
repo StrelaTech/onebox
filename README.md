@@ -148,8 +148,8 @@ OneBox не запускается целиком от root: capability выда
 ### `.run` от root (рекомендуется для TUN)
 
 ```bash
-chmod +x OneBox-26.1.6-linux-installer.run
-sudo ./OneBox-26.1.6-linux-installer.run
+chmod +x OneBox-26.1.8-linux-installer.run
+sudo ./OneBox-26.1.8-linux-installer.run
 ```
 
 Скрипт создаст `/opt/onebox`, пропишет абсолютный `RUNPATH=/opt/onebox/lib` (обязательно при включённой capability), выдаст `cap_net_admin+ep` и настроит `/etc/sudoers.d/onebox`. Проверка:
@@ -170,7 +170,7 @@ sudo visudo -cf /etc/sudoers.d/onebox
 
 ```bash
 ~/.local/bin/onebox-uninstall
-sudo ./OneBox-26.1.6-linux-installer.run
+sudo ./OneBox-26.1.8-linux-installer.run
 ```
 
 **Вариант 2 — настроить права вручную** (нужны `patchelf` и `libcap`):
@@ -202,8 +202,8 @@ AppImage монтируется через FUSE и не устанавливае
 ```bash
 mkdir -p "$HOME/onebox-app"
 cd "$HOME/onebox-app"
-chmod +x ../OneBox-26.1.6-x86_64.AppImage
-../OneBox-26.1.6-x86_64.AppImage --appimage-extract
+chmod +x ../OneBox-26.1.8-x86_64.AppImage
+../OneBox-26.1.8-x86_64.AppImage --appimage-extract
 PREFIX="$HOME/onebox-app/squashfs-root/usr/onebox"
 
 sudo patchelf --set-rpath "$PREFIX/lib" "$PREFIX/onebox"
@@ -484,15 +484,15 @@ cd app && flutter analyze
 
 ### Нумерация версий
 
-Версия состоит из трёх чисел — `год.мажор.патч` (например, `26.1.6`):
+Версия состоит из трёх чисел — `год.мажор.патч` (например, `26.1.8`):
 
 | Часть | Что означает | Пример |
 |-------|--------------|--------|
 | **год** | Год релизной линейки, две последние цифры. | `26` — 2026 год |
 | **мажор** | Крупное обновление внутри года. | `26.1.0` |
-| **патч** | Исправления поверх текущего мажора. | `26.1.6` |
+| **патч** | Исправления поверх текущего мажора. | `26.1.8` |
 
-`versionCode` вычисляется как `год * 10000 + мажор * 100 + патч` (`26.1.6` → `260106`) и задаётся в `app/pubspec.yaml` вместе с `versionName`.
+`versionCode` вычисляется как `год * 10000 + мажор * 100 + патч` (`26.1.8` → `260108`) и задаётся в `app/pubspec.yaml` вместе с `versionName`.
 
 ### Локальный релиз
 

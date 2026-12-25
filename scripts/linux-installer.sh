@@ -7,7 +7,7 @@
 set -euo pipefail
 
 APP_NAME="OneBox"
-VERSION="26.1.6"
+VERSION="26.1.8"
 
 if [ "$(id -u)" -eq 0 ]; then
     PREFIX="/opt/onebox"
@@ -94,6 +94,7 @@ if [ "$(id -u)" -eq 0 ]; then
     fi
     if command -v setcap >/dev/null 2>&1; then
         setcap cap_net_admin+ep "$PREFIX/onebox" 2>/dev/null || true
+        setcap cap_net_admin+ep "$PREFIX/xray" 2>/dev/null || true
     fi
     cat > /etc/sudoers.d/onebox <<'EOF'
 # OneBox: сетевые утилиты для TUN без ввода пароля (только эти команды).

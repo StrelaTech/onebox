@@ -30,7 +30,7 @@ const (
 	uninstall  = "--uninstall"
 )
 
-var appVersion = "26.1.6"
+var appVersion = "26.1.8"
 
 var payloadMagic = [8]byte{'O', 'N', 'E', 'B', 'O', 'X', 'S', '1'}
 
