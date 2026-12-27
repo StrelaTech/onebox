@@ -270,10 +270,9 @@ class AppState extends ChangeNotifier {
       final match = RegExp(r'''https?://[^\s|,;<>"']+''').firstMatch(raw);
       if (match == null) return;
       final url = match.group(0)!;
-      var rest =
-          (raw.substring(0, match.start) + ' ' + raw.substring(match.end))
-              .replaceAll(RegExp(r'[|,;]+'), ' ')
-              .trim();
+      var rest = '${raw.substring(0, match.start)} ${raw.substring(match.end)}'
+          .replaceAll(RegExp(r'[|,;]+'), ' ')
+          .trim();
       var kind = inheritedKind;
       if (kind == null) {
         final lowerRest = rest.toLowerCase();
@@ -570,8 +569,9 @@ class AppState extends ChangeNotifier {
           : null,
     );
     killSwitchActive = j['killSwitchActive'] == true;
-    if (status.running && connectedSince == null)
+    if (status.running && connectedSince == null) {
       connectedSince = DateTime.now();
+    }
     if (status.stopped) connectedSince = null;
     _syncAutoStart();
     notifyListeners();

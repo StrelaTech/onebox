@@ -30,10 +30,11 @@ class _AboutSettingsScreenState extends State<AboutSettingsScreen> {
     super.initState();
     PackageInfo.fromPlatform()
         .then((info) {
-          if (mounted)
+          if (mounted) {
             setState(
               () => _appVersion = info.version.isEmpty ? '—' : info.version,
             );
+          }
         })
         .catchError((_) {});
   }

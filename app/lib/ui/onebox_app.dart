@@ -95,8 +95,9 @@ class _OneBoxAppState extends State<OneBoxApp> {
       // Desktop: share_plus cannot attach files on Linux and is unreliable on
       // older Windows versions, so save the log through a file dialog.
       final ok = await saveTextFile(name, content.isEmpty ? '\n' : content);
-      if (mounted)
+      if (mounted) {
         showToast(context, ok ? app.s.logsSaved : app.s.logsSaveFailed);
+      }
     } catch (_) {
       if (mounted) {
         showToast(
