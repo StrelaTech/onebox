@@ -79,6 +79,8 @@ const Map<String, String> _stringsRu = {
   'themeLight': 'Светлая',
   'themeGreen': 'Зелёная',
   'themeAmoled': 'AMOLED чёрная',
+  'sidebarHide': 'Скрыть панель',
+  'sidebarShow': 'Показать панель',
   'themeSystemShort': 'Система',
   'textSize': 'Размер текста',
   'textSizeHint': 'Применяется ко всему интерфейсу',
@@ -476,6 +478,8 @@ const Map<String, String> _stringsEn = {
   'themeLight': 'Light',
   'themeGreen': 'Green',
   'themeAmoled': 'AMOLED black',
+  'sidebarHide': 'Hide sidebar',
+  'sidebarShow': 'Show sidebar',
   'themeSystemShort': 'System',
   'textSize': 'Text size',
   'textSizeHint': 'Applies to the entire interface',
@@ -873,6 +877,8 @@ const Map<String, String> _stringsFa = {
   'themeLight': 'روشن',
   'themeGreen': 'سبز',
   'themeAmoled': 'AMOLED مشکی',
+  'sidebarHide': 'پنهان کردن نوار کناری',
+  'sidebarShow': 'نمایش نوار کناری',
   'themeSystemShort': 'سیستم',
   'textSize': 'اندازه متن',
   'textSizeHint': 'برای کل رابط اعمال می‌شود',
@@ -1265,6 +1271,8 @@ const Map<String, String> _stringsZh = {
   'themeLight': '浅色',
   'themeGreen': '绿色',
   'themeAmoled': 'AMOLED 黑色',
+  'sidebarHide': '隐藏侧栏',
+  'sidebarShow': '显示侧栏',
   'themeSystemShort': '系统',
   'textSize': '文字大小',
   'textSizeHint': '应用于整个界面',
@@ -1682,6 +1690,8 @@ class OneBoxStrings {
   String get themeLight => _s['themeLight']!;
   String get themeGreen => _s['themeGreen']!;
   String get themeAmoled => _s['themeAmoled']!;
+  String get sidebarHide => _s['sidebarHide']!;
+  String get sidebarShow => _s['sidebarShow']!;
   String get themeSystemShort => _s['themeSystemShort']!;
   String get textSize => _s['textSize']!;
   String get textSizeHint => _s['textSizeHint']!;

@@ -156,6 +156,7 @@ class _BigConnectButtonState extends State<_BigConnectButton>
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
+  bool _hovered = false;
 
   @override
   void initState() {
@@ -218,10 +219,24 @@ class _BigConnectButtonState extends State<_BigConnectButton>
         : s.connect;
     final active = status.running || status.starting;
 
-    return SizedBox(
-      width: 280,
-      height: 280,
-      child: Stack(
+    return MouseRegion(
+      cursor: status.starting
+          ? SystemMouseCursors.basic
+          : SystemMouseCursors.click,
+      onEnter: (_) {
+        if (Motion.enabled) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: AnimatedScale(
+        scale: _hovered && !status.starting ? 1.035 : 1.0,
+        duration: Motion.of(const Duration(milliseconds: 190)),
+        curve: Curves.easeOutCubic,
+        child: SizedBox(
+          width: 280,
+          height: 280,
+          child: Stack(
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
@@ -285,8 +300,10 @@ class _BigConnectButtonState extends State<_BigConnectButton>
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: fill.withValues(alpha: active ? 0.42 : 0.22),
-                      blurRadius: active ? 34 : 22,
+                      color: fill.withValues(
+                        alpha: _hovered ? 0.5 : (active ? 0.42 : 0.22),
+                      ),
+                      blurRadius: _hovered ? 44 : (active ? 34 : 22),
                       spreadRadius: active ? 2 : 0,
                       offset: const Offset(0, 12),
                     ),
@@ -356,6 +373,8 @@ class _BigConnectButtonState extends State<_BigConnectButton>
             ),
           ),
         ],
+      ),
+        ),
       ),
     );
   }

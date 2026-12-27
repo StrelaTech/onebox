@@ -29,15 +29,37 @@ class ServerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.suiColors;
-    final flag = server.flagEmoji;
-    return AnimatedContainer(
-      duration: Motion.of(const Duration(milliseconds: 220)),
-      decoration: BoxDecoration(
-        color: selected ? colors.secondaryContainer : colors.surfaceContainer,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: selected ? colors.primary : Colors.transparent),
-      ),
+    return _HoverLift(
+      builder: (context, hovered) {
+        final colors = context.suiColors;
+        final flag = server.flagEmoji;
+        return AnimatedContainer(
+          duration: Motion.of(const Duration(milliseconds: 220)),
+          curve: Curves.easeOutCubic,
+          decoration: BoxDecoration(
+            color: selected
+                ? colors.secondaryContainer
+                : hovered
+                ? colors.surfaceContainerHigh
+                : colors.surfaceContainer,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected
+                  ? colors.primary
+                  : hovered
+                  ? colors.primary.withValues(alpha: 0.35)
+                  : Colors.transparent,
+            ),
+            boxShadow: hovered && !selected
+                ? [
+                    BoxShadow(
+                      color: colors.primary.withValues(alpha: 0.12),
+                      blurRadius: 20,
+                      offset: const Offset(0, 8),
+                    ),
+                  ]
+                : null,
+          ),
       child: Material(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(18),
@@ -134,6 +156,33 @@ class ServerRow extends StatelessWidget {
           ),
         ),
       ),
+        );
+      },
+    );
+  }
+}
+
+class _HoverLift extends StatefulWidget {
+  const _HoverLift({required this.builder});
+  final Widget Function(BuildContext context, bool hovered) builder;
+
+  @override
+  State<_HoverLift> createState() => _HoverLiftState();
+}
+
+class _HoverLiftState extends State<_HoverLift> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      onEnter: (_) {
+        if (!_hovered) setState(() => _hovered = true);
+      },
+      onExit: (_) {
+        if (_hovered) setState(() => _hovered = false);
+      },
+      child: widget.builder(context, _hovered),
     );
   }
 }

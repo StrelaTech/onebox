@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:onebox/ui/bubbles.dart';
+import 'package:onebox/ui/desktop_sidebar.dart';
 import 'package:onebox/ui/motion.dart';
 import 'package:sui/sui.dart';
 
@@ -60,5 +61,49 @@ void main() {
     expect(find.text('Servers'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('desktop sidebar collapses', (tester) async {
+    var collapsed = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: SuiTheme(
+          darkTheme: true,
+          child: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => Row(
+                children: [
+                  DesktopSidebar(
+                    items: const [
+                      BubbleNavEntry(icon: SuiIcons.home, label: 'Main'),
+                      BubbleNavEntry(icon: SuiIcons.globe, label: 'Servers'),
+                    ],
+                    selectedIndex: 0,
+                    onSelected: (_) {},
+                    collapsed: collapsed,
+                    onToggle: () => setState(() => collapsed = !collapsed),
+                    toggleTooltip: collapsed ? 'Show' : 'Hide',
+                  ),
+                  const Expanded(child: SizedBox()),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.getSize(find.byType(DesktopSidebar)).width,
+      closeTo(240, 0.01),
+    );
+    await tester.tap(find.byTooltip('Hide'));
+    await tester.pumpAndSettle();
+    expect(collapsed, isTrue);
+    expect(
+      tester.getSize(find.byType(DesktopSidebar)).width,
+      closeTo(78, 0.01),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

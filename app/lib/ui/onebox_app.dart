@@ -48,6 +48,7 @@ class OneBoxApp extends StatefulWidget {
 
 class _OneBoxAppState extends State<OneBoxApp> {
   MainTab _tab = MainTab.main;
+  bool _sidebarCollapsed = false;
   final List<_Overlay> _overlays = [];
 
   AppState get app => widget.app;
@@ -224,12 +225,20 @@ class _OneBoxAppState extends State<OneBoxApp> {
                       void selectTab(int index) =>
                           setState(() => _tab = MainTab.values[index]);
                       if (isDesktop) {
+                        final collapsed = _sidebarCollapsed;
                         return Row(
                           children: [
                             DesktopSidebar(
                               items: navItems,
                               selectedIndex: _tab.index,
                               onSelected: selectTab,
+                              collapsed: collapsed,
+                              onToggle: () => setState(
+                                () => _sidebarCollapsed = !_sidebarCollapsed,
+                              ),
+                              toggleTooltip: collapsed
+                                  ? s.sidebarShow
+                                  : s.sidebarHide,
                             ),
                             Expanded(
                               child: Column(
@@ -329,7 +338,12 @@ class _AnimatedTabStack extends StatelessWidget {
                   offset: i == index ? Offset.zero : const Offset(0, 0.02),
                   duration: Motion.of(const Duration(milliseconds: 280)),
                   curve: Curves.easeOutCubic,
-                  child: children[i],
+                  child: AnimatedScale(
+                    scale: i == index ? 1 : 0.985,
+                    duration: Motion.of(const Duration(milliseconds: 300)),
+                    curve: Curves.easeOutCubic,
+                    child: children[i],
+                  ),
                 ),
               ),
             ),
